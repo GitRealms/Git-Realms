@@ -1,0 +1,597 @@
+import { clamp, distance, gridOrigin, tableScale } from './model.ts';
+import type {
+  MapState,
+  Point,
+  BrushStroke,
+  Measure,
+  Entity,
+  EntityKind,
+  AnyEntity,
+  Grid,
+  AnimatedEffect,
+} from './types.ts';
+
+export const loadImage = (blob: Blob) =>
+  new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new Image();
+    const url = URL.createObjectURL(blob);
+    image.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(image);
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Immagine illeggibile o formato non supportato.'));
+    };
+    image.src = url;
+  });
+export const canvasBlob = (canvas: HTMLCanvasElement) =>
+  new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob(
+      (blob) =>
+        blob ? resolve(blob) : reject(new Error('Impossibile codificare la nebbia in PNG.')),
+      'image/png',
+    ),
+  );
+
+export class Fog {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  constructor(width: number, height: number) {
+    this.canvas = document.createElement('canvas');
+    this.canvas.width = width;
+    this.canvas.height = height;
+    this.ctx = this.canvas.getContext('2d')!;
+    this.fill(true);
+  }
+  async restore(blob?: Blob) {
+    if (!blob) return;
+    const image = await loadImage(blob);
+    if (image.width !== this.canvas.width || image.height !== this.canvas.height)
+      throw new Error(
+        'Le dimensioni della mappa sono cambiate rispetto alla nebbia salvata. Ripristina l’immagine originale per non perdere la calibrazione.',
+      );
+    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    this.ctx.drawImage(image, 0, 0);
+  }
+  fill(covered: boolean) {
+    this.ctx.globalCompositeOperation = 'source-over';
+    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    if (covered) {
+      this.ctx.fillStyle = '#000';
+      this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    }
+  }
+  stroke({ from, to, size, shape, mode }: BrushStroke) {
+    const ctx = this.ctx,
+      w = this.canvas.width,
+      h = this.canvas.height;
+    const a = { x: from.x * w, y: from.y * h },
+      b = { x: to.x * w, y: to.y * h };
+    ctx.globalCompositeOperation = mode === 'reveal' ? 'destination-out' : 'source-over';
+    ctx.fillStyle = '#000';
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = size;
+    ctx.lineCap = 'round';
+    if (shape === 'circle') {
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, size / 2, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      const count = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / Math.max(1, size / 5));
+      for (let i = 0; i <= count; i++) {
+        const t = count ? i / count : 0;
+        ctx.fillRect(
+          a.x + (b.x - a.x) * t - size / 2,
+          a.y + (b.y - a.y) * t - size / 2,
+          size,
+          size,
+        );
+      }
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  region(points: Point[], covered: boolean) {
+    if (points.length < 3) return;
+    const ctx = this.ctx,
+      w = this.canvas.width,
+      h = this.canvas.height;
+    ctx.globalCompositeOperation = covered ? 'source-over' : 'destination-out';
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    points.forEach((p, i) => {
+      if (!i) ctx.moveTo(p.x * w, p.y * h);
+      else ctx.lineTo(p.x * w, p.y * h);
+    });
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  blob() {
+    return canvasBlob(this.canvas);
+  }
+}
+
+const markerGlyphs = { trap: '!', danger: '△', treasure: '◆', npc: '●' };
+export class Stage {
+  element: HTMLElement;
+  player: boolean;
+  onFrame: () => void;
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  world: HTMLDivElement;
+  assets = new Map<string, { blob: Blob; url: string }>();
+  effectNodes = new Map<string, HTMLImageElement>();
+  laser: (Point & { until: number }) | null;
+  measure: Measure | null;
+  cursor: (Point & { size: number; shape: 'circle' | 'square'; mode: string }) | null;
+  observer: ResizeObserver;
+  width = 0;
+  height = 0;
+  dpr = 1;
+  image?: HTMLImageElement;
+  fog?: Fog;
+  map?: MapState;
+  frame = 0;
+  selected: string | null = null;
+  gridPreview?: Grid;
+  draftRegion: { points: Point[]; hover?: Point } | null = null;
+  calibration = false;
+  constructor(
+    element: HTMLElement,
+    { player = false, onFrame = () => {} }: { player?: boolean; onFrame?: () => void } = {},
+  ) {
+    this.element = element;
+    this.player = player;
+    this.onFrame = onFrame;
+    this.canvas = document.createElement('canvas');
+    this.canvas.setAttribute(
+      'aria-label',
+      player ? 'Mappa dei giocatori' : 'Mappa interattiva del Master',
+    );
+    this.canvas.tabIndex = 0;
+    this.world = document.createElement('div');
+    this.world.className = 'map-world';
+    element.prepend(this.world, this.canvas);
+    this.ctx = this.canvas.getContext('2d')!;
+    this.laser = null;
+    this.measure = null;
+    this.cursor = null;
+    this.observer = new ResizeObserver(() => this.resize());
+    this.observer.observe(element);
+    this.resize();
+  }
+  resize() {
+    const bounds = this.element.getBoundingClientRect();
+    this.width = bounds.width;
+    this.height = bounds.height;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.canvas.width = Math.round(this.width * this.dpr);
+    this.canvas.height = Math.round(this.height * this.dpr);
+    this.render();
+  }
+  set(image: HTMLImageElement, fog: Fog, map: MapState) {
+    this.image = image;
+    this.fog = fog;
+    this.map = map;
+    this.render();
+  }
+  get transform() {
+    if (!this.image || !this.map) return { scale: 1, angle: 0 };
+    const angle = this.player ? ((this.map.rotation || 0) * Math.PI) / 180 : 0;
+    const quarter = Math.round(angle / (Math.PI / 2)) % 2 !== 0;
+    const iw = this.image.naturalWidth,
+      ih = this.image.naturalHeight;
+    const fit =
+      Math.min(this.width / (quarter ? ih : iw), this.height / (quarter ? iw : ih)) *
+      (this.player ? 1 : 0.9);
+    return {
+      scale:
+        this.player && this.map.playerView.table.enabled
+          ? tableScale(this.map.grid, this.map.playerView.table)
+          : fit * this.map.viewport.zoom,
+      angle,
+    };
+  }
+  point(event: { clientX: number; clientY: number }): Point {
+    const rect = this.canvas.getBoundingClientRect();
+    const { scale, angle } = this.transform;
+    const x = event.clientX - rect.left - this.width / 2,
+      y = event.clientY - rect.top - this.height / 2;
+    return {
+      x:
+        (Math.cos(angle) * x + Math.sin(angle) * y) / scale / this.image!.naturalWidth +
+        0.5 -
+        this.map!.viewport.x,
+      y:
+        (-Math.sin(angle) * x + Math.cos(angle) * y) / scale / this.image!.naturalHeight +
+        0.5 -
+        this.map!.viewport.y,
+    };
+  }
+  zoomAt(event: { clientX: number; clientY: number }, factor: number) {
+    const before = this.point(event);
+    this.map!.viewport.zoom = clamp(this.map!.viewport.zoom * factor, 0.15, 12);
+    const after = this.point(event);
+    this.map!.viewport.x += after.x - before.x;
+    this.map!.viewport.y += after.y - before.y;
+    this.render();
+  }
+  setEffectAssets(images: Record<string, Blob>) {
+    for (const [id, asset] of this.assets)
+      if (!images[id] || images[id] !== asset.blob) {
+        URL.revokeObjectURL(asset.url);
+        this.assets.delete(id);
+        this.effectNodes.get(id)?.remove();
+        this.effectNodes.delete(id);
+      }
+    for (const [id, blob] of Object.entries(images))
+      if (!this.assets.has(id)) this.assets.set(id, { blob, url: URL.createObjectURL(blob) });
+  }
+  syncWorld(scale: number, angle: number) {
+    const image = this.image!,
+      map = this.map!,
+      w = image.naturalWidth,
+      h = image.naturalHeight;
+    Object.assign(this.world.style, {
+      width: `${w}px`,
+      height: `${h}px`,
+      transform: `translate(${this.width / 2}px, ${this.height / 2}px) rotate(${angle}rad) scale(${scale}) translate(${-w / 2 + map.viewport.x * w}px, ${-h / 2 + map.viewport.y * h}px)`,
+    });
+    if (this.world.firstElementChild !== image) {
+      this.world.querySelector('.map-base-image')?.remove();
+      image.className = 'map-base-image';
+      image.alt = '';
+      image.draggable = false;
+      this.world.prepend(image);
+    }
+    const ids = new Set((map.effects || []).map((effect) => effect.id));
+    for (const [id, node] of this.effectNodes)
+      if (!ids.has(id)) {
+        node.remove();
+        this.effectNodes.delete(id);
+      }
+    for (const effect of map.effects || []) {
+      const source = this.assets.get(effect.id);
+      if (!source) continue;
+      let node = this.effectNodes.get(effect.id);
+      if (!node) {
+        node = document.createElement('img');
+        node.className = 'animated-effect';
+        node.dataset.effectId = effect.id;
+        node.alt = '';
+        node.draggable = false;
+        node.src = source.url;
+        this.effectNodes.set(effect.id, node);
+        this.world.append(node);
+      }
+      Object.assign(node.style, {
+        left: `${effect.x * w}px`,
+        top: `${effect.y * h}px`,
+        width: `${effect.width * w}px`,
+        height: `${effect.height * h}px`,
+        opacity: String(effect.opacity * (!this.player && !effect.visible ? 0.35 : 1)),
+        transform: `translate(-50%, -50%) rotate(${effect.rotation}deg)`,
+      });
+    }
+  }
+  effectHandle(point: Point): AnimatedEffect | undefined {
+    const effect = this.map?.effects?.find((effect) => effect.id === this.selected);
+    if (!effect || !this.image) return;
+    const r = (effect.rotation * Math.PI) / 180,
+      dx = (effect.width * this.image.naturalWidth) / 2,
+      dy = (effect.height * this.image.naturalHeight) / 2;
+    const x = effect.x * this.image.naturalWidth + Math.cos(r) * dx - Math.sin(r) * dy;
+    const y = effect.y * this.image.naturalHeight + Math.sin(r) * dx + Math.cos(r) * dy;
+    if (
+      Math.hypot(point.x * this.image.naturalWidth - x, point.y * this.image.naturalHeight - y) <
+      14 / this.transform.scale
+    )
+      return effect;
+  }
+  hit(point: Point): { kind: EntityKind; item: AnyEntity } | null {
+    if (!this.map) return null;
+    const radius = 19 / this.transform.scale;
+    for (const kind of ['pins', 'creatures', 'doors', 'markers', 'spells'] as EntityKind[]) {
+      const item = [...this.map[kind]]
+        .reverse()
+        .find(
+          (item) =>
+            Math.hypot(
+              (point.x - item.x) * this.image!.naturalWidth,
+              (point.y - item.y) * this.image!.naturalHeight,
+            ) < radius,
+        );
+      if (item) return { kind, item };
+    }
+    for (const effect of [...(this.map.effects || [])].reverse()) {
+      const r = (-effect.rotation * Math.PI) / 180,
+        dx = (point.x - effect.x) * this.image!.naturalWidth,
+        dy = (point.y - effect.y) * this.image!.naturalHeight;
+      if (
+        Math.abs(Math.cos(r) * dx - Math.sin(r) * dy) <=
+          (effect.width * this.image!.naturalWidth) / 2 &&
+        Math.abs(Math.sin(r) * dx + Math.cos(r) * dy) <=
+          (effect.height * this.image!.naturalHeight) / 2
+      )
+        return { kind: 'effects', item: effect };
+    }
+    return null;
+  }
+  render() {
+    cancelAnimationFrame(this.frame);
+    const ctx = this.ctx;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, this.width, this.height);
+    if (!this.image || !this.map) return;
+    const { scale, angle } = this.transform;
+    const w = this.image.naturalWidth,
+      h = this.image.naturalHeight,
+      map = this.map;
+    ctx.save();
+    ctx.translate(this.width / 2, this.height / 2);
+    ctx.rotate(angle);
+    ctx.scale(scale, scale);
+    ctx.translate(-w / 2 + map.viewport.x * w, -h / 2 + map.viewport.y * h);
+    this.syncWorld(scale, angle);
+    // Clip all overlays to the actual map so off-map measurements reveal nothing.
+    ctx.beginPath();
+    ctx.rect(0, 0, w, h);
+    ctx.clip();
+    if (map.atmosphere) {
+      const alpha =
+        0.1 + Math.sin(performance.now() / 430) * 0.022 + Math.sin(performance.now() / 170) * 0.012;
+      ctx.fillStyle =
+        map.phase === 'night' ? `rgba(39,70,126,${alpha + 0.07})` : `rgba(246,140,42,${alpha})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+    const grid = this.gridPreview || map.grid;
+    if (grid.visible) {
+      ctx.save();
+      ctx.strokeStyle = grid.color || '#c6f34a';
+      ctx.globalAlpha = grid.opacity ?? 0.25;
+      ctx.lineWidth = 1 / scale;
+      ctx.beginPath();
+      for (let x = gridOrigin(grid.offsetX || 0, grid.pixels); x < w; x += grid.pixels) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+      }
+      for (let y = gridOrigin(grid.offsetY || 0, grid.pixels); y < h; y += grid.pixels) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (!this.player) this.drawFog(ctx, w, h, 0.55);
+    if (!this.player) this.drawRooms(ctx, w, h, scale);
+    this.drawSpells(ctx, w, h, scale);
+    this.drawEntities(ctx, w, h, scale);
+    if (this.player) this.drawFog(ctx, w, h, 1);
+    this.drawMeasure(ctx, w, h, scale);
+    if (!this.player) {
+      const effect = map.effects?.find((effect) => effect.id === this.selected);
+      if (effect) {
+        ctx.save();
+        ctx.translate(effect.x * w, effect.y * h);
+        ctx.rotate((effect.rotation * Math.PI) / 180);
+        ctx.strokeStyle = '#c6f34a';
+        ctx.lineWidth = 1.5 / scale;
+        ctx.strokeRect(
+          (-effect.width * w) / 2,
+          (-effect.height * h) / 2,
+          effect.width * w,
+          effect.height * h,
+        );
+        ctx.fillStyle = '#c6f34a';
+        ctx.fillRect(
+          (effect.width * w) / 2 - 5 / scale,
+          (effect.height * h) / 2 - 5 / scale,
+          10 / scale,
+          10 / scale,
+        );
+        ctx.restore();
+      }
+    }
+    if (this.laser && Date.now() < this.laser.until) {
+      const x = this.laser.x * w,
+        y = this.laser.y * h;
+      const pulse = 14 + Math.sin(performance.now() / 100) * 4;
+      const gradient = ctx.createRadialGradient(x, y, 0, x, y, 38 / scale);
+      gradient.addColorStop(0, '#ffdc89b0');
+      gradient.addColorStop(1, '#e7453100');
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(x, y, 38 / scale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffcb79';
+      ctx.lineWidth = 2 / scale;
+      ctx.beginPath();
+      ctx.arc(x, y, pulse / scale, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if (this.cursor && !this.player) {
+      const { x, y, size, shape, mode } = this.cursor;
+      ctx.strokeStyle = mode === 'cover' ? '#e19c91' : '#d9f99d';
+      ctx.lineWidth = 1.5 / scale;
+      ctx.fillStyle = mode === 'cover' ? '#b54d361a' : '#c6f34a16';
+      ctx.beginPath();
+      if (shape === 'square') ctx.rect(x * w - size / 2, y * h - size / 2, size, size);
+      else ctx.arc(x * w, y * h, size / 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+    this.onFrame();
+    if (map.atmosphere || (this.laser && Date.now() < this.laser.until))
+      this.frame = requestAnimationFrame(() => this.render());
+  }
+  drawRooms(ctx: CanvasRenderingContext2D, w: number, h: number, scale: number) {
+    const outline = (points: Point[], label?: string) => {
+      if (!points.length) return;
+      ctx.save();
+      ctx.strokeStyle = '#c6f34a88';
+      ctx.lineWidth = 1.5 / scale;
+      ctx.setLineDash([5 / scale, 4 / scale]);
+      ctx.beginPath();
+      points.forEach((p, i) => {
+        if (!i) ctx.moveTo(p.x * w, p.y * h);
+        else ctx.lineTo(p.x * w, p.y * h);
+      });
+      ctx.closePath();
+      ctx.stroke();
+      if (label) {
+        ctx.font = `${10 / scale}px system-ui`;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#e2f5be';
+        ctx.fillText(label, points[0].x * w + 5 / scale, points[0].y * h - 6 / scale);
+      }
+      ctx.restore();
+    };
+    for (const room of this.map!.rooms || []) outline(room.points, room.name);
+    if (this.draftRegion)
+      outline([
+        ...this.draftRegion.points,
+        ...(this.draftRegion.hover ? [this.draftRegion.hover] : []),
+      ]);
+  }
+  drawFog(ctx: CanvasRenderingContext2D, w: number, h: number, opacity: number) {
+    if (this.fog) {
+      ctx.globalAlpha = opacity;
+      ctx.drawImage(this.fog.canvas, 0, 0, w, h);
+      ctx.globalAlpha = 1;
+    }
+  }
+  drawEntities(ctx: CanvasRenderingContext2D, w: number, h: number, scale: number) {
+    const radius = 14 / scale;
+    const token = (
+      item: Entity,
+      glyph: string,
+      color: string,
+      secret: boolean,
+      selected: boolean,
+    ) => {
+      ctx.save();
+      ctx.translate(item.x * w, item.y * h);
+      ctx.globalAlpha = secret ? 0.65 : 1;
+      ctx.shadowColor = '#0009';
+      ctx.shadowBlur = 6 / scale;
+      ctx.fillStyle = '#1b2025';
+      ctx.strokeStyle = selected ? '#e5ffbd' : color;
+      ctx.lineWidth = (selected ? 3 : 1.5) / scale;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      if (secret) {
+        ctx.setLineDash([2 / scale, 2 / scale]);
+        ctx.beginPath();
+        ctx.arc(0, 0, radius + 4 / scale, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = color;
+      ctx.font = `600 ${15 / scale}px system-ui`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(glyph, 0, 0);
+      ctx.restore();
+    };
+    for (const d of this.map!.doors) {
+      if (this.player && d.type === 'secret' && !d.open) continue;
+      token(
+        d,
+        d.open ? '↗' : d.type === 'secret' ? '?' : 'Ⅱ',
+        d.open ? '#8bbf9d' : '#d7957d',
+        d.type === 'secret' && !d.open,
+        this.selected === d.id,
+      );
+    }
+    for (const c of this.map!.creatures) {
+      if (this.player) continue;
+      token(
+        c,
+        c.defeated ? '◆' : '♟',
+        c.defeated ? '#d9bc7c' : '#c9a0bb',
+        true,
+        this.selected === c.id,
+      );
+    }
+    for (const m of this.map!.markers) {
+      if (this.player) continue;
+      token(m, markerGlyphs[m.kind] || '!', '#cdbb8b', true, this.selected === m.id);
+    }
+    if (!this.player)
+      for (const p of this.map!.pins)
+        token(p, String(p.number), '#b7c9d1', false, this.selected === p.id);
+  }
+  drawSpells(ctx: CanvasRenderingContext2D, w: number, h: number, scale: number) {
+    for (const s of this.map!.spells) {
+      ctx.save();
+      ctx.translate(s.x * w, s.y * h);
+      ctx.rotate(s.angle || 0);
+      const r = (s.radius / this.map!.grid.meters) * this.map!.grid.pixels;
+      ctx.fillStyle = '#c6f34a33';
+      ctx.strokeStyle = '#c6f34abb';
+      ctx.lineWidth = 2 / scale;
+      ctx.setLineDash([5 / scale, 4 / scale]);
+      ctx.beginPath();
+      if (s.shape === 'cone') {
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, r, -Math.PI / 6, Math.PI / 6);
+        ctx.closePath();
+      } else ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#ddf5a8';
+      ctx.font = `${12 / scale}px system-ui`;
+      ctx.textAlign = 'center';
+      ctx.fillText(`${s.radius} m`, 0, -r - 8 / scale);
+      ctx.restore();
+    }
+  }
+  drawMeasure(ctx: CanvasRenderingContext2D, w: number, h: number, scale: number) {
+    if (!this.measure) return;
+    const { from, to, calibrate } = this.measure;
+    const x = from.x * w,
+      y = from.y * h,
+      tx = to.x * w,
+      ty = to.y * h;
+    ctx.strokeStyle = '#c6f34a';
+    ctx.lineWidth = 2 / scale;
+    ctx.setLineDash([6 / scale, 4 / scale]);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(tx, ty);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    for (const p of [
+      [x, y],
+      [tx, ty],
+    ]) {
+      ctx.fillStyle = '#c6f34a';
+      ctx.beginPath();
+      ctx.arc(p[0], p[1], 4 / scale, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const d = distance(from, to, w, h, this.map!.grid);
+    const label = calibrate
+      ? '1 quadretto'
+      : `${d.meters.toFixed(1)} m · ${d.squares.toFixed(1)} quadretti`;
+    ctx.font = `500 ${12 / scale}px system-ui`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const tw = ctx.measureText(label).width;
+    const lx = (x + tx) / 2,
+      ly = (y + ty) / 2 - 20 / scale;
+    ctx.fillStyle = '#181e22ee';
+    ctx.fillRect(lx - tw / 2 - 9 / scale, ly - 12 / scale, tw + 18 / scale, 24 / scale);
+    ctx.fillStyle = '#c6f34a';
+    ctx.fillText(label, lx, ly);
+  }
+}

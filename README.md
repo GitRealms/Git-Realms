@@ -1,0 +1,219 @@
+# GitRealms
+
+La plancia locale del Game Master: una PWA per giocare in presenza con lo schermo del Master e una TV o un proiettore per i giocatori. Interfaccia italiana, TypeScript strict, Vite, Tailwind CSS 4 ed ESLint. Nessuna dipendenza runtime, account, CDN o servizio remoto.
+
+## Avvio
+
+Richiede Node.js **22.18+ oppure 24+**, npm e Chrome, Edge o Brave aggiornato.
+
+```sh
+npm install
+npm run dev
+```
+
+Apri **http://localhost:5173** e scegli la cartella sorgente delle tue campagne. Questo repository contiene solo il software: campagne e aree restano nei loro repository esterni. Puoi provare gli strumenti con la demo facoltativa, che include una mappa originale giorno/notte e dati di esempio e salva solo nel browser.
+
+Per la versione installabile e offline:
+
+```sh
+npm run build
+npm run preview
+```
+
+Apri **http://localhost:4173**, attendi il caricamento e usa l’opzione di installazione del browser. Dopo l’installazione del service worker, l’interfaccia, la demo e l’ultima campagna caricata sono disponibili senza rete. Puoi riaprire l’app installata anche quando il server locale è spento. Il service worker è abilitato nella build di produzione; durante lo sviluppo Vite non lo registra. Sviluppo (5173) e anteprima di produzione (4173) usano porte diverse per evitare che la cache installata nasconda le modifiche al codice: i loro archivi del browser sono separati.
+
+Usa sempre lo stesso indirizzo e la stessa porta: `localhost` e `127.0.0.1` hanno archivi del browser differenti. Non aprire `index.html` con `file://`. Su un server diverso dal computer locale è necessario HTTPS: l’accesso alle cartelle e i service worker richiedono un contesto sicuro ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/Window/showDirectoryPicker)).
+
+## Configura la cartella sorgente
+
+1. Clona o scarica i repository delle campagne con il tuo client Git.
+2. Premi **Apri campagna** o **Scegli cartella sorgente** alla prima apertura.
+3. Indica la cartella di una campagna oppure la cartella principale che contiene più campagne o aree.
+4. Se l’app trova più cartelle con mappe, scegli quella da aprire dall’elenco.
+
+La sorgente viene ricordata nel browser. **Apri campagna** consulta nuovamente quella sorgente; **menu ⋯ → Cambia cartella sorgente** permette di cambiarla. Il nome della sorgente è visibile sopra il nome della campagna. Il browser fornisce il nome della cartella e il suo handle, senza esporre il percorso assoluto del sistema operativo.
+
+La ricerca scende fino a quattro livelli (massimo 500 cartelle), escludendo `.git`, cartelle nascoste, `node_modules`, `dist`, `state`, `handouts` ed `effects`. Una cartella con immagini nella root o in `maps/` è una campagna/area: la ricerca si ferma lì. I suoi metadati e PNG di stato vengono salvati in quella stessa cartella, mai nel repository del software.
+
+```text
+RepositoryCampagne/                 ← sorgente, fuori da GitRealms
+├── Valdombra/                       ← campagna selezionabile
+│   ├── maps/
+│   ├── campaign.json
+│   └── state/
+└── AreeSingole/
+    ├── Taverna/                     ← area selezionabile, immagini nella root
+    │   ├── 01_taverna_giorno.png
+    │   └── 01_taverna_notte.png
+    └── Cripta/                      ← un’altra area selezionabile
+        └── maps/
+```
+
+Per un’unica campagna con molte mappe scegli direttamente la sua root: le aree appariranno nel selettore mappa. Per archivi con cartelle autonome scegli la sorgente che le contiene. GitRealms non esegue clone, pull, commit o push: queste operazioni restano al tuo client Git.
+
+## La cartella della campagna
+
+```text
+Valdombra/
+├── campaign.json
+├── handouts/                        # Ritratti, lettere e indizi
+│   └── lettera_abate.png
+├── effects/                         # GIF ambientali
+│   └── portale.gif
+├── maps/
+│   ├── 01_taverna_giorno.png
+│   ├── 01_taverna_notte.png
+│   ├── 02_cripta_day.webp
+│   └── 02_cripta_night.webp
+└── state/
+    ├── 01_taverna_fow.png
+    └── 02_cripta_fow.png
+```
+
+Le immagini possono stare nella root oppure in `maps/`. Formati: PNG, JPEG, WebP, AVIF e SVG. I suffissi `_giorno`, `_notte`, `_day`, `_night` (anche con spazi o trattini) vengono abbinati; è ammessa anche una sola variante. L’elenco è ordinato numericamente. A parità di nome, `maps/` ha precedenza sulla root. Le due varianti devono avere le stesse dimensioni naturali.
+
+**Apri campagna** usa `showDirectoryPicker({ mode: 'readwrite' })`. Il salvataggio automatico parte un secondo dopo l’ultima modifica. **Salva ora** forza il completamento. Aspetta **Salvato su disco** prima di fare un commit.
+
+`campaign.json` è indentato con due spazi, senza immagini Base64 né timestamp che sporchino i diff. Conserva fase giorno/notte, viewport, rotazione Player, calibrazione, porte, creature con PF residui, segnalini, pin, aree e appunti. Ogni nebbia viene codificata come PNG binario separato. `fogInitialized: false` indica una mappa mai visitata, ancora interamente coperta e senza necessità di un PNG; diventa `true` quando viene salvata la prima nebbia.
+
+Gli aggiornamenti sono serializzati: un autosave successivo attende quello precedente. I PNG modificati vengono scritti prima dei metadati; i PNG invariati non vengono riscritti. Un errore lascia lo stato **Salvataggio non riuscito** e permette di riprovare. Le scritture dei singoli file vengono chiuse prima di mostrare la conferma; il gruppo JSON + PNG non è una transazione atomica del filesystem.
+
+Una copia locale in IndexedDB conserva immagini, metadati e nebbia dell’ultima campagna. Alla riapertura questa copia è disponibile immediatamente. **Menu ⋯ → Ricollega cartella campagna** riapre lo stato sul disco, inclusi eventuali cambiamenti fatti con Git, e riattiva le scritture dopo la richiesta di permesso. Se la copia nel browser contiene modifiche che vuoi conservare, esportala prima di ricollegare una cartella modificata esternamente. Non modificare la stessa campagna su disco da due applicazioni contemporaneamente.
+
+Non ridimensionare le immagini di una mappa già giocata: la nebbia PNG e la calibrazione si basano sui pixel originali. Se un PNG già salvato manca o ha dimensioni incompatibili, l’app segnala il problema invece di azzerare silenziosamente l’esplorazione. I metadati delle mappe assenti da un checkout vengono conservati.
+
+### Browser senza accesso diretto alle cartelle
+
+Il selettore `<input webkitdirectory>` importa immagini, JSON e PNG e permette di scegliere tra più campagne nella cartella importata. L’autosave conserva la copia nel browser. Dal menu ⋯ puoi scaricare:
+
+- **Campagna completa (.zip)**: mappe, `campaign.json` e `state/*.png`, da estrarre nella cartella della campagna.
+- **Solo metadati (.json)**: file leggibile e versionabile; la nebbia è inclusa solo nello ZIP.
+
+Lo ZIP è creato localmente senza librerie e conserva i byte PNG originali. La persistenza nel browser dipende dallo spazio disponibile e può essere cancellata dal browser: per un archivio duraturo usa la cartella o l’esportazione.
+
+## Al tavolo
+
+Personaggi, nemici e PNG sono statuette fisiche appoggiate sullo schermo. Le schede delle creature e i segnalini sono strumenti riservati al Master per PF, CA, bottino e appunti; non vengono mai proiettati sulla TV, anche se vecchi dati contengono un flag di visibilità attivo.
+
+La visibilità è controllata interamente dal Master: nebbia a pennello, rivelazione per stanze e comandi sulle porte. I token non hanno coni visivi e non rivelano automaticamente stanze, luci o passaggi quando vengono spostati.
+
+Il pulsante **Manuale d’uso** in fondo alla schermata (oppure l’icona **?** nella barra laterale) apre il manuale interno. È consultabile anche prima di collegare una campagna e funziona offline nella build installata. Contiene sei capitoli brevi e le scorciatoie da tastiera.
+
+**Apri Schermo Player** apre `/index.html?view=player`. Quando disponibile, Window Management API tenta di spostarla sul monitor secondario. In caso di permessi negati, API assente o restrizioni del sistema (ad esempio Wayland), trascina la finestra sulla TV. Il browser deve consentire i popup. Doppio clic sulla mappa Player per entrare o uscire dallo schermo intero: il browser richiede un gesto esplicito.
+
+La finestra Player mostra solo la mappa, su nero puro, senza barre né pannelli. All’avvio invia `REQUEST_FULL_SYNC`. Mappa, giorno/notte, pan, zoom, rotazione, nebbia, porte, laser, righello, aree, atmosfera e sipario si sincronizzano via BroadcastChannel. Le pennellate viaggiano come segmenti, senza ricodificare PNG a ogni movimento. Una coda mantiene l’ordine fra snapshot completi e modifiche successive.
+
+Il messaggio Player contiene solo una lista esplicita di campi pubblici: mai PF, CA, nomi delle creature, bottino, requisiti, pin o note. I passaggi segreti restano esclusi finché non vengono aperti. Creature, PNG e segnalini restano esclusi dal payload Player; la nebbia copre le porte nelle zone inesplorate. Non è un sistema di autenticazione: entrambe le finestre appartengono allo stesso browser e alla stessa origine.
+
+| Comando                                      | Azione                                         |
+| -------------------------------------------- | ---------------------------------------------- |
+| Rotellina                                    | Zoom centrato sul cursore                      |
+| Tasto destro + trascina / Spazio + trascina  | Pan                                            |
+| V                                            | Seleziona; trascina gli elementi per spostarli |
+| R / C                                        | Rivela / copri nebbia                          |
+| D / N / T / P                                | Porta / creatura / segnalino / pin             |
+| B / G                                        | Stanza rettangolare / stanza poligonale        |
+| M / A                                        | Righello / area incantesimo                    |
+| F                                            | Adatta allo schermo                            |
+| Shift + clic                                 | Puntatore laser per due secondi                |
+| Ctrl/⌘ + S                                   | Salva ora                                      |
+| Ctrl/⌘ + Z                                   | Annulla modifica alla mappa                    |
+| Ctrl/⌘ + Shift + Z / Ctrl/⌘ + Y              | Ripristina modifica                            |
+| Esc                                          | Chiudi pannello / cancella righello            |
+| Tasto destro senza trascinare su un elemento | Modifica o elimina                             |
+
+Il pennello ha diametro regolabile e forma circolare o quadrata. **Rivela tutto** e **Copri tutto** richiedono conferma. La nebbia ha opacità 0,55 per il Master e 1 per i giocatori.
+
+Un clic su una porta apre il requisito e i comandi **Sì, Apri / Svela** o **Chiudi / Blocca**. Un clic su una creatura apre la scheda con **−5 / −1 / +1 PF** e trasformazione in bottino, sempre nella vista Master. Creature e segnalini non hanno comandi di proiezione sulla TV. I pin numerati sono sempre riservati al Master.
+
+**Menu ⋯ → Calibra griglia**: trascina una linea sul lato di un quadretto e assegna il valore in metri (default 1,5 m). Il righello mostra metri e quadretti. Le aree circolari o a cono usano questa calibrazione; un clic sul centro rimuove un’area. Il pulsante di rotazione agisce solo sulla vista Player, a passi di 90°.
+
+### Griglia, stanze e ricerca mappe
+
+**Menu ⋯ → Regola griglia** permette di impostare pixel e metri per quadretto, allineamento X/Y, colore e opacità. L’anteprima riguarda solo il Master finché premi **Applica**; **Annulla** scarta la modifica. Per una mappa già quadrettata puoi nascondere la griglia sovrapposta conservando le misure.
+
+Con **Stanza rettangolare (B)** trascina un rettangolo; con **Stanza poligonale (G)** clicca i vertici e premi **Invio**, il pulsante **Completa**, oppure fai doppio clic. Backspace elimina l’ultimo vertice, Esc annulla il disegno. Assegna un nome e scegli se rivelare subito. Con **Seleziona**, clicca dentro una stanza o aprila dall’elenco Elementi per rivelarla, coprirla, rinominarla o eliminare il contorno. Eliminare il contorno non ricopre automaticamente la nebbia. Contorni e nomi sono privati, mentre il risultato della nebbia viene inviato alla TV e salvato come PNG.
+
+L’icona accanto al selettore mappa e il pulsante Mappe nella barra laterale aprono il catalogo con miniature e ricerca per nome/file. Le anteprime vengono ridimensionate localmente, decodificando al massimo due originali alla volta.
+
+### Immagini e indizi da mostrare sulla TV
+
+**Immagini e GIF**, accanto a Salva ora (oppure l’icona immagine nella barra laterale), apre una galleria privata del Master. Nella scheda **Immagini per la TV** compaiono i file della cartella `handouts/`, anche in sottocartelle fino a quattro livelli. Sono supportati PNG, JPEG, WebP, AVIF e SVG. Puoi usare **Aggiungi file…** per importarli dal computer: con accesso alla cartella vengono copiati in `handouts/`; altrimenti restano nella copia del browser e nello ZIP esportato.
+
+Selezionare una miniatura mostra solo l’anteprima Master. **Mostra sulla TV** presenta l’immagine su fondo nero, mantenendone le proporzioni, e apre il sipario se era attivo. **Torna alla mappa TV** chiude l’immagine senza resettare nebbia, zoom, rotazione, scala fisica o elementi della scena. Il Master può continuare a preparare la mappa dietro l’immagine; al ritorno si vedrà lo stato aggiornato. **Oscura TV** copre anche l’immagine presentata.
+
+Se riapri la finestra Player mentre un’immagine è mostrata, riceve immediatamente la stessa immagine. Riavviare il Master termina invece la presentazione: nessun indizio viene riproposto automaticamente all’avvio. Le immagini già caricate sono disponibili offline nella copia locale e vengono incluse nello ZIP. Dopo aver aggiunto file direttamente a un repository esterno, riapri la campagna per aggiornare la galleria.
+
+### GIF animate sotto la nebbia
+
+Trascina un file **GIF** dal computer sulla mappa Master. Verrà copiato in `effects/` e posizionato nel punto di rilascio. Puoi anche usare la scheda **Animazioni sulla mappa** della galleria, importare GIF con **Aggiungi file…**, quindi **Piazza sulla mappa**. Le GIF presenti in `effects/` e nelle sue sottocartelle vengono caricate insieme alla campagna.
+
+Con **Seleziona (V)**, clicca un’animazione per selezionarla, trascinala per spostarla e usa il quadratino in basso a destra per ridimensionarla mantenendo le proporzioni. Il pannello rapido permette di nasconderla, mostrarla, ruotarla di 90°, modificarla o eliminarla. **Modifica** regola nome riservato al Master, larghezza, opacità, rotazione e visibilità. Le operazioni sulla mappa supportano annulla/ripristina. Un’animazione nascosta resta visibile attenuata al Master.
+
+Il rendering ha livelli distinti: **mappa → GIF → griglia/nebbia → strumenti**. Il browser riproduce le GIF native; la nebbia Player nera le copre nelle zone inesplorate e il Master le vede attraverso la nebbia semitrasparente. Pan, zoom, rotazione e scala fisica usano la stessa trasformazione per tutti i livelli. Quando la TV è bloccata, muovere la vista Master non sposta le animazioni sulla TV.
+
+In `campaign.json` vengono salvati soltanto percorso, posizione e dimensioni normalizzate, rotazione, opacità e visibilità. Il GIF rimane un file binario originale, mai Base64. I file importati vengono scritti prima dei metadati; un errore non produce una falsa conferma di salvataggio. Lo ZIP contiene le GIF referenziate da tutte le mappe. Eliminare un’animazione dalla scena non cancella il file originale: resta riutilizzabile dalla galleria e disponibile per annullare l’eliminazione.
+
+La riproduzione segue il numero di cicli e la temporizzazione codificati nel GIF; le due finestre riproducono il file localmente, senza sincronizzazione al singolo fotogramma. Giorno/notte e pennellate non riavviano continuamente le animazioni. Personaggi e nemici restano statuette fisiche: questo livello serve per fuoco, portali, fumo e altri effetti ambientali.
+
+### Inquadratura indipendente e scala fisica della TV
+
+Il **lucchetto nella barra mappa** blocca l’inquadratura Player attuale. Pan, zoom e Adatta allo schermo agiscono allora solo sul Master; nebbia, porte, giorno/notte ed effetti continuano ad aggiornarsi. **Invia inquadratura alla TV** copia la vista Master nella proiezione e la blocca. Per tornare alla navigazione condivisa premi di nuovo il lucchetto (**Segui vista Master**). La rotazione resta un comando esplicito sulla TV.
+
+Per le statuette: apri il Player sulla TV e portalo a schermo intero, poi scegli **⋯ → Scala fisica TV**. Una linea appare sulla TV, anche sopra il sipario nero. Misurala fisicamente con un righello e inserisci i millimetri letti; imposta poi il lato desiderato del quadretto, ad esempio **25 mm**. Premi Applica. La scala viene calcolata in pixel CSS per millimetro dalla misura reale: nessuna stima delle dimensioni del monitor.
+
+La scala fisica mantiene costante il quadretto quando cambi zoom nel Master. **Invia inquadratura** aggiorna il centro senza alterare i millimetri impostati. **Segui vista Master** disattiva la scala fisica; puoi anche disattivarla dal relativo dialogo. Le impostazioni sono salvate per mappa in `playerView`. Ripeti la misura se cambi TV, zoom del browser o impostazioni del display. La griglia della mappa deve essere calibrata correttamente prima della scala fisica.
+
+### Annulla e ripristina
+
+Le frecce sopra la mappa, **Ctrl/⌘ + Z** e **Ctrl/⌘ + Shift + Z** (anche Ctrl/⌘ + Y) annullano e ripristinano nebbia, stanze, animazioni, inserimenti, spostamenti, eliminazioni, PF, note, giorno/notte e impostazioni della griglia. Un trascinamento o una pennellata sono un unico passo; le battute consecutive degli appunti vengono raggruppate. Nei campi di testo resta disponibile l’annullamento nativo del browser.
+
+La cronologia è separata per mappa, dura per la sessione aperta e conserva fino a 40 operazioni, con budget di 64 MiB per i PNG. Non viene scritta nel repository. Inquadratura, sipario e calibrazione fisica sono controlli di proiezione e non entrano nella cronologia. Una nuova modifica dopo un annullamento azzera i passi ripristinabili.
+
+**Oscura TV** attiva il sipario mentre prepari la scena. Gli appunti supportano titoli `##` / `###`, `**grassetto**`, `*corsivo*`, codice inline ed elenchi di base; l’HTML viene escapato. L’atmosfera aggiunge un leggero filtro caldo o notturno animato.
+
+## Struttura tecnica
+
+```text
+src/
+├── app.ts         # Coordinamento, input, dialoghi, viste Master e Player
+├── types.ts       # Modello tipizzato e API browser opzionali
+├── model.ts       # Validazione, raggruppamento mappe, proiezione pubblica
+├── storage.ts     # File System Access, IndexedDB, autosave e ZIP
+├── library.ts     # Sorgente esterna e ricerca campagne/aree
+├── renderer.ts    # Livelli DOM/Canvas, coordinate, nebbia e overlay
+├── sync.ts        # BroadcastChannel ordinato e apertura monitor
+├── ui.ts          # Componenti Tailwind, icone e ciclo di vita dei dialoghi
+├── settings.ts    # Regolazione griglia e scala fisica della TV
+├── history.ts     # Annulla/ripristina metadati e PNG
+├── media.ts       # Galleria locale, importazione e presentazione immagini
+├── media-paths.ts # Validazione dei percorsi handouts/ ed effects/
+├── map-browser.ts # Miniature locali e ricerca mappe
+├── demo.ts        # Dati di esempio facoltativi per provare gli strumenti
+└── manual.ts      # Manuale d’uso integrato e disponibile offline
+public/
+├── assets/        # Mappa demo originale e icone
+├── manifest.json
+└── sw.js          # Template service worker
+```
+
+Tailwind è compilato dal plugin Vite: le utility nei template e i componenti condivisi in `styles.css` diventano CSS statico. Non viene usata una CDN e non è richiesto JavaScript Tailwind nel browser. Il CSS specifico del canvas resta nello strato componenti.
+
+La build genera una cache con hash dei contenuti ed elenco esatto dei file. Gli aggiornamenti attendono la chiusura delle finestre della versione precedente. Nessuna chiamata a servizi esterni è necessaria. Solo due coppie di immagini decodificate rimangono in memoria; le nebbie delle mappe precedenti vengono conservate come Blob PNG. Web Locks impedisce l’apertura contemporanea di due Master sulla stessa origine.
+
+## Verifiche
+
+```sh
+npm run typecheck
+npm run lint
+npm run format:check
+npm test
+npm run build
+npm run test:e2e
+```
+
+I test browser usano Google Chrome installato. Per usare Chromium distribuito da Playwright, installalo con `npx playwright install chromium` ed esegui con `PLAYWRIGHT_CHANNEL=chromium npm run test:e2e` (su PowerShell: `$env:PLAYWRIGHT_CHANNEL='chromium'`).
+
+I test coprono migrazione dei vecchi metadati, griglia e scala fisica, camera indipendente, geometria delle stanze, annulla/ripristina, raggruppamento e ripristino, validazione, riservatezza del payload Player, distanze, Markdown, integrità ZIP; inoltre due finestre reali, presentazione privata delle immagini, GIF animate realmente coperte dalla nebbia, salvataggio ed esportazione dei media originali, PNG binari e JSON su directory handle Chromium, errori di scrittura, responsive ed effettiva riapertura offline. La selezione di una cartella del sistema operativo e il posizionamento su un monitor fisico richiedono una verifica manuale su macOS/Windows/Linux: i test automatizzati esercitano i directory handle nativi su OPFS e non il dialogo di sistema.
+
+La directory `dist/` è distribuibile su hosting statico HTTPS. Il progetto non include backend, multiplayer su rete o line of sight automatica: la nebbia è gestita dal Master.

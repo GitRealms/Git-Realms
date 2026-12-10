@@ -1,0 +1,158 @@
+import { escapeHTML as e } from './model.ts';
+import type { Tool } from './types.ts';
+
+export function onDialogLeave(modal: HTMLDialogElement, cleanup: () => void) {
+  const leave = () => {
+    modal.removeEventListener('close', leave);
+    modal.removeEventListener('dialogreplace', leave);
+    cleanup();
+  };
+  modal.addEventListener('close', leave);
+  modal.addEventListener('dialogreplace', leave);
+}
+
+const paths: Record<string, string> = {
+  image:
+    '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 6-6 4 4 4-5 4 7"/>',
+  map: '<path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2Z"/><path d="M9 3v16m6-14v16"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z"/><path d="M3 10h18"/>',
+  screen:
+    '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4m-3-10 3-3 3 3m-3-3v6"/>',
+  save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2Z"/><path d="M7 3v6h10V3M7 21v-8h10v8"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+  moon: '<path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>',
+  eye: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  eyeoff:
+    '<path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M7 5.7A12 12 0 0 1 12 5c7 0 10 7 10 7a18 18 0 0 1-3 4M5 7C3 9 2 12 2 12s3 7 10 7a13 13 0 0 0 5-1"/>',
+  cursor: '<path d="m5 3 14 9-7 1-3 7Z"/>',
+  brush: '<path d="m14 4 6 6M8 14l9-11 4 4-11 9Z"/><path d="M9 15c-5-3-6 2-6 5 4 0 8-1 6-5Z"/>',
+  fog: '<path d="M5 14a5 5 0 1 1 3-9 6 6 0 0 1 11 4 3 3 0 0 1 0 6M3 18h18M6 22h12M3 14h10"/>',
+  door: '<path d="M4 21h16M6 21V4l12-2v19M6 5H4v16m10-9v2"/>',
+  creature:
+    '<path d="M7 6 4 3v8c0 6 3 10 8 10s8-4 8-10V3l-3 3M8 15h.01M16 15h.01m-6 3h4"/><path d="m9 7 3 2 3-2"/>',
+  marker: '<path d="m12 3 10 18H2Z"/><path d="M12 9v5m0 3h.01"/>',
+  pin: '<path d="m15 3 6 6-4 1-3 5-5-5 5-3Z"/><path d="m9 15-6 6m5-12 7 7"/>',
+  ruler: '<path d="m3 16 13-13 5 5L8 21Z"/><path d="m13 6 3 3m-6 0 3 3m-6 0 3 3m-6 0 3 3"/>',
+  grid: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18m6-18v18M3 9h18M3 15h18"/>',
+  spell: '<path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/>',
+  fit: '<path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/><rect x="7" y="7" width="10" height="10" rx="1"/>',
+  rotate: '<path d="M3 9V3h6M3 9a9 9 0 1 1 0 6"/><path d="M12 7v5l3 2"/>',
+  flame: '<path d="M12 2c1 6-6 7-6 13a6 6 0 0 0 12 0c0-3-1-5-3-7 0 4-2 4-2 4s2-7-1-10Z"/>',
+  chevron: '<path d="m9 5 7 7-7 7"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  undo: '<path d="M3 10h11a6 6 0 0 1 0 12M3 10l6-6m-6 6 6 6"/>',
+  close: '<path d="m6 6 12 12M6 18 18 6"/>',
+  check: '<path d="m5 12 4 4L19 6"/>',
+  book: '<path d="M12 5c-3-3-7-3-10-2v16c4-1 7 0 10 2 3-2 6-3 10-2V3c-3-1-7-1-10 2Zm0 0v16"/>',
+  more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 8a2.5 2.5 0 0 1 5 .5c0 2-2.5 2-2.5 4m0 4h.01"/>',
+  download: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
+  trash: '<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',
+  heart:
+    '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/>',
+  bolt: '<path d="m13 2-9 12h7l-1 8 10-12h-7Z"/>',
+  lock: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4m-4 5v2"/>',
+  wifi: '<path d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0m-11 4a6 6 0 0 1 8 0m-4 4h.01"/>',
+};
+export const icon = (name: string, cls = '') =>
+  name === 'brand'
+    ? `<img class="icon brand-mark ${cls}" src="./assets/brand-fantasy.png" width="20" height="20" alt="" aria-hidden="true">`
+    : `<svg class="icon ${cls}" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.map}</svg>`;
+export const tools: { id: Tool; icon: string; name: string; key: string }[] = [
+  { id: 'select', icon: 'cursor', name: 'Seleziona', key: 'V' },
+  { id: 'reveal', icon: 'brush', name: 'Rivela nebbia', key: 'R' },
+  { id: 'cover', icon: 'fog', name: 'Copri nebbia', key: 'C' },
+  { id: 'room-rect', icon: 'grid', name: 'Stanza rettangolare', key: 'B' },
+  { id: 'room-poly', icon: 'pin', name: 'Stanza poligonale', key: 'G' },
+  { id: 'door', icon: 'door', name: 'Piazza porta', key: 'D' },
+  { id: 'creature', icon: 'creature', name: 'Posiziona creatura', key: 'N' },
+  { id: 'marker', icon: 'marker', name: 'Segnalino', key: 'T' },
+  { id: 'pin', icon: 'pin', name: 'Pin numerato', key: 'P' },
+  { id: 'ruler', icon: 'ruler', name: 'Righello', key: 'M' },
+  { id: 'spell', icon: 'spell', name: 'Area incantesimo', key: 'A' },
+];
+
+export function masterShell() {
+  return `<aside class="rail" aria-label="Navigazione">
+    <a class="brand-symbol" href="./" title="GitRealms">${icon('brand')}</a>
+    <div class="rail-divider"></div>
+    <button class="rail-button active" data-action="maps" title="Mappe della campagna" aria-label="Mappe della campagna">${icon('map')}</button>
+    <button class="rail-button" data-action="entities" title="Elementi sulla mappa" aria-label="Elementi sulla mappa">${icon('creature')}</button>
+    <button class="rail-button" data-action="notes" title="Appunti del Master" aria-label="Appunti del Master">${icon('book')}</button>
+    <button class="rail-button" data-action="media" title="Immagini e animazioni" aria-label="Immagini e animazioni">${icon('image')}</button><div class="rail-bottom"><button class="rail-button" data-action="help" title="Guida e scorciatoie" aria-label="Guida e scorciatoie">${icon('help')}</button><span class="avatar">GM</span></div>
+  </aside>
+  <div class="workspace flex h-dvh flex-col">
+    <header class="topbar">
+      <div class="brand-word">Git<span>Realms</span><span class="brand-tag">IL TUO TAVOLO. IL TUO MONDO.</span></div>
+      <div class="header-actions flex items-center"><span class="local-badge"><span class="status-dot"></span> LOCAL FIRST</span><button class="button" data-action="open">${icon('folder')}<span>Apri campagna</span></button><button class="button primary bg-acid text-shell hover:bg-lime-200 focus-visible:outline-acid" data-action="player">${icon('screen')}<span>Apri Schermo Player</span><span class="external-arrow">↗</span></button></div>
+    </header>
+    <section class="campaignbar">
+      <div class="breadcrumb"><span class="campaign-emblem">${icon('brand')}</span><div><span class="eyebrow" id="source-label">IL TAVOLO DEL MASTER</span> <span id="demo-badge" class="tiny-tag" hidden>DEMO</span><h1 id="campaign-name">Nessuna campagna collegata</h1></div></div>
+      <div class="campaign-status flex items-center"><button class="button compact" data-action="media">${icon('image')} Immagini e GIF</button><button class="button compact" data-action="stop-handout" hidden>Torna alla mappa TV</button><span id="save-status" role="status" aria-live="polite"></span><button class="button compact" data-action="save">${icon('save')} Salva ora</button><button class="icon-button" data-action="campaign-menu" aria-label="Esporta e opzioni campagna" title="Esporta e opzioni">${icon('more')}</button></div>
+    </section>
+    <section class="mapbar" aria-label="Controlli mappa">
+      <div class="map-select-wrap">${icon('map')}<select id="map-select" aria-label="Mappa attiva"></select>${icon('down')}</div>
+      <button class="icon-button" data-action="map-browser" title="Ricerca e miniature mappe" aria-label="Ricerca e miniature mappe">${icon('grid')}</button><div class="toolbar-divider"></div>
+      <div class="segmented phase-switch" aria-label="Illuminazione"><button data-phase="day" title="Versione giorno">${icon('sun')}<span>Giorno</span></button><button data-phase="night" title="Versione notte">${icon('moon')}<span>Notte</span></button></div>
+      <button class="button compact subtle" data-action="atmosphere" aria-pressed="false" title="Effetto luce animato">${icon('flame')}<span>Atmosfera</span></button>
+      <div class="projection-controls flex items-center gap-1"><button class="icon-button" data-action="player-lock" aria-label="Blocca vista Player" title="Blocca vista Player" aria-pressed="false">${icon('lock')}</button><button class="icon-button" data-action="player-send" aria-label="Invia inquadratura alla TV" title="Invia inquadratura alla TV">${icon('screen')}</button></div><div class="mapbar-right"><span id="player-status" class="player-status"><span class="status-dot muted"></span> Player non collegato</span><button class="button curtain-button" data-action="curtain" aria-pressed="false">${icon('eyeoff')}<span>Oscura TV</span></button></div>
+    </section>
+    <div class="editor flex min-h-0 flex-1 overflow-hidden">
+      <main class="map-region flex min-w-0 flex-1 flex-col">
+        <div class="map-heading"><div><span class="eyebrow">IL PROSSIMO CAPITOLO</span><h2 id="map-title">Il tuo mondo ti aspetta</h2></div><div class="map-heading-actions flex items-center gap-1"><button class="icon-button" data-action="undo" title="Annulla" aria-label="Annulla" disabled>${icon('undo')}</button><button class="icon-button redo-button" data-action="redo" title="Ripristina" aria-label="Ripristina" disabled>${icon('undo')}</button><span class="master-badge">${icon('eye')} VISTA MASTER</span></div></div>
+        <div class="stage relative isolate min-h-[220px] flex-1 overflow-hidden" id="stage"><div id="loading" class="stage-loading" hidden>Caricamento mappa…</div>
+          <div id="welcome" class="welcome"><div class="welcome-emblem">${icon('brand')}</div><span class="eyebrow">LE TUE STORIE. I TUOI FILE.</span><h2>Un mondo fuori da qui.<br>Un tavolo pronto per viverlo.</h2><p>Scegli dove si trovano le tue campagne o aree. Mappe e progressi resteranno nella loro cartella, separati dal software.</p><button class="button primary bg-acid text-shell hover:bg-lime-200 focus-visible:outline-acid" data-action="open">${icon('folder')} Scegli cartella sorgente</button><button class="text-button" data-action="demo">Oppure prova gli strumenti con una demo ${icon('chevron')}</button><span class="welcome-footnote">Locale · Offline · Pronto per Git</span></div>
+          <div class="map-tools" role="toolbar" aria-label="Strumenti mappa">${tools.map((t, i) => `${i === 3 || i === 5 || i === 9 ? '<span class="tool-divider"></span>' : ''}<button class="tool-button ${i === 0 ? 'active' : ''}" data-tool="${t.id}" title="${t.name} (${t.key})" aria-label="${t.name}" aria-pressed="${i === 0}">${icon(t.icon)}</button>`).join('')}</div>
+          <div class="map-corner top-right"><button class="icon-button" data-action="sidebar" title="Mostra/nascondi pannello Master" aria-label="Mostra/nascondi pannello Master">${icon('book')}</button></div>
+          <div id="map-caption" class="map-caption"><span class="status-dot"></span> La tua prossima avventura comincia qui.</div>
+          <div class="viewport-controls absolute flex items-center"><button data-action="zoom-out" aria-label="Riduci zoom" title="Riduci zoom">${icon('minus')}</button><span id="zoom-label">100%</span><button data-action="zoom-in" aria-label="Aumenta zoom" title="Aumenta zoom">${icon('plus')}</button><i></i><button data-action="fit" aria-label="Adatta allo schermo" title="Adatta allo schermo (F)">${icon('fit')}</button><button data-action="rotate" aria-label="Ruota Vista Player di 90 gradi" title="Ruota solo la vista Player +90°">${icon('rotate')}</button></div>
+          <div id="entity-popover" class="entity-popover" hidden></div>
+        </div>
+        <div class="contextbar" id="contextbar"></div>
+      </main>
+      <aside class="inspector flex shrink-0 flex-col" id="inspector" aria-label="Pannello del Master">
+        <div class="inspector-header"><div><span class="eyebrow">DIETRO LO SCHERMO</span><h2>Il tuo taccuino</h2></div><button class="icon-button" data-action="sidebar" title="Chiudi pannello" aria-label="Chiudi pannello">${icon('chevron')}</button></div>
+        <div class="inspector-tabs" role="tablist"><button id="tab-notes" role="tab" aria-selected="true" data-tab="notes">${icon('book')} Appunti</button><button id="tab-entities" role="tab" aria-selected="false" data-tab="entities">${icon('creature')} Elementi <span id="entity-count">0</span></button></div>
+        <div id="notes-panel" class="inspector-scroll" role="tabpanel" aria-labelledby="tab-notes">
+          <div class="private-label">${icon('lock')} Solo tu puoi leggere questi appunti</div>
+          <div class="notes-heading flex items-center justify-between"><h3>Note della scena</h3><button class="text-button" data-action="edit-notes">Modifica</button></div>
+          <div id="notes-preview" class="notes-preview"></div>
+          <label class="sr-only" for="notes-editor">Appunti della mappa in Markdown</label><textarea id="notes-editor" placeholder="Atmosfera, indizi, incontri… Supporta **grassetto**, *corsivo*, ## titoli." hidden></textarea>
+          <div id="notes-edit-hint" class="edit-hint" hidden>Markdown di base · Salvataggio automatico</div>
+          <div class="section-heading"><h3>${icon('pin')} Luoghi da ricordare</h3><button class="text-button" data-action="add-pin" title="Piazza un pin numerato">${icon('plus')}</button></div>
+          <div id="pin-list"></div>
+          <div class="session-tip"><span>${icon('bolt')}</span><div><strong>Un dettaglio accende il mondo.</strong><p>Tieni premuto <kbd>Shift</kbd> e clicca sulla mappa per indicare un punto ai giocatori.</p></div></div>
+        </div>
+        <div id="entities-panel" class="inspector-scroll" role="tabpanel" aria-labelledby="tab-entities" hidden><div class="private-label">${icon('eyeoff')} Creature e segnalini sono riservati al Master</div><div id="entity-list"></div></div>
+        <div class="inspector-footer">${icon('brand')} <span>Tu racconti. Il mondo prende vita.</span></div>
+      </aside>
+    </div>
+    <footer class="statusbar"><span><span class="status-dot"></span><span id="connection-status">Pronto anche offline</span></span><span class="shortcuts"><kbd>Spazio</kbd> + trascina per muovere <i>·</i> <kbd>Scroll</kbd> per zoomare</span><button class="text-button" data-action="help">Manuale d’uso ${icon('help')}</button></footer>
+  </div>`;
+}
+
+export function brushContext(tool: Tool, size: number, shape: string) {
+  const active = tools.find((t) => t.id === tool);
+  return `<div class="context-tool">${icon(active?.icon || 'grid')}<strong>${e(active?.name || 'Calibra griglia')}</strong></div><span class="context-separator"></span>${
+    tool === 'reveal' || tool === 'cover'
+      ? `<label class="brush-size">Diametro <input id="brush-size" type="range" min="12" max="450" step="2" value="${size}"><output id="brush-output">${size} px</output></label><div class="segmented brush-shape"><button data-shape="circle" class="${shape === 'circle' ? 'active' : ''}" title="Pennello circolare" aria-label="Pennello circolare">○</button><button data-shape="square" class="${shape === 'square' ? 'active' : ''}" title="Pennello quadrato" aria-label="Pennello quadrato">□</button></div>`
+      : `<span class="context-hint">${
+          (
+            {
+              'room-rect': 'Trascina un rettangolo per definire una stanza.',
+              'room-poly': 'Clicca i vertici. Invio o doppio clic per completare; Esc annulla.',
+              select: 'Clicca un elemento per gestirlo. Trascinalo per spostarlo.',
+              door: 'Clicca sulla mappa per aggiungere una porta.',
+              creature: 'Clicca per preparare un incontro.',
+              marker: 'Piazza trappole, tesori, pericoli o PNG.',
+              pin: 'Un numero sulla mappa, una storia nel taccuino.',
+              ruler: 'Trascina per misurare. Esc per cancellare.',
+              calibrate: 'Traccia il lato di un quadretto della mappa.',
+              spell: 'Clicca per piazzare un’area. Clicca il centro per rimuoverla.',
+            } as Record<string, string>
+          )[tool]
+        }</span>`
+  }${tool === 'room-poly' ? '<button class="button compact" data-action="finish-room">Completa</button>' : ''}<div class="context-end"><button class="text-button" data-action="reveal-all">Rivela tutto</button><span>·</span><button class="text-button" data-action="cover-all">Copri tutto</button></div>`;
+}
