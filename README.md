@@ -1,6 +1,8 @@
 # GitRealms
 
-La plancia locale del Game Master: una PWA per giocare in presenza con lo schermo del Master e una TV o un proiettore per i giocatori. Interfaccia italiana, TypeScript strict, Vite, Tailwind CSS 4 ed ESLint. Nessuna dipendenza runtime, account, CDN o servizio remoto.
+[English documentation](README.en.md)
+
+La plancia locale del Game Master: una PWA per giocare in presenza con lo schermo del Master e una TV o un proiettore per i giocatori. Interfaccia e manuale in italiano e inglese, TypeScript strict, Vite, Tailwind CSS 4 ed ESLint. Nessuna dipendenza runtime, account, CDN o servizio remoto.
 
 ## Avvio
 
@@ -23,6 +25,27 @@ npm run preview
 Apri **http://localhost:4173**, attendi il caricamento e usa l’opzione di installazione del browser. Dopo l’installazione del service worker, l’interfaccia, la demo e l’ultima campagna caricata sono disponibili senza rete. Puoi riaprire l’app installata anche quando il server locale è spento. Il service worker è abilitato nella build di produzione; durante lo sviluppo Vite non lo registra. Sviluppo (5173) e anteprima di produzione (4173) usano porte diverse per evitare che la cache installata nasconda le modifiche al codice: i loro archivi del browser sono separati.
 
 Usa sempre lo stesso indirizzo e la stessa porta: `localhost` e `127.0.0.1` hanno archivi del browser differenti. Non aprire `index.html` con `file://`. Su un server diverso dal computer locale è necessario HTTPS: l’accesso alle cartelle e i service worker richiedono un contesto sicuro ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/Window/showDirectoryPicker)).
+
+## Crea una nuova campagna
+
+1. Premi **Nuova campagna** nella barra in alto o nella schermata iniziale.
+2. Assegna un nome e scegli **Tavolo vuoto con griglia** (dimensioni e metri per quadretto configurabili) oppure **Importa le mie mappe**. Le varianti `_giorno`/`_notte` e `_day`/`_night` vengono abbinate; devono avere le stesse dimensioni.
+3. Scegli una cartella di destinazione **esterna al software**: viene creata una sottocartella con il nome della campagna. Per un repository appena clonato e vuoto, seleziona **Usa direttamente la cartella selezionata**: README, licenza e file Git vengono conservati. Una cartella con dati di campagna non viene sovrascritta.
+4. Premi **Crea campagna** e attendi **Salvato su disco**. L’app prepara `maps/`, `state/`, `handouts/`, `effects/` e `campaign.json`. Commit e push restano al tuo client Git.
+
+Il tavolo vuoto ha griglia sovrapposta e nebbia già trasparente. Le immagini importate partono coperte dalla nebbia. Lo schermo Player parte oscurato, salvo disattivare l’opzione durante la creazione. Premi **Riapri TV** nel Master per mostrarlo: a caricamento completato, il sipario è completamente nero.
+
+Puoi scegliere **Nel browser, con esportazione ZIP**, anche quando non è disponibile l’accesso diretto alle cartelle. **Campagne nel browser**, nella schermata iniziale o nel menu ⋯, riapre le campagne locali quando passi da una all’altra. Esporta lo ZIP per conservarne una copia permanente: cancellare i dati del sito elimina anche questo archivio.
+
+### Aggiungi mappe a una campagna aperta
+
+Premi **Carica mappe** sopra la mappa oppure nel catalogo miniature. Funziona anche sul tavolo vuoto. Assegna un nome e scegli una versione **Giorno**, **Notte** oppure entrambe: sono facoltative singolarmente, ma serve almeno un’immagine. Se presenti entrambe, devono avere le stesse dimensioni. Sono supportati PNG, JPEG, WebP, AVIF e SVG.
+
+La mappa importata si apre subito coperta dalla nebbia; il tavolo vuoto e le mappe precedenti restano nel selettore. Le immagini vengono copiate in `maps/` con nomi univoci per evitare sovrascritture, salvate con la campagna e incluse nello ZIP. Puoi usare **Rivela tutto** per renderla visibile ai giocatori.
+
+## Lingua e manuale
+
+Il selettore **IT / EN** in alto cambia interfaccia e manuale senza ricaricare. La preferenza viene ricordata e condivisa con la finestra Player; entrambe le lingue funzionano offline. Nomi, titoli e appunti della campagna non vengono tradotti. Il manuale si apre dal pulsante **?** nella barra laterale o da **Manuale d’uso** in basso.
 
 ## Configura la cartella sorgente
 

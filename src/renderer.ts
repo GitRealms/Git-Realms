@@ -1,3 +1,4 @@
+import { tr } from './i18n.ts';
 import { clamp, distance, gridOrigin, tableScale } from './model.ts';
 import type {
   MapState,
@@ -581,8 +582,8 @@ export class Stage {
     }
     const d = distance(from, to, w, h, this.map!.grid);
     const label = calibrate
-      ? '1 quadretto'
-      : `${d.meters.toFixed(1)} m · ${d.squares.toFixed(1)} quadretti`;
+      ? tr('1 quadretto')
+      : `${d.meters.toFixed(1)} m · ${d.squares.toFixed(1)} ${tr('quadretti')}`;
     ctx.font = `500 ${12 / scale}px system-ui`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';

@@ -91,6 +91,7 @@ export function mountMediaGallery(
       preview.src = url;
       preview.hidden = false;
       modal.querySelector('#media-preview-title')!.textContent = item.title;
+      (modal.querySelector('#media-preview-title') as HTMLElement).dataset.userText = 'true';
       submit.disabled = false;
       cards.forEach((c) => c.classList.toggle('current', c === card));
     });

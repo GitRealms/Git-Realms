@@ -1,0 +1,95 @@
+# GitRealms
+
+[Documentazione italiana](README.md)
+
+A local Game Master’s table: a PWA for in-person games with a private GM window and a TV or projector for players. Physical miniatures sit on the screen. The GM reveals the map manually; creature notes and markers stay private. Built with strict TypeScript, Vite, Tailwind CSS 4 and ESLint, with no runtime dependencies, accounts, CDNs or remote services.
+
+## Run locally
+
+Requires Node.js **22.18+ or 24+**, npm and a recent Chrome, Edge or Brave.
+
+```sh
+npm install
+npm run dev
+```
+
+Open **http://localhost:5173**. Switch **IT / EN** in the top bar. The interface and built-in manual are available in both languages; campaign names and notes keep their original language. Try the optional demo or create/open your own campaign.
+
+For the installable offline build:
+
+```sh
+npm run build
+npm run preview
+```
+
+Open **http://localhost:4173**, let the app load and use your browser’s installation option. Once its service worker is installed, the app shell, both languages, manual and last loaded campaign work offline. The installed app can reopen while the local server is stopped. The service worker runs only in production builds. After an update, close all GitRealms windows and reopen them to activate the new version.
+
+Always use the same hostname and port: development and preview use separate browser stores, as do `localhost` and `127.0.0.1`. Do not open `index.html` directly with `file://`. Hosting outside localhost requires HTTPS for folder access and the service worker.
+
+## Create a campaign
+
+1. Click **New campaign** in the top bar or welcome screen.
+2. Enter a name. Start with a **Blank gridded map**, choosing its rows, columns and meters per square, or **Import my maps**. Day/night variants must have identical dimensions. Both `_day`/`_night` and `_giorno`/`_notte` suffixes are recognized.
+3. Choose a destination **outside the software folder**. GitRealms creates a subfolder named after the campaign. For an empty, freshly cloned repository, check **Use the selected folder directly**: README, license and Git files are preserved. Existing campaign data is never overwritten.
+4. Click **Create campaign** and wait for **Saved to disk**. GitRealms prepares `campaign.json`, `maps/`, `state/`, `handouts/` and `effects/`. Use your Git client for commits and pushes.
+
+Blank maps start revealed with a grid overlay. Imported maps start covered by fog. The Player screen starts blacked out unless you uncheck that option. Click **Show TV** in the GM window to reveal it: once loaded, the curtain is completely black.
+
+Alternatively, choose **In this browser, with ZIP export**. This works without direct filesystem access. **Browser campaigns** in the welcome screen or ⋯ menu reopens these campaigns when you switch between them. Export a ZIP for permanent storage: clearing site data removes browser campaigns.
+
+### Add maps to an open campaign
+
+Click **Load maps** above the map or in the thumbnail gallery, including when starting from a blank table. Enter a name and choose a **Day** image, a **Night** image or both. Each is optional, but at least one is required. Both must have identical dimensions. PNG, JPEG, WebP, AVIF and SVG are supported.
+
+The new map opens covered by fog; the blank table and earlier maps remain in the selector. Originals are copied into `maps/` with unique filenames, saved with the campaign and included in ZIP exports. Use **Reveal all** to show the map to players.
+
+## Open an external campaign repository
+
+Clone or download campaign repositories with your Git client. Click **Open campaign** and choose one campaign folder or a source containing multiple campaigns or areas. GitRealms remembers the source; change it from **⋯ → Change source folder**.
+
+Discovery searches up to four levels and 500 folders, skipping Git internals, hidden folders, `node_modules`, `dist`, `state`, `handouts` and `effects`. A folder containing images at its root or in `maps/` is treated as a campaign, and scanning stops there. Each campaign writes its own metadata and fog state. GitRealms does not run clone, pull, commit or push.
+
+```text
+CampaignRepositories/              # Outside the software repository
+└── TheLostCity/
+    ├── campaign.json
+    ├── maps/
+    │   ├── 01_tavern_day.png
+    │   └── 01_tavern_night.png
+    ├── state/                     # Generated fog PNGs
+    ├── handouts/                  # Portraits, letters and clues
+    └── effects/                   # Animated GIFs
+```
+
+Supported map images: PNG, JPEG, WebP, AVIF and SVG. Keep original map dimensions after playing; changing them invalidates saved fog alignment.
+
+## At the table
+
+The **?** button in the side rail opens the complete manual, including keyboard shortcuts.
+
+- **Player screen:** allow popups, move the window to the TV and double-click for fullscreen. Black out TV hides preparation. Lock the Player camera while exploring privately; send the GM framing with the screen button.
+- **Grid and physical scale:** adjust grid alignment, color and opacity from the ⋯ menu. Hide the overlay when the image already contains a grid. Physical TV scale uses a ruler measurement to keep squares at a real size for miniatures. Recalibrate after changing monitor, browser zoom or display settings.
+- **Fog and rooms:** paint reveal/cover strokes or define rectangular and polygonal rooms. Room outlines stay private. Visibility is always controlled by the GM.
+- **Private notes:** doors, creature HP/tactics/loot, markers, pins and Markdown scene notes help run the session. Creature notes and markers never duplicate physical miniatures on the TV.
+- **Images & GIFs:** privately preview handouts, then explicitly show one on the TV. Return to the map preserves its state. Drag GIFs onto the map, move/resize them with Select and adjust rotation, opacity and visibility. They remain below fog and follow the TV projection. Limit simultaneous large GIFs for smooth playback.
+- **Undo/redo:** Ctrl/⌘ + Z and Ctrl/⌘ + Shift + Z restore map edits and fog, up to 40 operations per map and a 64 MiB fog snapshot budget for the current session.
+
+## Save and resume
+
+Autosave runs one second after the last edit; **Save now** forces it. Wait for **Saved to disk** before committing. `campaign.json` holds metadata while `state/*_fow.png` holds fog. These writes are not one atomic filesystem transaction; wait for completion before closing.
+
+After reopening, GitRealms restores a browser copy. Reconnect the campaign folder from the ⋯ menu, or open it again from the source, to load Git changes and restore direct writes. Export browser-only changes before reconnecting a folder that has changed on disk.
+
+**Saved in browser** means the copy is local to this browser. Use **Export complete campaign (.zip)** for maps, metadata, fog and media. Metadata-only JSON does not contain images or fog. Native folder access requires a supporting desktop browser; other browsers use folder import and ZIP export. GM and Player must use the same origin and browser profile; synchronization uses BroadcastChannel, with no network multiplayer.
+
+## Development checks
+
+```sh
+npm run lint
+npm run format:check
+npm test
+npm run build
+npm run test:e2e
+```
+
+Browser tests use Playwright with the locally installed Chrome by default. Set `PLAYWRIGHT_CHANNEL` to another installed channel if needed. No campaign repository is bundled or required for tests.

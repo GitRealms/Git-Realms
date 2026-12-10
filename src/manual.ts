@@ -1,13 +1,20 @@
+import { getLanguage } from './i18n.ts';
+import { englishManual } from './manual-en.ts';
 import { tools } from './ui.ts';
 
 export function manualContent() {
+  if (getLanguage() === 'en') return englishManual();
   return `<div class="manual"><p class="manual-intro">Dalla prima cartella alla prima sessione. Tutto quello che serve per portare il tuo mondo al tavolo.</p>
-  <details open><summary>1. Collega una campagna o un’area</summary><div>
+  <details open><summary>1. Crea o collega una campagna</summary><div>
+    <p>Premi <strong>Nuova campagna</strong>, assegna un nome e scegli un tavolo vuoto con griglia oppure importa le tue immagini. Scegli una destinazione esterna al software: viene creata una sottocartella con <code>maps/</code>, <code>state/</code>, <code>handouts/</code>, <code>effects/</code> e <code>campaign.json</code>. Per un repository appena clonato e vuoto puoi usare direttamente la cartella selezionata: README, licenza e file Git vengono conservati. Una campagna esistente non viene sovrascritta.</p>
+    <p>Puoi anche creare nel browser e poi esportare lo ZIP dal menu. <strong>Campagne nel browser</strong> permette di riprendere queste campagne quando passi da una all’altra. Il tavolo vuoto parte già visibile con griglia; le mappe importate partono sotto la nebbia. Il sipario Player è attivo inizialmente, salvo tua scelta.</p>
+    <p>Il selettore <strong>IT / EN</strong> in alto cambia la lingua dell’interfaccia e del manuale e ricorda la preferenza. Non traduce nomi e appunti della campagna.</p>
     <p>Le campagne vivono in <strong>repository esterni</strong>. Clona o scarica il repository con il tuo client Git, poi premi <strong>Apri campagna</strong> e indica la cartella sorgente locale.</p>
     <p>Puoi scegliere la singola campagna oppure una cartella che ne contiene diverse: l’app cerca fino a quattro livelli e ti propone l’elenco. Una cartella con immagini nella root o in <code>maps/</code> viene trattata come una campagna/area.</p>
     <p>La sorgente viene ricordata. Dal menu <strong>⋯ → Cambia cartella sorgente</strong> puoi indicarne un’altra. GitRealms non clona né aggiorna repository: Git resta sotto il tuo controllo.</p>
   </div></details>
   <details><summary>2. Prepara la scena</summary><div>
+    <p>Per aggiungere immagini a una campagna già aperta, anche partendo dal tavolo vuoto, premi <strong>Carica mappe</strong> sopra la mappa oppure nel catalogo miniature. Scegli un nome e carica la versione <strong>Giorno</strong>, <strong>Notte</strong> o entrambe: serve almeno un’immagine. Le due versioni devono avere le stesse dimensioni. La nuova mappa si apre coperta dalla nebbia, mentre le precedenti restano disponibili. Gli originali vengono copiati nella campagna con nomi univoci e inclusi nei salvataggi e nello ZIP.</p>
     <p>Scegli una mappa dal menu in alto. I file <code>01_taverna_giorno.png</code> e <code>01_taverna_notte.png</code> vengono abbinati; funzionano anche <code>_day</code> e <code>_night</code>. Le due immagini devono avere le stesse dimensioni.</p>
     <p>L’icona accanto al selettore mappa apre un catalogo con <strong>miniature e ricerca</strong>. Da <strong>⋯ → Regola griglia</strong> puoi allineare i quadretti, regolare colore e opacità, oppure nascondere la griglia se è già nell’immagine. Le modifiche restano in anteprima Master fino ad Applica.</p>
     <p><strong>Immagini ai giocatori:</strong> apri Immagini e GIF, scheda Immagini per la TV. I file vengono dalla cartella <code>handouts/</code>; puoi anche aggiungerli dal computer. Seleziona un’anteprima privata e premi Mostra sulla TV. Torna alla mappa TV ripristina la scena senza azzerare nebbia o inquadratura. Mostrare un’immagine apre il sipario; Oscura TV può coprirla di nuovo.</p>

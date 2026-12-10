@@ -115,6 +115,7 @@ export interface LocalFileHandle {
   createWritable(): Promise<FileSystemWritableFileStream>;
 }
 export interface Session {
+  localId?: string;
   campaign: Campaign;
   files: Map<string, Blob>;
   fogs: Map<string, Blob>;

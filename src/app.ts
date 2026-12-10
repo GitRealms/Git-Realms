@@ -31,6 +31,8 @@ import {
 } from './model.ts';
 import {
   cachedSession,
+  localCampaigns,
+  readLocalCampaign,
   download,
   loadFiles,
   readDirectory,
@@ -41,7 +43,7 @@ import {
 } from './storage.ts';
 import { Fog, loadImage, Stage } from './renderer.ts';
 import { openPlayer, TableSync } from './sync.ts';
-import { brushContext, icon, masterShell, tools } from './ui.ts';
+import { brushContext, icon, masterShell, tools, onDialogLeave } from './ui.ts';
 import { demoSession } from './demo.ts';
 import { discoverCampaigns, discoverImported } from './library.ts';
 import { History } from './history.ts';
@@ -49,12 +51,16 @@ import { mapBrowserHTML, mountMapBrowser } from './map-browser.ts';
 import { gridSettings, physicalSettings } from './settings.ts';
 import { mediaFiles, mediaGalleryHTML, mountMediaGallery, validateMedia } from './media.ts';
 import type { MediaMode } from './media.ts';
+import { newCampaignWizard } from './campaign-wizard.ts';
+import { mapImportDialog } from './map-import.ts';
+import { installTranslations, tr } from './i18n.ts';
 import { manualContent } from './manual.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
 const app = $('#app');
 const modal = $<HTMLDialogElement>('#modal');
+installTranslations();
 let toastTimer: ReturnType<typeof setTimeout>;
 function toast(message: string) {
   $('#toast').textContent = message;
@@ -74,7 +80,7 @@ function dialog(title: string, content: string, actions: string, wide = false) {
   modal.addEventListener(
     'click',
     (event) => {
-      if (event.target === modal) modal.close();
+      if (event.target === modal && modal.dataset.busy !== 'true') modal.close();
     },
     { once: true },
   );
@@ -110,6 +116,7 @@ async function bootPlayer() {
   app.innerHTML =
     '<main id="stage" class="stage"><div id="player-handout" class="player-handout" hidden></div><div id="curtain" class="player-curtain">In attesa del Master…</div><div id="tv-calibration" class="tv-calibration" hidden><span>Misura questa linea con un righello</span><i class="calibration-line"></i><span>Inserisci i millimetri nella finestra Master</span></div></main>';
   const stage = new Stage($('#stage'), { player: true });
+  document.addEventListener('gitrealms-language', () => stage.render());
   const curtain = $('#curtain');
   let state: PlayerState | undefined;
   let fog: Fog | undefined;
@@ -128,7 +135,8 @@ async function bootPlayer() {
   const update = () => {
     if (!state || !fog) return;
     curtain.hidden = !state.curtain;
-    curtain.textContent = 'Caricamento area…';
+    // A synchronized, deliberately blacked-out TV is ready, not still loading.
+    curtain.textContent = '';
     $('#tv-calibration').hidden = !stage.calibration;
     map = {
       ...state,
@@ -468,12 +476,14 @@ async function bootMaster() {
   }
 
   function renderHeader() {
+    delete $('#campaign-name').dataset.i18n;
     $('#campaign-name').textContent = campaign.name;
     $('#demo-badge').hidden = !session.demo;
     $('[data-action=stop-handout]').hidden = !presentedHandout;
     $('[data-action=stop-handout]').title = presentedHandout
       ? `In TV: ${presentedHandout.title}`
       : 'Torna alla mappa TV';
+    delete $('#map-title').dataset.i18n;
     $('#map-title').textContent = map().title;
     $<HTMLSelectElement>('#map-select').innerHTML = session.infos
       .map(
@@ -507,7 +517,7 @@ async function bootMaster() {
     const scene = map();
     $('#notes-preview').innerHTML = scene.notes
       ? markdown(scene.notes)
-      : '<p class="empty-state">Ogni luogo ha una storia. Aggiungi i tuoi appunti.</p>';
+      : '<p class="empty-state" data-i18n>Ogni luogo ha una storia. Aggiungi i tuoi appunti.</p>';
     if (document.activeElement !== $('#notes-editor'))
       $<HTMLTextAreaElement>('#notes-editor').value = scene.notes;
     $('#pin-list').innerHTML = scene.pins.length
@@ -606,7 +616,7 @@ async function bootMaster() {
   function showCreature(creature: Creature) {
     const pop = $('#entity-popover');
     pop.hidden = false;
-    pop.innerHTML = `<div class="popover-heading"><h3>${e(creature.name)}</h3><button class="icon-button" data-action="close-popover" aria-label="Chiudi scheda">${icon('close')}</button></div><div class="popover-meta">CA ${creature.ac} · Solo Master · Statuetta fisica</div><div class="hp-track"><span style="width:${clamp((creature.hp / creature.maxHp) * 100, 0, 100)}%"></span></div><div class="hp-value"><span>Punti ferita</span><strong>${creature.hp} / ${creature.maxHp}</strong></div><div class="hp-actions">${[-5, -1, 1].map((n) => `<button class="button" data-hp="${n}">${n > 0 ? '+' : ''}${n} PF</button>`).join('')}</div>${creature.notes ? `<p class="popover-notes">${e(creature.notes)}</p>` : ''}${creature.loot ? `<p class="popover-notes"><strong>Bottino</strong> · ${e(creature.loot)}</p>` : ''}<div class="popover-actions">${button('Modifica', 'edit-selected')}</div><div class="popover-actions">${button(creature.defeated ? 'Ripristina creatura' : 'Sconfitta → Bottino', 'creature-defeat')}</div>`;
+    pop.innerHTML = `<div class="popover-heading"><h3>${e(creature.name)}</h3><button class="icon-button" data-action="close-popover" aria-label="Chiudi scheda">${icon('close')}</button></div><div class="popover-meta">CA ${creature.ac} · Solo Master · Statuetta fisica</div><div class="hp-track"><span style="width:${clamp((creature.hp / creature.maxHp) * 100, 0, 100)}%"></span></div><div class="hp-value"><span>Punti ferita</span><strong>${creature.hp} / ${creature.maxHp}</strong></div><div class="hp-actions">${[-5, -1, 1].map((n) => `<button class="button" data-hp="${n}">${n > 0 ? '+' : ''}${n} PF</button>`).join('')}</div>${creature.notes ? `<p class="popover-notes" data-user-text>${e(creature.notes)}</p>` : ''}${creature.loot ? `<p class="popover-notes"><strong>Bottino</strong> · <span data-user-text>${e(creature.loot)}</span></p>` : ''}<div class="popover-actions">${button('Modifica', 'edit-selected')}</div><div class="popover-actions">${button(creature.defeated ? 'Ripristina creatura' : 'Sconfitta → Bottino', 'creature-defeat')}</div>`;
   }
   function doorDialog(door: Door) {
     dialog(
@@ -614,6 +624,7 @@ async function bootMaster() {
       `<p class="dialog-copy">${door.open ? 'Il passaggio è aperto. Puoi richiuderlo o bloccarlo.' : 'Hai superato la CD o ottenuto la chiave?'}${door.type === 'secret' ? '<br>Il passaggio resta invisibile ai giocatori finché non viene svelato.' : ''}</p>${door.requirement ? `<div class="requirement">${e(door.requirement)}</div>` : ''}`,
       `${button('Modifica', 'edit-selected')}${button(door.open ? 'Chiudi / Blocca' : 'Sì, Apri / Svela', 'door-toggle', 'primary')}`,
     );
+    $('#modal-title').dataset.userText = 'true';
   }
   function editEntity(kind: EntityKind, existing?: AnyEntity, point?: Point) {
     if (kind === 'effects' && existing) {
@@ -627,7 +638,7 @@ async function bootMaster() {
       const d = item as Door;
       title = existing ? 'Modifica porta' : 'Una nuova soglia';
       content =
-        field('Nome', 'name', d.name || 'Porta', 'text', 'required maxlength="100"') +
+        field('Nome', 'name', d.name || tr('Porta'), 'text', 'required maxlength="100"') +
         select(
           'Tipo di passaggio',
           'type',
@@ -771,6 +782,7 @@ async function bootMaster() {
     histories.clear();
     const previousPending = pendingHandle;
     pendingHandle = null;
+    next.localId ||= uid();
     session = next;
     campaign = next.campaign;
     runtimes.clear();
@@ -790,6 +802,59 @@ async function bootMaster() {
     }
     save.dirty();
     await save.flush();
+  }
+  function createCampaign() {
+    newCampaignWizard({
+      modal,
+      show: dialog,
+      beforeCreate: () => save.flush(),
+      create: async (next, parent) => {
+        let failed = false;
+        try {
+          await switchSession(next);
+        } catch (error) {
+          if (session !== next || !stage.map) throw error;
+          failed = true;
+          report(error);
+        }
+        if (parent) {
+          source = parent;
+          await rememberSource(parent).catch(report);
+          sourceLabel();
+        }
+        if (failed)
+          toast(
+            'Campagna creata nella copia locale. Premi Salva ora per riprovare il salvataggio su disco.',
+          );
+        else
+          toast(
+            next.handle
+              ? 'Campagna creata e salvata su disco.'
+              : 'Campagna creata nel browser. Puoi esportarla come ZIP.',
+          );
+      },
+    });
+  }
+  async function browseLocalCampaigns() {
+    await save.flush();
+    const entries = await localCampaigns();
+    dialog(
+      'Campagne nel browser',
+      entries.length
+        ? `<div class="library-list">${entries.map((entry) => `<button type="button" class="library-choice" data-local-campaign="${e(entry.id)}">${icon('folder')}<span><strong data-user-text>${e(entry.name)}</strong><small data-i18n>Salvata nel browser</small></span></button>`).join('')}</div>`
+        : '<p class="empty-state">Nessuna campagna salvata nel browser.</p>',
+      `${button('Nuova campagna', 'new-campaign')}${button('Chiudi', 'close-modal')}`,
+    );
+    modal.querySelectorAll<HTMLButtonElement>('[data-local-campaign]').forEach((node) =>
+      node.addEventListener('click', () => {
+        void (async () => {
+          const next = await readLocalCampaign(node.dataset.localCampaign!);
+          if (!next) throw new Error('Campagna non trovata.');
+          await switchSession(next);
+          modal.close();
+        })().catch(report);
+      }),
+    );
   }
   function sourceLabel() {
     $('#source-label').textContent = source ? `SORGENTE · ${source.name}` : 'IL TAVOLO DEL MASTER';
@@ -827,7 +892,7 @@ async function bootMaster() {
     }
     dialog(
       'Le tue campagne e aree',
-      `<p class="source-description">Sorgente: <strong>${e(source?.name || 'Cartella importata')}</strong> · ${libraryChoices.length} cartelle disponibili</p><div class="library-list">${libraryChoices.map((choice, index) => `<button type="button" class="library-choice" data-library-index="${index}">${icon('folder')}<span><strong>${e(choice.name)}</strong><small>${e(choice.path || 'Cartella principale')}</small></span>${icon('chevron')}</button>`).join('')}</div>`,
+      `<p class="source-description">Sorgente: <strong ${source ? 'data-user-text' : 'data-i18n'}>${e(source?.name || 'Cartella importata')}</strong> · ${libraryChoices.length} cartelle disponibili</p><div class="library-list">${libraryChoices.map((choice, index) => `<button type="button" class="library-choice" data-library-index="${index}">${icon('folder')}<span><strong>${e(choice.name)}</strong><small ${choice.path ? 'data-user-text' : 'data-i18n'}>${e(choice.path || 'Cartella principale')}</small></span>${icon('chevron')}</button>`).join('')}</div>`,
       `${button('Cambia cartella sorgente', 'pick-source')}${button('Chiudi', 'close-modal')}`,
     );
   }
@@ -1062,7 +1127,12 @@ async function bootMaster() {
     }
   }
   function browseMaps() {
-    dialog('Scegli una mappa', mapBrowserHTML(session), button('Chiudi', 'close-modal'), true);
+    dialog(
+      'Scegli una mappa',
+      mapBrowserHTML(session),
+      button('Carica mappe', 'import-maps', 'primary') + button('Chiudi', 'close-modal'),
+      true,
+    );
     mountMapBrowser(
       modal,
       session,
@@ -1080,6 +1150,7 @@ async function bootMaster() {
       '<p class="dialog-copy">Il contorno è visibile solo al Master. Puoi rivelare o coprire questa stanza con un solo comando.</p>',
       `${button('Elimina contorno', 'room-delete', 'danger')}${button('Rinomina', 'room-rename')}${button('Copri stanza', 'room-cover')}${button('Rivela stanza', 'room-reveal', 'primary')}`,
     );
+    $('#modal-title').dataset.userText = 'true';
   }
   function applyRoom(room: Room, covered: boolean) {
     const before = currentRuntime.fog.blob();
@@ -1095,7 +1166,7 @@ async function bootMaster() {
     stage.render();
     dialog(
       'Nuova stanza',
-      `${field('Nome della stanza', 'name', `Stanza ${map().rooms.length + 1}`, 'text', 'required maxlength="100"')}<label class="form-field checkbox"><input type="checkbox" name="reveal" checked>Rivela subito la stanza</label>`,
+      `${field('Nome della stanza', 'name', `${tr('Stanza')} ${map().rooms.length + 1}`, 'text', 'required maxlength="100"')}<label class="form-field checkbox"><input type="checkbox" name="reveal" checked>Rivela subito la stanza</label>`,
       `${button('Annulla', 'close-modal')}<button type="submit" class="button primary">Salva stanza</button>`,
     );
     $('#dialog-form').addEventListener('submit', (event) => {
@@ -1128,25 +1199,31 @@ async function bootMaster() {
       manualContent(),
       button('Torniamo al tavolo', 'close-modal', 'primary'),
     );
+    modal.dataset.manual = 'true';
+    onDialogLeave(modal, () => {
+      delete modal.dataset.manual;
+    });
   }
   function menu() {
     if (!stage.map) {
       dialog(
         'Collega il tuo mondo',
         '<p class="dialog-copy">Le campagne vivono in repository esterni. Scegli la cartella di una campagna o una sorgente con più campagne o aree.</p>',
-        `${button('Prova la demo', 'demo')}${button('Cambia cartella sorgente', 'pick-source', 'primary')}`,
+        `${button('Nuova campagna', 'new-campaign', 'primary')}${button('Campagne nel browser', 'local-campaigns')}${button('Cambia cartella sorgente', 'pick-source')}`,
       );
       return;
     }
     dialog(
       'La tua campagna, sempre tua',
-      `<div class="menu-choices">${button(`${icon('folder')} Cambia cartella sorgente`, 'pick-source')}${source ? button(`${icon('folder')} Campagne nella sorgente`, 'library') : ''}${button(`${icon('download')} Esporta campagna completa (.zip)`, 'export')}${button(`${icon('download')} Esporta solo metadati (.json)`, 'export-json')}${button(`${icon('grid')} Regola griglia`, 'grid-settings')}${button(`${icon('ruler')} Scala fisica TV`, 'table-settings')}${button(`${icon('grid')} Calibra griglia della mappa`, 'calibrate')}${button(`${icon('grid')} ${map().grid.visible ? 'Nascondi' : 'Mostra'} griglia`, 'grid')}${pendingHandle ? button(`${icon('folder')} Ricollega cartella campagna`, 'reconnect') : ''}${button(`${icon('map')} Riapri campagna dimostrativa`, 'demo')}</div><p class="file-warning">${session.handle ? 'Accesso diretto alla cartella attivo. I salvataggi sono pronti per Git quando compare «Salvato su disco».' : 'Stai lavorando sulla copia nel browser. Esporta lo ZIP per conservare metadati e nebbia PNG. Estrai i file nella cartella originale prima di riaprirla.'}</p>`,
+      `<div class="menu-choices">${button(`${icon('plus')} Nuova campagna`, 'new-campaign')}${button(`${icon('folder')} Campagne nel browser`, 'local-campaigns')}${button(`${icon('folder')} Cambia cartella sorgente`, 'pick-source')}${source ? button(`${icon('folder')} Campagne nella sorgente`, 'library') : ''}${button(`${icon('download')} Esporta campagna completa (.zip)`, 'export')}${button(`${icon('download')} Esporta solo metadati (.json)`, 'export-json')}${button(`${icon('grid')} Regola griglia`, 'grid-settings')}${button(`${icon('ruler')} Scala fisica TV`, 'table-settings')}${button(`${icon('grid')} Calibra griglia della mappa`, 'calibrate')}${button(`${icon('grid')} ${map().grid.visible ? 'Nascondi' : 'Mostra'} griglia`, 'grid')}${pendingHandle ? button(`${icon('folder')} Ricollega cartella campagna`, 'reconnect') : ''}${button(`${icon('map')} Riapri campagna dimostrativa`, 'demo')}</div><p class="file-warning">${session.handle ? 'Accesso diretto alla cartella attivo. I salvataggi sono pronti per Git quando compare «Salvato su disco».' : 'Stai lavorando sulla copia nel browser. Esporta lo ZIP per conservare metadati e nebbia PNG. Estrai i file nella cartella originale prima di riaprirla.'}</p>`,
       button('Chiudi', 'close-modal'),
     );
   }
 
   const actions: Record<string, () => void | Promise<void>> = {
     open: openCampaign,
+    'new-campaign': createCampaign,
+    'local-campaigns': browseLocalCampaigns,
     media: () => browseMedia(),
     'media-import': () => {
       const input = $<HTMLInputElement>('#media-input');
@@ -1169,6 +1246,32 @@ async function bootMaster() {
         changed({ label: 'Ruota animazione' });
       }
     },
+    'import-maps': () =>
+      mapImportDialog(modal, dialog, async (imported) => {
+        await save.flush();
+        const previous = campaign.activeMap;
+        campaign.maps[imported.info.id] = imported.map;
+        session.infos.push(imported.info);
+        for (const [path, blob] of imported.files) session.files.set(path, blob);
+        try {
+          await activate(imported.info.id);
+        } catch (error) {
+          delete campaign.maps[imported.info.id];
+          runtimes.delete(imported.info.id);
+          histories.delete(imported.info.id);
+          session.fogs.delete(imported.info.id);
+          session.infos = session.infos.filter((info) => info.id !== imported.info.id);
+          for (const path of imported.files.keys()) session.files.delete(path);
+          campaign.activeMap = previous;
+          await activate(previous);
+          throw error;
+        }
+        for (const [path, blob] of imported.files)
+          (session.pendingAssets ||= new Map()).set(path, blob);
+        changed({ record: false });
+        // A disk failure keeps the imported map in the browser copy and can be retried with Save now.
+        await save.flush().catch(report);
+      }),
     'map-browser': browseMaps,
     'grid-settings': () =>
       gridSettings(modal, dialog, map(), stage, () => changed({ label: 'Regola griglia' })),
@@ -1294,6 +1397,7 @@ async function bootMaster() {
       $('#notes-edit-hint').hidden = !notesEditing;
       $('[data-action="edit-notes"]').textContent = notesEditing ? 'Fine' : 'Modifica';
       if (notesEditing) $('#notes-editor').focus();
+      else renderSidebar();
     },
     'campaign-menu': menu,
     help,
@@ -1413,6 +1517,10 @@ async function bootMaster() {
     modal.close();
   }
 
+  document.addEventListener('gitrealms-language', () => {
+    stage.render();
+    if (modal.open && modal.dataset.manual === 'true') help();
+  });
   document.addEventListener('click', (event) => {
     const node = (event.target as Element).closest<HTMLElement>('button,[data-entity]');
     if (!node || loading) return;
@@ -1422,9 +1530,17 @@ async function bootMaster() {
     }
     if (
       !stage.map &&
-      !['open', 'pick-source', 'library', 'demo', 'help', 'close-modal', 'campaign-menu'].includes(
-        node.dataset.action || '',
-      )
+      ![
+        'new-campaign',
+        'local-campaigns',
+        'open',
+        'pick-source',
+        'library',
+        'demo',
+        'help',
+        'close-modal',
+        'campaign-menu',
+      ].includes(node.dataset.action || '')
     )
       return;
     if (node.dataset.action) {
@@ -1917,7 +2033,7 @@ async function bootMaster() {
       : 'Offline · Il tavolo continua';
   }, 2000);
 
-  for (const action of ['save', 'player', 'curtain', 'atmosphere', 'media']) {
+  for (const action of ['save', 'player', 'curtain', 'atmosphere', 'media', 'import-maps']) {
     document.querySelectorAll<HTMLButtonElement>(`[data-action="${action}"]`).forEach((node) => {
       node.disabled = true;
       node.dataset.needsMap = 'true';
@@ -1935,6 +2051,7 @@ async function bootMaster() {
     sourceLabel();
     if (cached) {
       session = cached;
+      session.localId ||= uid();
       pendingHandle = session.handle || session.reconnectHandle || null;
       session.handle = null;
       session.campaign = reconcileCampaign(session.campaign, session.infos, session.campaign.name);

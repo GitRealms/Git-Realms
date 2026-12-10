@@ -1,0 +1,412 @@
+// Interface copy only. Authored campaign content is excluded by the translation layer.
+export const english = new Map<string, string>(
+  `
+Carica mappe	Load maps
+Carica mappa	Load map
+Nome della mappa	Map name
+Giorno (facoltativo)	Day (optional)
+Notte (facoltativo)	Night (optional)
+Carica almeno un’immagine: giorno oppure notte.	Load at least one image: day or night.
+Inserisci un nome per la mappa, fino a 100 caratteri.	Enter a map name of up to 100 characters.
+Aggiungi una mappa alla campagna aperta. Giorno e notte sono facoltativi: carica almeno una versione. Se le carichi entrambe, devono avere le stesse dimensioni.	Add a map to the open campaign. Day and night are optional: load at least one version. Both must have identical dimensions if provided.
+Le mappe già presenti restano disponibili. La nuova mappa parte coperta dalla nebbia.	Existing maps remain available. The new map starts covered by fog.
+Nuova campagna	New campaign
+Crea campagna	Create campaign
+Creazione in corso…	Creating campaign…
+Creazione non riuscita. Riprova.	Could not create the campaign. Try again.
+Nome della campagna	Campaign name
+Es. Le rovine di Eldran	E.g. The ruins of Eldran
+Prima mappa	First map
+Tavolo vuoto con griglia	Blank gridded map
+Tavolo vuoto	Blank map
+Importa le mie mappe	Import my maps
+Colonne	Columns
+Righe	Rows
+Immagini delle mappe	Map images
+Dove salvare	Save location
+In una cartella sul computer	In a folder on this computer
+Nel browser, con esportazione ZIP	In this browser, with ZIP export
+Scegli cartella di destinazione	Choose destination folder
+Nessuna cartella selezionata	No folder selected
+Usa direttamente la cartella selezionata (repository vuoto)	Use the selected folder directly (empty repository)
+Altrimenti verrà creata una sottocartella con il nome della campagna. Scegli una destinazione esterna al software.	Otherwise a subfolder named after the campaign will be created. Choose a location outside the software folder.
+Schermo Player inizialmente oscurato	Start with the Player screen blacked out
+Dai un nome alla tua avventura e scegli da dove iniziare. L’app prepara cartelle e salvataggi per te.	Name your adventure and choose where to begin. The app prepares folders and saves for you.
+I suffissi _giorno / _notte e _day / _night vengono abbinati automaticamente.	The suffixes _giorno / _notte and _day / _night are paired automatically.
+Scegli prima la cartella di destinazione.	Choose the destination folder first.
+Scegli un nome da 1 a 80 caratteri, senza simboli riservati o punti finali.	Choose a name of 1–80 characters, without reserved symbols or a trailing dot.
+Le mappe devono essere immagini PNG, JPEG, WebP, AVIF o SVG con nomi compatibili con il filesystem.	Maps must be PNG, JPEG, WebP, AVIF or SVG images with filesystem-compatible names.
+Due mappe hanno lo stesso nome. Rinomina uno dei file.	Two maps have the same filename. Rename one of them.
+Nome file della mappa non valido.	Invalid map filename.
+Più immagini per la stessa mappa e illuminazione. Usa una sola variante giorno e una notte.	More than one image uses the same map name and lighting. Keep one day and one night variant.
+Le varianti giorno e notte devono avere le stesse dimensioni.	Day and night variants must have identical dimensions.
+Imposta una griglia da 5 a 80 quadretti per lato e una distanza valida.	Choose 5–80 squares per side and a valid distance.
+Aggiungi almeno una mappa oppure scegli il tavolo vuoto.	Add at least one map or choose the blank map.
+Esiste già una cartella con questo nome. Scegli un altro nome.	A folder with this name already exists. Choose another name.
+La cartella contiene già dati. Scegli una cartella vuota o crea una nuova sottocartella.	This folder already contains data. Choose an empty folder or create a new subfolder.
+La nuova cartella non è vuota. Nessun file è stato sovrascritto.	The new folder is not empty. No file was overwritten.
+Campagna creata e salvata su disco.	Campaign created and saved to disk.
+Campagna creata nel browser. Puoi esportarla come ZIP.	Campaign created in this browser. You can export it as a ZIP.
+Campagna creata nella copia locale. Premi Salva ora per riprovare il salvataggio su disco.	The campaign was created in the local copy. Click Save now to retry saving to disk.
+Campagne nel browser	Browser campaigns
+Nessuna campagna salvata nel browser.	No campaigns saved in this browser.
+Salvata nel browser	Saved in this browser
+Campagna non trovata.	Campaign not found.
+Lingua	Language
+IL TUO TAVOLO. IL TUO MONDO.	YOUR TABLE. YOUR WORLD.
+IL TAVOLO DEL MASTER	THE GAME MASTER’S TABLE
+IL PROSSIMO CAPITOLO	THE NEXT CHAPTER
+LE TUE STORIE. I TUOI FILE.	YOUR STORIES. YOUR FILES.
+DIETRO LO SCHERMO	BEHIND THE SCREEN
+VISTA MASTER	GM VIEW
+Navigazione	Navigation
+Apri campagna	Open campaign
+Apri Schermo Player	Open Player screen
+Mappe della campagna	Campaign maps
+Elementi sulla mappa	Map elements
+Appunti del Master	GM notes
+Guida e scorciatoie	Help and shortcuts
+Nessuna campagna collegata	No campaign connected
+Il tuo mondo ti aspetta	Your world awaits
+Un mondo fuori da qui.	A world out there.
+Un tavolo pronto per viverlo.	A table ready for adventure.
+Crea una nuova campagna oppure scegli dove si trovano le tue campagne o aree. Mappe e progressi resteranno nella loro cartella, separati dal software.	Create a campaign or choose the folder containing your campaigns or areas. Maps and progress stay in their own folder, separate from the software.
+Scegli cartella sorgente	Choose source folder
+Oppure prova gli strumenti con una demo	Or try the tools with a demo
+Locale · Offline · Pronto per Git	Local · Offline · Git-ready
+Il software qui. Le tue campagne, nei loro repository.	The software here. Your campaigns in their own repositories.
+Scegli una campagna	Choose a campaign
+La tua prossima avventura comincia qui.	Your next adventure starts here.
+Il tuo taccuino	Your notebook
+Appunti	Notes
+Elementi	Elements
+Note della scena	Scene notes
+Modifica	Edit
+Fine	Done
+Solo tu puoi leggere questi appunti	Only you can read these notes
+Luoghi da ricordare	Places to remember
+Un dettaglio accende il mondo.	One detail brings the world to life.
+Tieni premuto	Hold
+e clicca sulla mappa per indicare un punto ai giocatori.	and click the map to point something out to your players.
+Tu racconti. Il mondo prende vita.	You tell the story. The world comes alive.
+Pronto anche offline	Ready offline too
+Offline · Il tavolo continua	Offline · The game continues
++ trascina per muovere	+ drag to pan
+per zoomare	to zoom
+Spazio	Space
+Manuale d’uso	User manual
+Torniamo al tavolo	Back to the table
+Appunti della mappa in Markdown	Map notes in Markdown
+Atmosfera, indizi, incontri… Supporta **grassetto**, *corsivo*, ## titoli.	Atmosphere, clues, encounters… Supports **bold**, *italic*, ## headings.
+Markdown di base · Salvataggio automatico	Basic Markdown · Autosave
+Ogni luogo ha una storia. Aggiungi i tuoi appunti.	Every place has a story. Add your notes.
+Piazza un pin per collegare un luogo ai tuoi appunti.	Place a pin to connect a location to your notes.
+Controlli mappa	Map controls
+Mappa attiva	Active map
+Ricerca e miniature mappe	Map search and thumbnails
+Illuminazione	Lighting
+Giorno	Day
+Notte	Night
+Giorno / Notte	Day / Night
+Versione giorno	Day version
+Versione notte	Night version
+Atmosfera	Atmosphere
+Effetto luce animato	Animated lighting effect
+Blocca vista Player	Lock Player view
+Segui vista Master	Follow GM view
+Invia inquadratura alla TV	Send view to TV
+Inquadratura inviata alla TV.	View sent to the TV.
+TV bloccata. Puoi esplorare liberamente la vista Master.	TV view locked. You can explore freely in the GM view.
+La TV segue di nuovo il Master.	The TV follows the GM again.
+Player collegato	Player connected
+Player non collegato	Player disconnected
+Oscura TV	Black out TV
+Riapri TV	Show TV
+Sipario attivo · I giocatori vedono solo nero.	Curtain active · Players see a black screen.
+Mappa dimostrativa · Apri la tua campagna per iniziare.	Demo map · Open your own campaign to begin.
+Salva ora	Save now
+Salvato su disco	Saved to disk
+Salvato nel browser	Saved in browser
+Modifiche da salvare	Unsaved changes
+Salvataggio in corso…	Saving…
+Salvataggio non riuscito	Save failed
+Per salvare su disco, apri la cartella campagna. Puoi anche esportare i file.	Open the campaign folder to save to disk. You can also export the files.
+Salvato su disco. Puoi fare il tuo commit.	Saved to disk. Ready to commit.
+Copia salvata nel browser. Dal menu ⋯ puoi esportare i file.	Copy saved in this browser. Export the files from the ⋯ menu.
+Esporta e opzioni	Export and options
+Esporta e opzioni campagna	Export and campaign options
+La tua campagna, sempre tua	Your campaign, always yours
+Cambia cartella sorgente	Change source folder
+Campagne nella sorgente	Campaigns in source folder
+Esporta campagna completa (.zip)	Export complete campaign (.zip)
+Esporta solo metadati (.json)	Export metadata only (.json)
+Regola griglia	Adjust grid
+Scala fisica TV	Physical TV scale
+Ricollega cartella campagna	Reconnect campaign folder
+Riapri campagna dimostrativa	Reopen demo campaign
+Esportazione pronta: mappe, metadati e nebbia PNG.	Export ready: maps, metadata and fog PNGs.
+Metadati esportati. Per includere la nebbia usa lo ZIP completo.	Metadata exported. Use the complete ZIP to include fog.
+Accesso diretto alla cartella attivo. I salvataggi sono pronti per Git quando compare «Salvato su disco».	Direct folder access is active. Saves are ready for Git when “Saved to disk” appears.
+Stai lavorando sulla copia nel browser. Esporta lo ZIP per conservare metadati e nebbia PNG. Estrai i file nella cartella originale prima di riaprirla.	You are working on the browser copy. Export the ZIP to keep metadata and fog PNGs. Extract the files into the original folder before reopening it.
+Campagna ripristinata dal browser. Ricollega la cartella dal menu ⋯ per leggere lo stato su disco.	Campaign restored from this browser. Reconnect its folder from the ⋯ menu to load the disk state.
+Campagna dimostrativa caricata.	Demo campaign loaded.
+Cartella ricollegata. È stato caricato lo stato presente su disco.	Folder reconnected. The disk state has been loaded.
+Collega il tuo mondo	Connect your world
+Le campagne vivono in repository esterni. Scegli la cartella di una campagna o una sorgente con più campagne o aree.	Campaigns live in external repositories. Choose one campaign folder or a source containing multiple campaigns or areas.
+Prova la demo	Try the demo
+Le tue campagne e aree	Your campaigns and areas
+Sorgente:	Source:
+Cartella principale	Root folder
+Cartella importata	Imported folder
+Campagna importata	Imported campaign
+Ricerca delle campagne nella cartella sorgente…	Searching the source folder for campaigns…
+Salvataggio automatico nella sua cartella attivo.	Autosave to its folder is active.
+Usa Esporta campagna per conservare i file.	Use Export campaign to keep the files.
+Nessuna campagna o area trovata. Cerca immagini nella root o in maps/, fino a quattro livelli di sottocartelle.	No campaign or area found. Images are searched in the root or maps/, up to four subfolder levels deep.
+Nessuna mappa trovata. Aggiungi immagini nella root o nella cartella maps.	No maps found. Add images to the root or maps/ folder.
+Accesso non concesso. La copia nel browser resta disponibile.	Access denied. The browser copy is still available.
+Accesso non concesso. Scegli un’altra cartella sorgente dal menu ⋯.	Access denied. Choose another source folder from the ⋯ menu.
+La sorgente contiene più di 500 cartelle. Scegli una cartella più specifica.	The source contains more than 500 folders. Choose a more specific folder.
+Mappa interattiva del Master	Interactive GM map
+Mappa dei giocatori	Player map
+Strumenti mappa	Map tools
+Seleziona	Select
+Rivela nebbia	Reveal fog
+Copri nebbia	Cover fog
+Stanza rettangolare	Rectangular room
+Stanza poligonale	Polygonal room
+Stanza	Room
+Piazza porta	Place door
+Posiziona creatura	Place creature note
+Segnalino	Marker
+Pin numerato	Numbered pin
+Righello	Ruler
+Calibra griglia	Calibrate grid
+Calibra griglia della mappa	Calibrate map grid
+Area incantesimo	Spell area
+Diametro	Diameter
+Pennello circolare	Circular brush
+Pennello quadrato	Square brush
+Annulla	Undo
+Ripristina	Redo
+Rivela tutto	Reveal all
+Copri tutto	Cover all
+Completa	Finish
+Adatta allo schermo	Fit to screen
+Adatta allo schermo (F)	Fit to screen (F)
+Riduci zoom	Zoom out
+Aumenta zoom	Zoom in
+Ruota Vista Player di 90 gradi	Rotate Player view by 90 degrees
+Ruota solo la vista Player +90°	Rotate only the Player view +90°
+Mostra/nascondi pannello Master	Show/hide GM panel
+Pannello del Master	GM panel
+Chiudi pannello	Close panel
+Clicca un elemento per gestirlo. Trascinalo per spostarlo.	Click an item to manage it. Drag it to move it.
+Trascina un rettangolo per definire una stanza.	Drag a rectangle to define a room.
+Clicca i vertici. Invio o doppio clic per completare; Esc annulla.	Click the vertices. Enter or double-click to finish; Esc to cancel.
+Clicca sulla mappa per aggiungere una porta.	Click the map to add a door.
+Clicca per preparare un incontro.	Click to prepare an encounter.
+Piazza trappole, tesori, pericoli o PNG.	Place private notes for traps, treasure, hazards or NPCs.
+Un numero sulla mappa, una storia nel taccuino.	A number on the map, a story in your notebook.
+Trascina per misurare. Esc per cancellare.	Drag to measure. Esc to clear.
+Traccia il lato di un quadretto della mappa.	Draw along one map square.
+Clicca per piazzare un’area. Clicca il centro per rimuoverla.	Click to place an area. Click its center to remove it.
+Coprire tutta la mappa?	Cover the entire map?
+Rivelare tutta la mappa?	Reveal the entire map?
+Tutte le aree torneranno sotto la nebbia.	All areas will be covered by fog again.
+Tutta la mappa sarà visibile ai giocatori, inclusi i luoghi ancora inesplorati.	The entire map will be visible to players, including unexplored areas.
+Puoi annullare questa operazione con Ctrl/Cmd + Z.	You can undo this with Ctrl/Cmd + Z.
+Chiudi	Close
+Annulla ultima pennellata	Undo last brush stroke
+Piazza un pin numerato	Place a numbered pin
+Clicca sulla mappa per aggiungere un pin numerato.	Click the map to add a numbered pin.
+Porte e passaggi	Doors and passages
+Creature	Creatures
+Segnalini	Markers
+Creature e segnalini sono riservati al Master	Creature notes and markers are private to the GM
+Solo Master	GM only
+Solo Master · Statuetta fisica	GM only · Physical miniature
+Nessun elemento. Usa gli strumenti sulla mappa.	No items yet. Use the map tools.
+Porta	Door
+Porta normale	Normal door
+Chiusa a chiave	Locked
+Chiusa a chiave / CD	Locked / DC
+Passaggio segreto	Secret passage
+Aperta	Open
+Chiusa	Closed
+Modifica porta	Edit door
+Una nuova soglia	A new doorway
+Tipo di passaggio	Passage type
+Requisito / CD	Requirement / DC
+Nome	Name
+Titolo	Title
+Note del Master	GM notes
+Appunti riservati	Private notes
+Chiudi / Blocca	Close / Lock
+Sì, Apri / Svela	Yes, Open / Reveal
+Apri / chiudi porta	Open / close door
+Apri o chiudi	Open or close
+Rivela	Reveal
+Hai superato la CD o ottenuto la chiave?	Was the DC met or the key found?
+Il passaggio resta invisibile ai giocatori finché non viene svelato.	The passage stays hidden from players until revealed.
+Il passaggio è aperto. Puoi richiuderlo o bloccarlo.	The passage is open. You can close or lock it again.
+Modifica creatura	Edit creature note
+Prepara un incontro	Prepare an encounter
+Nome della creatura	Creature name
+Es. Custode delle rovine	E.g. Guardian of the ruins
+Classe Armatura	Armor Class
+PF massimi	Maximum HP
+PF attuali	Current HP
+Punti ferita	Hit points
+Loot / Bottino	Loot
+Bottino	Loot
+Tattiche / Note rapide	Tactics / Quick notes
+Scheda riservata al Master. Sul tavolo la creatura è rappresentata dalla sua statuetta.	This sheet is private to the GM. The creature is represented by its physical miniature.
+Chiudi scheda	Close sheet
+Sconfitta → Bottino	Defeated → Loot
+Ripristina creatura	Restore creature
+Modifica segnalino	Edit marker
+Un dettaglio sulla mappa	A detail on the map
+Tipo	Type
+Trappola	Trap
+Pericolo	Hazard
+Tesoro	Treasure
+PNG	NPC
+Promemoria riservato al Master, senza segnalino sulla TV.	A private GM reminder, with no marker on the TV.
+Un luogo da ricordare	A place to remember
+Aggiungi alla mappa	Add to map
+Salva modifiche	Save changes
+Elimina	Delete
+Nuova stanza	New room
+Nome della stanza	Room name
+Rinomina	Rename
+Rivela subito la stanza	Reveal this room now
+Salva stanza	Save room
+Copri stanza	Cover room
+Rivela stanza	Reveal room
+Rinomina stanza	Rename room
+Elimina contorno	Delete outline
+Salva nome	Save name
+Contorno riservato al Master	Outline private to the GM
+Il contorno è visibile solo al Master. Puoi rivelare o coprire questa stanza con un solo comando.	Only the GM sees this outline. Reveal or cover the room with one command.
+Servono almeno tre vertici per una stanza.	A room needs at least three vertices.
+Forma	Shape
+Cerchio / Sfera	Circle / Sphere
+Cono (60°)	Cone (60°)
+Raggio / Lunghezza (metri)	Radius / Length (meters)
+Direzione del cono (gradi)	Cone direction (degrees)
+Griglia della mappa	Map grid
+Mostra griglia	Show grid
+Nascondi griglia	Hide grid
+Pixel per quadretto	Pixels per square
+Metri per quadretto	Meters per square
+Allineamento X (px)	X offset (px)
+Allineamento Y (px)	Y offset (px)
+Colore	Color
+Opacità	Opacity
+Applica	Apply
+Calibra la griglia	Calibrate the grid
+Traccia un quadretto sulla mappa per calibrare →	Draw a map square to calibrate →
+Traccia una linea lungo il lato di un quadretto.	Draw a line along one square’s edge.
+Regola la griglia sull’anteprima Master. Se è già disegnata nell’immagine, nascondi quella sovrapposta e conserva la calibrazione per le misure.	Adjust the grid in the GM preview. If the image already contains a grid, hide the overlay and keep the measurement calibration.
+Scala fisica della TV	Physical TV scale
+Lunghezza misurata della linea (mm)	Measured line length (mm)
+Lato desiderato del quadretto (mm)	Desired square size (mm)
+Disattiva scala fisica	Disable physical scale
+Misura questa linea con un righello	Measure this line with a ruler
+Inserisci i millimetri nella finestra Master	Enter the millimeters in the GM window
+Metti prima la finestra Player a schermo intero con un doppio clic. Sulla TV appare una linea: misurala con un righello, poi inserisci la sua lunghezza reale in millimetri.	First double-click the Player window to enter fullscreen. Measure the line on the TV with a ruler, then enter its actual length in millimeters.
+La scala fisica mantiene costanti i quadretti anche quando ingrandisci la vista Master. Puoi inviare il centro dell’inquadratura alla TV. Ripeti la calibrazione se cambi monitor, zoom del browser o impostazioni di visualizzazione.	Physical scale keeps squares the same size while you zoom the GM view. You can send its center to the TV. Recalibrate after changing the monitor, browser zoom or display settings.
+Scegli una mappa	Choose a map
+Cerca per nome o file	Search by name or filename
+Cerca	Search
+Es. taverna, cripta, 03…	E.g. tavern, crypt, 03…
+Nessuna mappa corrisponde alla ricerca.	No maps match your search.
+Anteprima non disponibile	Preview unavailable
+Immagini e GIF	Images & GIFs
+Immagini e animazioni	Images and animations
+Immagini per la TV	Images for the TV
+Animazioni sulla mappa	Map animations
+Nome dell’immagine…	Image name…
+Seleziona un’immagine per vederla qui.	Select an image to preview it here.
+Mostra sulla TV	Show on TV
+Piazza sulla mappa	Place on map
+Aggiungi file…	Add files…
+Torna alla mappa TV	Return to map on TV
+Anteprima riservata al Master	Private GM preview
+Nessun risultato.	No results.
+Ritratti, lettere e indizi dalla cartella handouts/. Seleziona un’immagine e premi Mostra sulla TV. Il sipario viene aperto; Torna alla mappa conserva la scena sottostante.	Portraits, letters and clues from handouts/. Select an image and press Show on TV. This opens the curtain; Return to map preserves the scene underneath.
+GIF locali dalla cartella effects/. Puoi piazzarle sulla mappa o trascinarle dal computer: restano sotto la nebbia e seguono la proiezione della TV.	Local GIFs from effects/. Place them on the map or drag them from your computer: they stay below the fog and follow the TV projection.
+Immagine mostrata dal Master	Image shown by the GM
+Immagine mostrata sulla TV. Torna alla mappa quando vuoi.	Image shown on the TV. Return to the map whenever you want.
+Immagine non trovata.	Image not found.
+GIF non trovata.	GIF not found.
+GIF con proporzioni estreme: scegli un’immagine meno stretta.	This GIF has extreme proportions. Choose a less narrow image.
+Modifica animazione	Edit animation
+Nome riservato al Master	Private GM name
+Larghezza (% della mappa)	Width (% of map)
+Rotazione (gradi)	Rotation (degrees)
+Opacità (%)	Opacity (%)
+Visibile ai giocatori nelle zone esplorate	Visible to players in explored areas
+Visibile nella zona esplorata	Visible in explored areas
+Nascondi	Hide
+Mostra	Show
+Ruota +90°	Rotate +90°
+Salva animazione	Save animation
+Chiudi animazione	Close animation
+Sotto la nebbia	Below fog
+Trascina per spostare. Usa il quadratino in basso a destra per ridimensionare.	Drag to move. Resize using the small square in the lower-right corner.
+Dimensioni fuori intervallo. Scegli una larghezza più vicina a quella attuale.	Size out of range. Choose a width closer to the current one.
+Scegli un file GIF valido per l’animazione.	Choose a valid GIF file for the animation.
+Scegli un’immagine PNG, JPEG, WebP, AVIF o SVG.	Choose a PNG, JPEG, WebP, AVIF or SVG image.
+Troppi media: organizza la cartella in meno di 500 sottocartelle.	Too many media folders. Organize them into fewer than 500 subfolders.
+Consenti i popup per aprire lo schermo Player.	Allow popups to open the Player screen.
+Vista Player aperta sullo schermo esterno. Doppio clic per lo schermo intero.	Player view opened on the external display. Double-click for fullscreen.
+Vista Player aperta. Trascinala sulla TV e fai doppio clic per lo schermo intero.	Player view opened. Drag it to the TV and double-click for fullscreen.
+In attesa del Master…	Waiting for the GM…
+Caricamento area…	Loading area…
+Caricamento mappa…	Loading map…
+Impossibile caricare la campagna. Apri una cartella dal pulsante in alto.	Unable to load the campaign. Open a folder using the button above.
+Il Master è già al tavolo.	The GM is already at the table.
+Usa la finestra Master già aperta, oppure chiudila e ricarica questa pagina.	Use the GM window that is already open, or close it and reload this page.
+Apri invece la vista Player ↗	Open the Player view instead ↗
+Operazione non riuscita. Riprova.	The operation failed. Try again.
+Immagine illeggibile o formato non supportato.	Unreadable image or unsupported format.
+Impossibile codificare la nebbia in PNG.	Unable to encode the fog as PNG.
+Le dimensioni della mappa sono cambiate rispetto alla nebbia salvata. Ripristina l’immagine originale per non perdere la calibrazione.	The map dimensions no longer match the saved fog. Restore the original image to preserve calibration.
+Le immagini giorno/notte devono avere le stesse dimensioni per conservare gli overlay.	Day and night images must have identical dimensions to preserve overlays.
+Salvataggio locale interrotto.	Local save interrupted.
+Mappa non trovata.	Map not found.
+1 quadretto	1 square
+quadretti	squares
+Modifica mappa	Map change
+Sposta elemento	Move item
+Definisci stanza	Define room
+Elimina contorno stanza	Delete room outline
+Aggiungi animazione	Add animation
+Ridimensiona animazione	Resize animation
+Ruota animazione	Rotate animation
+Visibilità animazione	Animation visibility
+campaign.json non valido o versione non supportata. Il file originale non è stato modificato.	Invalid campaign.json or unsupported version. The original file was not modified.
+Metadati mappa non validi.	Invalid map metadata.
+Appunti non validi.	Invalid notes.
+Titolo non valido.	Invalid title.
+Contorno stanza non valido.	Invalid room outline.
+Animazione non valida.	Invalid animation.
+Area incantesimo non valida.	Invalid spell area.
+Stato giorno/notte non valido.	Invalid day/night state.
+Rotazione non valida.	Invalid rotation.
+Viewport non valido.	Invalid viewport.
+Calibrazione griglia non valida.	Invalid grid calibration.
+Dimensione griglia non valida.	Invalid grid size.
+Allineamento griglia non valido.	Invalid grid alignment.
+Colore griglia non valido.	Invalid grid color.
+Opacità griglia non valida.	Invalid grid opacity.
+Calibrazione TV non valida.	Invalid TV calibration.
+Percorso nebbia non valido.	Invalid fog path.
+La destinazione è già una campagna. Scegli la cartella che contiene le campagne o una cartella vuota.	This destination is already a campaign. Choose its parent folder or an empty folder.
+`
+    .trim()
+    .split('\n')
+    .map((line) => line.split('\t') as [string, string]),
+);

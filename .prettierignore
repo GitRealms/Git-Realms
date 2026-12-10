@@ -3,4 +3,5 @@ dist/
 test-results/
 playwright-report/
 package-lock.json
+pnpm-lock.yaml
 public/assets/
