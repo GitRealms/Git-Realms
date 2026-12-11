@@ -1,8 +1,9 @@
 import { tools } from './ui.ts';
 import { tr } from './i18n.ts';
+import { appVersion, buildRevision } from './version.ts';
 
 export function englishManual() {
-  return `<div class="manual"><p class="manual-intro">From your first folder to your first session. Everything you need to bring your world to the table.</p>
+  return `<div class="manual"><p class="source-description">GitRealms <span data-user-text>v${appVersion}</span> · Build <span data-user-text>${buildRevision}</span></p><p class="manual-intro">From your first folder to your first session. Everything you need to bring your world to the table.</p>
   <details open><summary>1. Create or connect a campaign</summary><div>
     <p>Click <strong>New campaign</strong>, enter a name and choose a blank gridded map or import your own images. Choose a destination outside the software folder. GitRealms creates a campaign subfolder with <code>maps/</code>, <code>state/</code>, <code>handouts/</code>, <code>effects/</code> and <code>campaign.json</code>.</p>
     <p>For an empty, freshly cloned repository, choose <strong>Use the selected folder directly</strong>. README, license and Git files are preserved. Existing campaigns are never overwritten. The blank map starts revealed with a grid; imported maps start covered by fog. The Player curtain starts closed unless you uncheck that option.</p>

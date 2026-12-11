@@ -2,6 +2,7 @@
 export const english = new Map<string, string>(
   `
 Elimina file	Delete file
+Versione di GitRealms	GitRealms version
 File eliminato.	File deleted.
 Il file verrà eliminato dalla campagna e, se collegata, dalla cartella originale. Questa operazione non si può annullare.	The file will be deleted from the campaign and from the original folder if connected. This cannot be undone.
 Questa immagine è sulla TV: i giocatori torneranno alla mappa.	This image is on the TV: players will return to the map.

@@ -279,3 +279,9 @@ Con Node.js 24 o successivo, `npm run check` esegue tutte le verifiche: TypeScri
 GitRealms è distribuito con [licenza MIT](LICENSE). Sono consentiti uso, modifica, redistribuzione e vendita, anche per scopi commerciali, conservando l'avviso di copyright e il testo della licenza. Il software è fornito senza garanzie, secondo i termini della licenza.
 
 La licenza del software non modifica i diritti sulle campagne, le mappe e i media che importi. Le dipendenze e gli eventuali materiali di terze parti mantengono le rispettive licenze.
+
+## Versioni e release
+
+La prima versione è **0.0.1**. Il numero compare nel footer e nel manuale, anche offline. Scegli la versione nella PR con `npm version patch --no-git-tag-version` (oppure un numero esplicito): dopo il merge e i test superati su `main`, GitHub crea automaticamente il tag `vVERSIONE` e la release. Le versioni già pubblicate non vengono ricreate.
+
+Vedi [la procedura di rilascio](docs/RELEASING.md) e le [release pubblicate](https://github.com/GitRealms/Git-Realms/releases).

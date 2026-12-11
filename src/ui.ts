@@ -1,5 +1,6 @@
 import { escapeHTML as e } from './model.ts';
 import type { Tool } from './types.ts';
+import { appVersion } from './version.ts';
 
 export function onDialogLeave(modal: HTMLDialogElement, cleanup: () => void) {
   const leave = () => {
@@ -131,7 +132,7 @@ export function masterShell() {
         <div class="inspector-footer">${icon('brand')} <span>Tu racconti. Il mondo prende vita.</span></div>
       </aside>
     </div>
-    <footer class="statusbar"><span><span class="status-dot"></span><span id="connection-status">Pronto anche offline</span></span><span class="shortcuts"><kbd>Spazio</kbd> + trascina per muovere <i>·</i> <kbd>Scroll</kbd> per zoomare</span><button class="text-button" data-action="help">Manuale d’uso ${icon('help')}</button></footer>
+    <footer class="statusbar"><span><span class="status-dot"></span><span id="connection-status">Pronto anche offline</span></span><span class="shortcuts"><kbd>Spazio</kbd> + trascina per muovere <i>·</i> <kbd>Scroll</kbd> per zoomare</span><div class="flex items-center gap-3"><span class="text-xs" id="app-version" title="Versione di GitRealms"><span data-user-text>v${e(appVersion)}</span></span><button class="text-button" data-action="help">Manuale d’uso ${icon('help')}</button></div></footer>
   </div>`;
 }
 
