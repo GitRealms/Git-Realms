@@ -123,3 +123,9 @@ With Node.js 24 or later, `npm run check` runs TypeScript checks for both app an
 GitRealms is distributed under the [MIT License](LICENSE). Use, modification, redistribution and sale are permitted, including for commercial purposes, provided the copyright and license notices are retained. The software is provided without warranties, as specified in the license.
 
 The software license does not change the rights to campaigns, maps or media you import. Dependencies and any third-party materials retain their respective licenses.
+
+## Versions and releases
+
+The first version is **0.0.1**. The version appears in the footer and manual, including offline. Choose the version in the PR with `npm version patch --no-git-tag-version` (or an explicit version): after merging and passing checks on `main`, GitHub automatically creates the `vVERSION` tag and release. Published versions are not recreated.
+
+See the [release procedure](docs/RELEASING.md) (Italian) and [published releases](https://github.com/GitRealms/Git-Realms/releases).

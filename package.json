@@ -1,6 +1,6 @@
 {
   "name": "gitrealms",
-  "version": "1.0.0",
+  "version": "0.0.1",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -8,12 +8,13 @@
   "scripts": {
     "start": "vite --host 127.0.0.1 --port 5173",
     "dev": "vite --host 127.0.0.1 --port 5173",
-    "build": "tsc --noEmit && vite build && node scripts/service-worker.js",
+    "build": "npm run version:check && tsc --noEmit && vite build && node scripts/service-worker.js",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
+    "version:check": "node --experimental-strip-types scripts/check-version.ts",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "test:e2e": "npm run build && playwright test",
     "typecheck:tests": "tsc --project tsconfig.tests.json",

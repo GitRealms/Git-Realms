@@ -1,10 +1,11 @@
 import { getLanguage } from './i18n.ts';
 import { englishManual } from './manual-en.ts';
 import { tools } from './ui.ts';
+import { appVersion, buildRevision } from './version.ts';
 
 export function manualContent() {
   if (getLanguage() === 'en') return englishManual();
-  return `<div class="manual"><p class="manual-intro">Dalla prima cartella alla prima sessione. Tutto quello che serve per portare il tuo mondo al tavolo.</p>
+  return `<div class="manual"><p class="source-description">GitRealms <span data-user-text>v${appVersion}</span> · Build <span data-user-text>${buildRevision}</span></p><p class="manual-intro">Dalla prima cartella alla prima sessione. Tutto quello che serve per portare il tuo mondo al tavolo.</p>
   <details open><summary>1. Crea o collega una campagna</summary><div>
     <p>Premi <strong>Nuova campagna</strong>, assegna un nome e scegli un tavolo vuoto con griglia oppure importa le tue immagini. Scegli una destinazione esterna al software: viene creata una sottocartella con <code>maps/</code>, <code>state/</code>, <code>handouts/</code>, <code>effects/</code> e <code>campaign.json</code>. Per un repository appena clonato e vuoto puoi usare direttamente la cartella selezionata: README, licenza e file Git vengono conservati. Una campagna esistente non viene sovrascritta.</p>
     <p>Puoi anche creare nel browser e poi esportare lo ZIP dal menu. <strong>Campagne nel browser</strong> permette di riprendere queste campagne quando passi da una all’altra. Il tavolo vuoto parte già visibile con griglia; le mappe importate partono sotto la nebbia. Il sipario Player è attivo inizialmente, salvo tua scelta.</p>
