@@ -2,6 +2,8 @@
 
 [English documentation](README.en.md)
 
+[![Licenza MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
 La plancia locale del Game Master: una PWA per giocare in presenza con lo schermo del Master e una TV o un proiettore per i giocatori. Interfaccia e manuale in italiano e inglese, TypeScript strict, Vite, Tailwind CSS 4 ed ESLint. Nessuna dipendenza runtime, account, CDN o servizio remoto.
 
 ## Avvio
@@ -271,3 +273,9 @@ La directory `dist/` è distribuibile su hosting statico HTTPS. Il progetto non 
 La struttura dei moduli e i confini di responsabilità sono descritti in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Le correzioni emerse dalla review sono in [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md). Per comandi, copertura funzionale e verifiche manuali consulta [docs/TESTING.md](docs/TESTING.md).
 
 Con Node.js 24 o successivo, `npm run check` esegue tutte le verifiche: TypeScript anche sui test, ESLint, formattazione, test Node e browser. `npm run test:coverage` mostra il report dei soli test Node. `npm run test:e2e` compila prima di avviare Playwright. Il workflow GitHub esegue gli stessi controlli su push e pull request.
+
+## Licenza
+
+GitRealms è distribuito con [licenza MIT](LICENSE). Sono consentiti uso, modifica, redistribuzione e vendita, anche per scopi commerciali, conservando l'avviso di copyright e il testo della licenza. Il software è fornito senza garanzie, secondo i termini della licenza.
+
+La licenza del software non modifica i diritti sulle campagne, le mappe e i media che importi. Le dipendenze e gli eventuali materiali di terze parti mantengono le rispettive licenze.
