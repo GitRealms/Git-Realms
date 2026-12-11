@@ -2,6 +2,8 @@
 
 [Documentazione italiana](README.md)
 
+[![MIT License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
 A local Game Master’s table: a PWA for in-person games with a private GM window and a TV or projector for players. Physical miniatures sit on the screen. The GM reveals the map manually; creature notes and NPC reminders stay private. Trap symbols and areas can be shared explicitly by the GM. Built with strict TypeScript, Vite, Tailwind CSS 4 and ESLint, with no runtime dependencies, accounts, CDNs or remote services.
 
 ## Run locally
@@ -115,3 +117,9 @@ Browser tests use Playwright with the locally installed Chrome by default. Set `
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for module responsibilities, [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) for review findings and fixes, and [docs/TESTING.md](docs/TESTING.md) for the test matrix and manual checks (developer notes in Italian).
 
 With Node.js 24 or later, `npm run check` runs TypeScript checks for both app and tests, ESLint, formatting, Node tests and browser tests. `npm run test:coverage` reports Node test coverage only. `npm run test:e2e` builds before starting Playwright. The GitHub workflow runs the same checks on pushes and pull requests.
+
+## License
+
+GitRealms is distributed under the [MIT License](LICENSE). Use, modification, redistribution and sale are permitted, including for commercial purposes, provided the copyright and license notices are retained. The software is provided without warranties, as specified in the license.
+
+The software license does not change the rights to campaigns, maps or media you import. Dependencies and any third-party materials retain their respective licenses.

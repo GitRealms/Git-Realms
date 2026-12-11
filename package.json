@@ -1,6 +1,7 @@
 {
   "name": "gitrealms",
   "version": "1.0.0",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "description": "Il tuo tavolo, un mondo condiviso. PWA locale per il Game Master.",
