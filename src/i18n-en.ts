@@ -378,7 +378,7 @@ Aggiungi file…	Add files…
 Torna alla mappa TV	Return to map on TV
 Anteprima riservata al Master	Private GM preview
 Nessun risultato.	No results.
-Ritratti, lettere e indizi dalla cartella handouts/. Seleziona un’immagine e premi Mostra sulla TV. Il sipario viene aperto; Torna alla mappa conserva la scena sottostante.	Portraits, letters and clues from handouts/. Select an image and press Show on TV. This opens the curtain; Return to map preserves the scene underneath.
+Ritratti, lettere e indizi dalla cartella handouts/. Seleziona un’immagine e premi Mostra sulla TV. L’immagine appare in un pop-up sopra la mappa. Il sipario viene aperto; Torna alla mappa chiude il pop-up.	Portraits, letters and clues from handouts/. Select an image and press Show on TV. The image appears in a pop-up over the map. This opens the curtain; Return to map closes the pop-up.
 SVG animate locali dalla cartella effects/. Puoi piazzarle sulla mappa o trascinarle dal computer: restano sotto la nebbia e seguono la proiezione della TV.	Local animated SVGs from effects/. Place them on the map or drag them from your computer: they stay below the fog and follow the TV projection.
 Immagine mostrata dal Master	Image shown by the GM
 Immagine mostrata sulla TV. Torna alla mappa quando vuoi.	Image shown on the TV. Return to the map whenever you want.
