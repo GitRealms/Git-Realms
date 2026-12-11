@@ -101,6 +101,10 @@ export async function bootPlayer() {
       state = message.state;
       update();
     } else if (message.mapId === state?.mapId) {
+      if (message.type === 'FOG_STROKES') {
+        for (const stroke of message.strokes) fog?.stroke(stroke);
+        stage.render();
+      }
       if (message.type === 'FOG_STROKE') {
         fog?.stroke(message.stroke);
         stage.render();

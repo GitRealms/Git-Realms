@@ -161,3 +161,139 @@ test('bursty pointer updates share one canvas draw and static maps stop redrawin
   });
   expect(result).toEqual({ burst: 1, idle: 0 });
 });
+
+test('brushing fog with two animated SVGs avoids rebuilding status and touching unchanged map layers', async ({
+  page,
+}) => {
+  await ready(page);
+  for (const name of ['Fuoco.svg', 'Portale.svg']) {
+    const transfer = await page.evaluateHandle((name) => {
+      const data = new DataTransfer();
+      data.items.add(
+        new File(
+          [
+            '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><circle cx="40" cy="40" r="30" fill="#ff6600"><animate attributeName="r" values="20;30;20" dur="1s" repeatCount="indefinite"/></circle></svg>',
+          ],
+          name,
+          { type: 'image/svg+xml' },
+        ),
+      );
+      return data;
+    }, name);
+    const bounds = (await page.locator('#stage canvas').boundingBox())!;
+    await page.locator('#stage').dispatchEvent('drop', {
+      dataTransfer: transfer,
+      clientX: bounds.x + bounds.width / 2,
+      clientY: bounds.y + bounds.height / 2,
+    });
+    await transfer.dispose();
+  }
+  await expect(page.locator('.animated-effect')).toHaveCount(2);
+  await page.locator('[data-tool=reveal]').click();
+  await page.locator('#brush-size').fill('450');
+  const result = await page.evaluate(async () => {
+    const canvas = document.querySelector<HTMLCanvasElement>('#stage canvas')!;
+    const bounds = canvas.getBoundingClientRect();
+    const frame = () => new Promise(requestAnimationFrame);
+    const pointer = (type: string, offset: number) =>
+      canvas.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          pointerId: 1,
+          button: 0,
+          buttons: type === 'pointerup' ? 0 : 1,
+          clientX: bounds.x + bounds.width / 2 + offset,
+          clientY: bounds.y + bounds.height / 2,
+        }),
+      );
+    // Synthetic events do not establish native pointer capture.
+    canvas.setPointerCapture = () => {};
+    pointer('pointerdown', 0);
+    await frame();
+    await frame();
+    let statusUpdates = 0,
+      layerUpdates = 0;
+    const status = new MutationObserver((records) => (statusUpdates += records.length));
+    status.observe(document.querySelector('#save-status')!, { childList: true });
+    const layers = new MutationObserver((records) => (layerUpdates += records.length));
+    layers.observe(document.querySelector('.map-world')!, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['style'],
+      childList: true,
+    });
+    for (let frameIndex = 0; frameIndex < 5; frameIndex++) {
+      for (let i = 0; i < 20; i++) pointer('pointermove', frameIndex * 10 + i / 2);
+      await frame();
+      await frame();
+    }
+    status.disconnect();
+    layers.disconnect();
+    pointer('pointerup', 60);
+    return { statusUpdates, layerUpdates };
+  });
+  console.log('Fog/SVG redundant mutations:', result);
+  expect(result).toEqual({ statusUpdates: 0, layerUpdates: 0 });
+  await page.locator('[data-action=undo]').click();
+  await expect(page.locator('[data-action=redo]')).toBeEnabled();
+});
+
+test('Player fog commits once on mouse release, reconnects to the previous fog mid-stroke and supports undo', async ({
+  page,
+  context,
+}) => {
+  await ready(page);
+  await page.locator('[data-action=cover-all]').click();
+  await page.locator('[data-action=confirm-cover]').click();
+  const player = await context.newPage();
+  await player.goto('/?view=player');
+  await expect(player.locator('#curtain')).toBeHidden();
+  const alpha = (target: Page) =>
+    target.locator('#stage canvas').evaluate((node) => {
+      const canvas = node as HTMLCanvasElement;
+      return canvas.getContext('2d')!.getImageData(canvas.width / 2, canvas.height / 2, 1, 1)
+        .data[3];
+    });
+  await expect.poll(() => alpha(player)).toBe(255);
+  const bounds = (await page.locator('#stage canvas').boundingBox())!;
+  const center = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+  await page.locator('[data-tool=reveal]').click();
+  await page.locator('#brush-size').fill('450');
+  await page.mouse.move(center.x, center.y);
+  await page.mouse.down();
+  await page.mouse.move(center.x + 60, center.y, { steps: 20 });
+  await expect.poll(() => alpha(page)).toBeLessThan(140);
+  expect(await alpha(player)).toBe(255);
+  await player.reload();
+  await expect(player.locator('#curtain')).toBeHidden();
+  expect(await alpha(player)).toBe(255);
+  await player.evaluate(() => {
+    const messages: { type: string; count: number }[] = [];
+    Object.assign(window, { fogMessages: messages });
+    const spy = new BroadcastChannel('gitrealms-table-v1');
+    spy.onmessage = ({ data }) => {
+      if (data.type.startsWith('FOG_STROKE'))
+        messages.push({ type: data.type, count: data.strokes?.length || 1 });
+    };
+  });
+  await page.mouse.up();
+  await expect.poll(() => alpha(player)).toBeLessThan(140);
+  const messages = await player.evaluate(() => (window as any).fogMessages);
+  expect(messages).toHaveLength(1);
+  expect(messages[0].type).toBe('FOG_STROKES');
+  expect(messages[0].count).toBeGreaterThan(1);
+  await page.locator('[data-action=undo]').click();
+  await expect.poll(() => alpha(player)).toBe(255);
+  await page.locator('[data-action=redo]').click();
+  await expect.poll(() => alpha(player)).toBeLessThan(140);
+  await page.locator('[data-tool=cover]').click();
+  await page.mouse.move(center.x, center.y);
+  await page.mouse.down();
+  await page.mouse.move(center.x + 40, center.y, { steps: 10 });
+  await expect.poll(() => alpha(page)).toBeGreaterThan(140);
+  expect(await alpha(player)).toBeLessThan(140);
+  await page.locator('#stage canvas').dispatchEvent('pointercancel', { pointerId: 1 });
+  await page.mouse.up();
+  await expect.poll(() => alpha(player)).toBe(255);
+  expect(await player.evaluate(() => (window as any).fogMessages)).toHaveLength(2);
+});
