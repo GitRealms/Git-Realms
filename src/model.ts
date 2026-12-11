@@ -1,3 +1,4 @@
+import { entityCollections, markerDefinitions, trapDetails } from './entities.ts';
 import { safeAssetPath } from './media-paths.ts';
 export const VERSION = 1;
 export const clone = <T>(value: T): T => structuredClone(value);
@@ -78,18 +79,22 @@ export function parseCampaign(text: string): Campaign {
       'campaign.json non valido o versione non supportata. Il file originale non è stato modificato.',
     );
   }
+  if (
+    (data.name != null && typeof data.name !== 'string') ||
+    (data.activeMap != null && typeof data.activeMap !== 'string') ||
+    (data.curtain != null && typeof data.curtain !== 'boolean')
+  )
+    throw new Error('Metadati campagna non validi.');
   for (const [id, m] of Object.entries(data.maps) as [string, MapState][]) {
-    if (['__proto__', 'constructor', 'prototype'].includes(id) || !m || typeof m !== 'object')
+    if (
+      ['__proto__', 'constructor', 'prototype'].includes(id) ||
+      !m ||
+      typeof m !== 'object' ||
+      Array.isArray(m)
+    )
       throw new Error('Metadati mappa non validi.');
-    for (const key of [
-      'doors',
-      'creatures',
-      'markers',
-      'pins',
-      'spells',
-      'rooms',
-      'effects',
-    ] as const) {
+    const ids = new Set<string>();
+    for (const key of entityCollections) {
       if (m[key] != null && !Array.isArray(m[key]))
         throw new Error(`Elenco ${key} non valido in ${id}.`);
       for (const item of m[key] || []) {
@@ -105,6 +110,17 @@ export function parseCampaign(text: string): Campaign {
           throw new Error(`Coordinate non valide in ${id}/${key}.`);
         if (typeof item.id !== 'string' || !item.id)
           throw new Error(`Identificatore non valido in ${id}/${key}.`);
+        if (ids.has(item.id)) throw new Error(`Identificatore duplicato in ${id}.`);
+        ids.add(item.id);
+        if (key === 'doors' && !['normal', 'locked', 'secret'].includes((item as Door).type))
+          throw new Error('Tipo porta non valido.');
+        if (key === 'pins' && (!Number.isInteger((item as Pin).number) || (item as Pin).number < 1))
+          throw new Error('Numero del pin non valido.');
+        for (const prop of ['visible', 'open', 'defeated', 'revealed']) {
+          const value = (item as unknown as Record<string, unknown>)[prop];
+          if (value != null && typeof value !== 'boolean')
+            throw new Error(`Campo ${prop} non valido.`);
+        }
         if (key === 'creatures') {
           const c = item as MapState['creatures'][number];
           if (
@@ -116,6 +132,15 @@ export function parseCampaign(text: string): Campaign {
             !Number.isFinite(c.ac)
           )
             throw new Error(`PF o CA non validi in ${id}.`);
+        }
+        if (key === 'markers') {
+          const marker = item as MapState['markers'][number];
+          if (
+            !Object.hasOwn(markerDefinitions, marker.kind) ||
+            (marker.details !== undefined &&
+              !markerDefinitions[marker.kind].validate(marker.details))
+          )
+            throw new Error('Dati del segnalino non validi.');
         }
         if (key === 'effects') {
           const effect = item as MapState['effects'][number];
@@ -161,7 +186,7 @@ export function parseCampaign(text: string): Campaign {
     }
     if (m.notes != null && typeof m.notes !== 'string') throw new Error('Appunti non validi.');
     if (m.title != null && typeof m.title !== 'string') throw new Error('Titolo non valido.');
-    if (m.phase && !['day', 'night'].includes(m.phase))
+    if (m.phase != null && !['day', 'night'].includes(m.phase))
       throw new Error('Stato giorno/notte non valido.');
     if (m.rotation != null && (!Number.isFinite(m.rotation) || m.rotation % 90 !== 0))
       throw new Error('Rotazione non valida.');
@@ -213,6 +238,11 @@ export function parseCampaign(text: string): Campaign {
     }
     if (m.fogFile && !/^state\/[^/\\]+\.png$/.test(m.fogFile))
       throw new Error('Percorso nebbia non valido.');
+    for (const prop of ['atmosphere', 'fogInitialized'] as const)
+      if (m[prop] != null && typeof m[prop] !== 'boolean')
+        throw new Error('Metadati mappa non validi.');
+    if (m.grid?.visible != null && typeof m.grid.visible !== 'boolean')
+      throw new Error('Calibrazione griglia non valida.');
   }
   return data;
 }
@@ -246,16 +276,10 @@ export function reconcileCampaign(data: Campaign | null, infos: MapInfo[], name:
       },
       viewport: { ...defaults.viewport, ...saved?.viewport },
     };
-    for (const key of [
-      'doors',
-      'creatures',
-      'markers',
-      'pins',
-      'spells',
-      'rooms',
-      'effects',
-    ] as const)
-      campaign.maps[info.id][key] ||= [];
+    for (const key of entityCollections) campaign.maps[info.id][key] ||= [];
+    for (const marker of campaign.maps[info.id].markers) {
+      if (marker.kind === 'trap') marker.details = trapDetails(marker);
+    }
     if (!info.sources[campaign.maps[info.id].phase])
       campaign.maps[info.id].phase = info.sources.day ? 'day' : 'night';
   }
@@ -266,14 +290,24 @@ export function reconcileCampaign(data: Campaign | null, infos: MapInfo[], name:
 // Explicit allowlist: no names, HP, notes, requirements, loot or secret pins cross the channel.
 export function playerState(campaign: Campaign): PlayerState {
   const m = campaign.maps[campaign.activeMap];
+  const view = m.playerView?.locked ? m.playerView.viewport : m.viewport;
+  const table = m.playerView?.table || defaultPlayerView().table;
   return {
     mapId: campaign.activeMap,
     phase: m.phase,
     curtain: !!campaign.curtain,
-    viewport: clone(m.playerView?.locked ? m.playerView.viewport : m.viewport),
-    table: clone(m.playerView?.table || defaultPlayerView().table),
+    viewport: { x: view.x, y: view.y, zoom: view.zoom },
+    table: { enabled: table.enabled, pixelsPerMm: table.pixelsPerMm, squareMm: table.squareMm },
     rotation: m.rotation,
-    grid: clone(m.grid),
+    grid: {
+      pixels: m.grid.pixels,
+      meters: m.grid.meters,
+      visible: m.grid.visible,
+      offsetX: m.grid.offsetX,
+      offsetY: m.grid.offsetY,
+      color: m.grid.color,
+      opacity: m.grid.opacity,
+    },
     atmosphere: !!m.atmosphere,
     doors: m.doors
       .filter((d) => d.type !== 'secret' || d.open)
@@ -286,8 +320,36 @@ export function playerState(campaign: Campaign): PlayerState {
       })),
     // Physical miniatures are used on the TV; legacy visibility flags are ignored.
     creatures: [],
-    markers: [],
-    spells: clone(m.spells),
+    markers: m.markers
+      .filter((marker) => marker.kind === 'trap' && trapDetails(marker).showPlayers)
+      .map((marker) => {
+        const details = trapDetails(marker),
+          a = details.area;
+        const area =
+          a === null
+            ? null
+            : a.shape === 'polygon'
+              ? { shape: a.shape, points: a.points.map((p) => ({ x: p.x, y: p.y })) }
+              : a.shape === 'circle'
+                ? { shape: a.shape, radius: a.radius }
+                : { shape: a.shape, width: a.width, height: a.height };
+        return {
+          id: marker.id,
+          x: marker.x,
+          y: marker.y,
+          kind: 'trap' as const,
+          status: details.status,
+          area,
+        };
+      }),
+    spells: m.spells.map(({ id, x, y, radius, shape, angle }) => ({
+      id,
+      x,
+      y,
+      radius,
+      shape,
+      angle,
+    })),
     effects: (m.effects || [])
       .filter((effect) => effect.visible)
       .map(({ id, x, y, width, height, rotation, opacity }) => ({
@@ -323,6 +385,8 @@ export function markdown(text: string) {
     .join('\n');
 }
 import type {
+  Door,
+  Pin,
   Campaign,
   MapInfo,
   MapState,

@@ -26,6 +26,15 @@ function directory(name: string): DirectoryHandle & { children: Map<string, Dire
     async getFileHandle() {
       throw new Error('No files should be written during attachment');
     },
+    async removeEntry(child) {
+      children.delete(child);
+    },
+    async queryPermission() {
+      return 'granted';
+    },
+    async requestPermission() {
+      return 'granted';
+    },
   };
 }
 test('new campaign names and map phase collisions are validated before writing', () => {

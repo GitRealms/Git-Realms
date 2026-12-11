@@ -1,5 +1,5 @@
 import { groupMapFiles, newMap, titleFromId, uid } from './model.ts';
-import { staticImage } from './media-paths.ts';
+import { staticImage, imageBlob } from './media-paths.ts';
 import { loadImage } from './renderer.ts';
 import { onDialogLeave } from './ui.ts';
 import type { MapInfo, MapState } from './types.ts';
@@ -29,8 +29,9 @@ export async function prepareMapImport(
       if (!file) return null;
       if (!staticImage(file.name))
         throw new Error('Scegli un’immagine PNG, JPEG, WebP, AVIF o SVG.');
-      const image = await loadImage(file);
-      files.set(`maps/${id}_${phase}.${file.name.split('.').pop()!.toLowerCase()}`, file);
+      const blob = imageBlob(file, file.name);
+      const image = await loadImage(blob);
+      files.set(`maps/${id}_${phase}.${file.name.split('.').pop()!.toLowerCase()}`, blob);
       return [image.naturalWidth, image.naturalHeight];
     }),
   );

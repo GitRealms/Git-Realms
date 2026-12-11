@@ -1475,6 +1475,36 @@
     z-index: 4;
     padding: 16px;
     backdrop-filter: blur(15px);
+    max-height: calc(100% - 86px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .entity-popover .popover-actions {
+    flex-wrap: wrap;
+  }
+  .trap-details {
+    margin-top: 12px;
+    font-size: 11px;
+  }
+  .trap-details summary {
+    cursor: pointer;
+    color: #efb4a9;
+  }
+  .trap-summary p {
+    margin: 10px 0;
+    font-size: 11px;
+    line-height: 1.6;
+  }
+  .trap-summary strong,
+  .trap-summary span {
+    display: block;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .trap-summary strong {
+    color: #efb4a9;
+    margin-bottom: 3px;
+    font-size: 10px;
   }
   .popover-heading {
     display: flex;

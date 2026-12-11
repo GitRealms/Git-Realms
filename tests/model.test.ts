@@ -218,6 +218,7 @@ test('validates files and rejects incompatible schemas, traversal, invalid PF an
 });
 test('ruler calibrates normalized distances against natural image pixels', () => {
   const result = distance({ x: 0.1, y: 0.1 }, { x: 0.3, y: 0.1 }, 1500, 1000, {
+    ...newMap({ id: 'm', title: 'M', sources: {} }).grid,
     pixels: 60,
     meters: 1.5,
     visible: false,
@@ -252,7 +253,7 @@ test('source discovery finds campaigns and areas and excludes Git internals', as
       async *entries() {
         yield* entries;
       },
-    }) as DirectoryHandle;
+    }) as unknown as DirectoryHandle;
   const file = { kind: 'file' };
   const north = dir('Nord', [['maps', dir('maps', [['01_area_giorno.png', file]])]]);
   const south = dir('Sud', [['02_area_notte.webp', file]]);

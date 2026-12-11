@@ -19,61 +19,80 @@ export interface PlayerView {
   viewport: Viewport;
   table: { enabled: boolean; pixelsPerMm: number; squareMm: number };
 }
-export interface Room extends Entity {
-  name: string;
-  points: Point[];
-  revealed: boolean;
-}
+/** Shared identity and normalized map position for every map element. */
 export interface Entity extends Point {
   id: string;
 }
-export interface Door extends Entity {
-  name: string;
-  type: 'normal' | 'locked' | 'secret';
-  requirement: string;
-  open: boolean;
+export type AreaGeometry =
+  | { shape: 'rectangle'; width: number; height: number }
+  | { shape: 'circle'; radius: number }
+  | { shape: 'polygon'; points: Point[] };
+export interface TrapDetails {
+  status: 'armed' | 'discovered' | 'disarmed' | 'triggered';
+  trigger: string;
+  detection: string;
+  disarm: string;
+  effect: string;
+  showPlayers: boolean;
+  area: AreaGeometry | null;
 }
-export interface Creature extends Entity {
-  name: string;
-  ac: number;
-  hp: number;
-  maxHp: number;
-  loot: string;
-  notes: string;
-  visible: boolean;
-  defeated: boolean;
+/** Add a marker variant here and its runtime definition in entities.ts. */
+export interface MarkerExtensions {
+  trap: TrapDetails;
+  danger: Record<string, never>;
+  treasure: Record<string, never>;
+  npc: Record<string, never>;
 }
-export interface Marker extends Entity {
-  name: string;
-  kind: 'trap' | 'danger' | 'treasure' | 'npc';
-  notes: string;
-  visible: boolean;
+export type MarkerKind = keyof MarkerExtensions;
+type MarkerVariant = { [K in MarkerKind]: { kind: K; details?: MarkerExtensions[K] } }[MarkerKind];
+/** Specialized properties only: identity/position are provided by MapEntity<K>. */
+export interface EntityExtensions {
+  doors: { name: string; type: 'normal' | 'locked' | 'secret'; requirement: string; open: boolean };
+  creatures: {
+    name: string;
+    ac: number;
+    hp: number;
+    maxHp: number;
+    loot: string;
+    notes: string;
+    visible: boolean;
+    defeated: boolean;
+  };
+  markers: { name: string; notes: string; visible: boolean } & MarkerVariant;
+  pins: { number: number; title: string; notes: string };
+  spells: { radius: number; shape: 'circle' | 'cone'; angle: number };
+  effects: {
+    name: string;
+    file: string;
+    width: number;
+    height: number;
+    rotation: number;
+    opacity: number;
+    visible: boolean;
+  };
+  rooms: { name: string; points: Point[]; revealed: boolean };
 }
-export interface Pin extends Entity {
-  number: number;
-  title: string;
-  notes: string;
-}
-export interface Spell extends Entity {
-  radius: number;
-  shape: 'circle' | 'cone';
-  angle: number;
-}
-export interface AnimatedEffect extends Entity {
-  name: string;
-  file: string;
-  width: number;
-  height: number;
-  rotation: number;
-  opacity: number;
-  visible: boolean;
+export type MapEntity<K extends keyof EntityExtensions> = Entity & EntityExtensions[K];
+// Readable aliases share one model; they do not introduce independent hierarchies.
+export type Door = MapEntity<'doors'>;
+export type Creature = MapEntity<'creatures'>;
+export type Marker = MapEntity<'markers'>;
+export type Pin = MapEntity<'pins'>;
+export type Spell = MapEntity<'spells'>;
+export type AnimatedEffect = MapEntity<'effects'>;
+export type Room = MapEntity<'rooms'>;
+export type EntityCollections = { [K in keyof EntityExtensions]: MapEntity<K>[] };
+export interface PublicMarker extends Entity {
+  kind: 'trap';
+  status: TrapDetails['status'];
+  area: AreaGeometry | null;
 }
 export interface MapInfo {
   id: string;
   title: string;
   sources: Partial<Record<'day' | 'night', string>>;
 }
-export interface MapState {
+export interface MapState extends EntityCollections {
   title: string;
   sources: MapInfo['sources'];
   phase: 'day' | 'night';
@@ -83,13 +102,6 @@ export interface MapState {
   grid: Grid;
   fogFile: string;
   fogInitialized: boolean;
-  doors: Door[];
-  creatures: Creature[];
-  markers: Marker[];
-  pins: Pin[];
-  spells: Spell[];
-  rooms: Room[];
-  effects: AnimatedEffect[];
   notes: string;
   atmosphere: boolean;
 }
@@ -106,6 +118,7 @@ export interface DirectoryHandle {
   entries(): AsyncIterableIterator<[string, DirectoryHandle | LocalFileHandle]>;
   getDirectoryHandle(name: string, options?: { create?: boolean }): Promise<DirectoryHandle>;
   getFileHandle(name: string, options?: { create?: boolean }): Promise<LocalFileHandle>;
+  removeEntry(name: string): Promise<void>;
   queryPermission(options: { mode: 'readwrite' }): Promise<PermissionState>;
   requestPermission(options: { mode: 'readwrite' }): Promise<PermissionState>;
 }
@@ -133,14 +146,16 @@ export type Tool =
   | 'door'
   | 'creature'
   | 'marker'
+  | 'trap'
+  | 'area-circle'
   | 'pin'
   | 'ruler'
   | 'calibrate'
   | 'spell'
   | 'room-rect'
   | 'room-poly';
-export type EntityKind = 'doors' | 'creatures' | 'markers' | 'pins' | 'spells' | 'effects';
-export type AnyEntity = Door | Creature | Marker | Pin | Spell | AnimatedEffect;
+export type EntityKind = Exclude<keyof EntityExtensions, 'rooms'>;
+export type AnyEntity = MapEntity<EntityKind>;
 export interface BrushStroke {
   from: Point;
   to: Point;
@@ -164,7 +179,7 @@ export interface PlayerState {
   atmosphere: boolean;
   doors: Pick<Door, 'id' | 'x' | 'y' | 'open' | 'type'>[];
   creatures: [];
-  markers: [];
+  markers: PublicMarker[];
   spells: Spell[];
   effects: Omit<AnimatedEffect, 'name' | 'file'>[];
 }

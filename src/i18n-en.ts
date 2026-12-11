@@ -1,6 +1,16 @@
 // Interface copy only. Authored campaign content is excluded by the translation layer.
 export const english = new Map<string, string>(
   `
+Elimina file	Delete file
+File eliminato.	File deleted.
+Il file verrà eliminato dalla campagna e, se collegata, dalla cartella originale. Questa operazione non si può annullare.	The file will be deleted from the campaign and from the original folder if connected. This cannot be undone.
+Questa immagine è sulla TV: i giocatori torneranno alla mappa.	This image is on the TV: players will return to the map.
+Ricollega la cartella campagna prima di eliminare un file.	Reconnect the campaign folder before deleting a file.
+Il file è usato sulla mappa o nella cronologia. Rimuovi le animazioni dalle mappe e riapri la campagna prima di eliminare il file.	This file is used on a map or in history. Remove its animations from all maps and reopen the campaign before deleting the file.
+Percorso media non valido.	Invalid media path.
+Metadati campagna non validi.	Invalid campaign metadata.
+Tipo porta non valido.	Invalid door type.
+Numero del pin non valido.	Invalid pin number.
 Carica mappe	Load maps
 Carica mappa	Load map
 Nome della mappa	Map name
@@ -10,6 +20,39 @@ Carica almeno un’immagine: giorno oppure notte.	Load at least one image: day o
 Inserisci un nome per la mappa, fino a 100 caratteri.	Enter a map name of up to 100 characters.
 Aggiungi una mappa alla campagna aperta. Giorno e notte sono facoltativi: carica almeno una versione. Se le carichi entrambe, devono avere le stesse dimensioni.	Add a map to the open campaign. Day and night are optional: load at least one version. Both must have identical dimensions if provided.
 Le mappe già presenti restano disponibili. La nuova mappa parte coperta dalla nebbia.	Existing maps remain available. The new map starts covered by fog.
+Dettagli della trappola	Trap details
+Stato della trappola	Trap status
+Armata	Armed
+Scoperta	Discovered
+Disinnescata	Disarmed
+Scattata	Triggered
+Innesco	Trigger
+Scoperta / CD	Detection / DC
+Disinnesco / CD	Disarming / DC
+Effetto / Danni	Effect / Damage
+Mostra ai giocatori	Show to players
+Nascondi ai giocatori	Hide from players
+Condivisa	Shared
+Note e NPC restano riservati al Master.	Notes and NPCs stay private to the GM.
+Si condividono solo simbolo, stato e area, nelle zone esplorate. Nome, CD, effetti e note restano privati. Lo stato non cambia la visibilità automaticamente.	Only the symbol, status and area are shared in explored regions. Name, DCs, effects and notes stay private. Status changes never share a trap automatically.
+Dopo il salvataggio, usa Disegna area per aggiungere rettangolo, cerchio o poligono.	After saving, use Draw area to add a rectangle, circle or polygon.
+Forma dell’area	Area shape
+Rettangolo	Rectangle
+Cerchio	Circle
+Poligono	Polygon
+Disegna area	Draw area
+Ridisegna area	Redraw area
+Rimuovi area	Remove area
+Area della trappola	Trap area
+Rimuovi area trappola	Remove trap area
+Visibilità trappola	Trap visibility
+Nome, CD, effetti e note restano privati. Mostrare la trappola non rimuove la nebbia.	Name, DCs, effects and notes stay private. Showing a trap does not reveal fog.
+Trascina dal centro per disegnare il cerchio. Esc annulla.	Drag outward from the center to draw a circle. Esc to cancel.
+Trascina un rettangolo per la trappola. Esc annulla.	Drag a rectangle for the trap. Esc to cancel.
+Clicca per aggiungere una trappola. Visibilità e area sono gestite dal Master.	Click to add a trap. The GM controls its area and visibility.
+Servono almeno tre vertici per un poligono.	A polygon needs at least three vertices.
+Dati del segnalino non validi.	Invalid marker data.
+Disegna un’area con dimensioni valide.	Draw an area with valid dimensions.
 Nuova campagna	New campaign
 Crea campagna	Create campaign
 Creazione in corso…	Creating campaign…
@@ -323,8 +366,7 @@ Cerca	Search
 Es. taverna, cripta, 03…	E.g. tavern, crypt, 03…
 Nessuna mappa corrisponde alla ricerca.	No maps match your search.
 Anteprima non disponibile	Preview unavailable
-Immagini e GIF	Images & GIFs
-Immagini e animazioni	Images and animations
+Immagini e animazioni	Images & animations
 Immagini per la TV	Images for the TV
 Animazioni sulla mappa	Map animations
 Nome dell’immagine…	Image name…
@@ -336,12 +378,12 @@ Torna alla mappa TV	Return to map on TV
 Anteprima riservata al Master	Private GM preview
 Nessun risultato.	No results.
 Ritratti, lettere e indizi dalla cartella handouts/. Seleziona un’immagine e premi Mostra sulla TV. Il sipario viene aperto; Torna alla mappa conserva la scena sottostante.	Portraits, letters and clues from handouts/. Select an image and press Show on TV. This opens the curtain; Return to map preserves the scene underneath.
-GIF locali dalla cartella effects/. Puoi piazzarle sulla mappa o trascinarle dal computer: restano sotto la nebbia e seguono la proiezione della TV.	Local GIFs from effects/. Place them on the map or drag them from your computer: they stay below the fog and follow the TV projection.
+SVG animate locali dalla cartella effects/. Puoi piazzarle sulla mappa o trascinarle dal computer: restano sotto la nebbia e seguono la proiezione della TV.	Local animated SVGs from effects/. Place them on the map or drag them from your computer: they stay below the fog and follow the TV projection.
 Immagine mostrata dal Master	Image shown by the GM
 Immagine mostrata sulla TV. Torna alla mappa quando vuoi.	Image shown on the TV. Return to the map whenever you want.
 Immagine non trovata.	Image not found.
-GIF non trovata.	GIF not found.
-GIF con proporzioni estreme: scegli un’immagine meno stretta.	This GIF has extreme proportions. Choose a less narrow image.
+Animazione non trovata.	Animation not found.
+Animazione con proporzioni estreme: scegli un’immagine meno stretta.	This animation has extreme proportions. Choose a less narrow image.
 Modifica animazione	Edit animation
 Nome riservato al Master	Private GM name
 Larghezza (% della mappa)	Width (% of map)
@@ -357,7 +399,7 @@ Chiudi animazione	Close animation
 Sotto la nebbia	Below fog
 Trascina per spostare. Usa il quadratino in basso a destra per ridimensionare.	Drag to move. Resize using the small square in the lower-right corner.
 Dimensioni fuori intervallo. Scegli una larghezza più vicina a quella attuale.	Size out of range. Choose a width closer to the current one.
-Scegli un file GIF valido per l’animazione.	Choose a valid GIF file for the animation.
+Scegli un file SVG valido per l’animazione.	Choose a valid SVG file for the animation.
 Scegli un’immagine PNG, JPEG, WebP, AVIF o SVG.	Choose a PNG, JPEG, WebP, AVIF or SVG image.
 Troppi media: organizza la cartella in meno di 500 sottocartelle.	Too many media folders. Organize them into fewer than 500 subfolders.
 Consenti i popup per aprire lo schermo Player.	Allow popups to open the Player screen.

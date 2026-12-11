@@ -2,7 +2,7 @@
 
 [Documentazione italiana](README.md)
 
-A local Game Master’s table: a PWA for in-person games with a private GM window and a TV or projector for players. Physical miniatures sit on the screen. The GM reveals the map manually; creature notes and markers stay private. Built with strict TypeScript, Vite, Tailwind CSS 4 and ESLint, with no runtime dependencies, accounts, CDNs or remote services.
+A local Game Master’s table: a PWA for in-person games with a private GM window and a TV or projector for players. Physical miniatures sit on the screen. The GM reveals the map manually; creature notes and NPC reminders stay private. Trap symbols and areas can be shared explicitly by the GM. Built with strict TypeScript, Vite, Tailwind CSS 4 and ESLint, with no runtime dependencies, accounts, CDNs or remote services.
 
 ## Run locally
 
@@ -58,7 +58,7 @@ CampaignRepositories/              # Outside the software repository
     │   └── 01_tavern_night.png
     ├── state/                     # Generated fog PNGs
     ├── handouts/                  # Portraits, letters and clues
-    └── effects/                   # Animated GIFs
+    └── effects/                   # Animated SVGs
 ```
 
 Supported map images: PNG, JPEG, WebP, AVIF and SVG. Keep original map dimensions after playing; changing them invalidates saved fog alignment.
@@ -71,8 +71,24 @@ The **?** button in the side rail opens the complete manual, including keyboard 
 - **Grid and physical scale:** adjust grid alignment, color and opacity from the ⋯ menu. Hide the overlay when the image already contains a grid. Physical TV scale uses a ruler measurement to keep squares at a real size for miniatures. Recalibrate after changing monitor, browser zoom or display settings.
 - **Fog and rooms:** paint reveal/cover strokes or define rectangular and polygonal rooms. Room outlines stay private. Visibility is always controlled by the GM.
 - **Private notes:** doors, creature HP/tactics/loot, markers, pins and Markdown scene notes help run the session. Creature notes and markers never duplicate physical miniatures on the TV.
-- **Images & GIFs:** privately preview handouts, then explicitly show one on the TV. Return to the map preserves its state. Drag GIFs onto the map, move/resize them with Select and adjust rotation, opacity and visibility. They remain below fog and follow the TV projection. Limit simultaneous large GIFs for smooth playback.
+- **Images & animations:** privately preview handouts, then explicitly show one on the TV. Return to the map preserves its state. Drag SVGs onto the map, move/resize them with Select and adjust rotation, opacity and visibility. They remain below fog and follow the TV projection. Limit simultaneous complex SVGs for smooth playback.
 - **Undo/redo:** Ctrl/⌘ + Z and Ctrl/⌘ + Shift + Z restore map edits and fog, up to 40 operations per map and a 64 MiB fog snapshot budget for the current session.
+
+Map effects now import self-contained SVGs animated with CSS or SMIL, with dimensions or a viewBox. JavaScript and external resources are unavailable in image mode. Existing GIF assets remain compatible. In the gallery, select an asset and click **Delete file**, then confirm. This deletes it from the campaign and connected folder; a presented image returns the TV to the map. Files used on a map or in undo history are protected: remove their instances, save and reopen the campaign first.
+
+### Trap pins and optional areas
+
+Use **Trap (H)** or Marker → Trap. Add trigger, detection/DC, disarming/DC, effect and private notes. The quick panel controls Armed, Discovered, Disarmed and Triggered without automatic activation, damage or sharing.
+
+Use **Draw area** for a rectangle, circle or polygon. Drag a rectangle’s diagonal or outward from a circle’s center; click polygon vertices and finish with Enter/double-click. Backspace removes a vertex and Esc cancels. Select and drag the pin or area to move both. Redraw area changes shape/size; Remove area keeps the pin.
+
+**Show to players** explicitly shares only symbol, status and geometry below fog. Private names, DCs, triggers, effects and notes never enter the Player payload. NPCs, treasure and hazard notes stay private. Legacy traps retain their IDs and notes and default to Armed with sharing disabled. State and geometry persist through saves, ZIP export and undo/redo.
+
+## Extensible entity model
+
+`MapEntity<K> = Entity & EntityExtensions[K]` combines shared identity/position with typed specialized properties. Door, Marker and similar names are aliases of this one model. Trap is a marker variant with `kind: 'trap'` and typed `details`, using the existing marker collection.
+
+Add a private marker variant to `MarkerExtensions` and `markerDefinitions` in `entities.ts`, including defaults, validation, label, glyph, color and field descriptors. The selector, editor and save path are reused automatically. No new collection, tool or app save branch is needed. Custom rendering or public sharing stays explicit. Area geometry is relative to the pin so it uses the common drag/history behavior. Existing version 1 campaign files remain compatible.
 
 ## Save and resume
 
@@ -93,3 +109,9 @@ npm run test:e2e
 ```
 
 Browser tests use Playwright with the locally installed Chrome by default. Set `PLAYWRIGHT_CHANNEL` to another installed channel if needed. No campaign repository is bundled or required for tests.
+
+## Review, architecture and tests
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for module responsibilities, [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) for review findings and fixes, and [docs/TESTING.md](docs/TESTING.md) for the test matrix and manual checks (developer notes in Italian).
+
+With Node.js 24 or later, `npm run check` runs TypeScript checks for both app and tests, ESLint, formatting, Node tests and browser tests. `npm run test:coverage` reports Node test coverage only. `npm run test:e2e` builds before starting Playwright. The GitHub workflow runs the same checks on pushes and pull requests.

@@ -1,59 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect, type Page } from '@playwright/test';
 
-// Two uniform-color frames, with a clear code before each pixel to keep LZW codes 3 bits wide.
-function animatedGif() {
-  const bytes: number[] = [
-    ...Buffer.from('GIF89a'),
-    20,
-    0,
-    20,
-    0,
-    128,
-    0,
-    0,
-    255,
-    0,
-    255,
-    0,
-    255,
-    255,
-    33,
-    255,
-    11,
-    ...Buffer.from('NETSCAPE2.0'),
-    3,
-    1,
-    0,
-    0,
-    0,
-  ];
-  for (const color of [0, 1]) {
-    bytes.push(33, 249, 4, 0, 12, 0, 0, 0, 44, 0, 0, 0, 0, 20, 0, 20, 0, 0, 2);
-    const codes: number[] = [];
-    for (let i = 0; i < 400; i++) codes.push(4, color);
-    codes.push(5);
-    const data: number[] = [];
-    let value = 0,
-      bits = 0;
-    for (const code of codes) {
-      value |= code << bits;
-      bits += 3;
-      while (bits >= 8) {
-        data.push(value & 255);
-        value >>>= 8;
-        bits -= 8;
-      }
-    }
-    if (bits) data.push(value & 255);
-    for (let i = 0; i < data.length; i += 255) {
-      const block = data.slice(i, i + 255);
-      bytes.push(block.length, ...block);
-    }
-    bytes.push(0);
-  }
-  bytes.push(59);
-  return Buffer.from(bytes);
+// Discrete colors make actual SVG playback observable through the Player fog layer.
+function animatedSvg() {
+  return Buffer.from(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20" fill="#ff00ff"><animate attributeName="fill" values="#ff00ff;#00ffff" dur="0.24s" calcMode="discrete" repeatCount="indefinite"/></rect></svg>',
+  );
 }
 const letter = Buffer.from(
   '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="480"><rect width="320" height="480" fill="#dfd5ad"/><text x="30" y="100" font-size="30" fill="#222">Il sigillo</text></svg>',
@@ -106,15 +58,15 @@ async function pixel(page: Page, x: number, y: number) {
     'data:image/png;base64,' + bytes.toString('base64'),
   );
 }
-async function dropGif(page: Page, x = 0.25, y = 0.25) {
+async function dropSvg(page: Page, x = 0.25, y = 0.25) {
   const p = await point(page, x, y);
   const transfer = await page.evaluateHandle(
     (bytes) => {
       const d = new DataTransfer();
-      d.items.add(new File([new Uint8Array(bytes)], 'Fuoco.gif', { type: 'image/gif' }));
+      d.items.add(new File([new Uint8Array(bytes)], 'Fuoco.svg', { type: 'image/svg+xml' }));
       return d;
     },
-    [...animatedGif()],
+    [...animatedSvg()],
   );
   await page
     .locator('#stage')
@@ -198,7 +150,7 @@ test('handout preview is private, presentation reconnects and returns to the exa
   await context.setOffline(false);
 });
 
-test('GIFs animate below fog, drag and resize, remain anchored to the locked TV and survive export/reload', async ({
+test('SVGs animate below fog, drag and resize, remain anchored to the locked TV and survive export/reload', async ({
   page,
   context,
 }) => {
@@ -208,7 +160,7 @@ test('GIFs animate below fog, drag and resize, remain anchored to the locked TV 
   const player = await context.newPage();
   await player.goto('/index.html?view=player');
   await expect(player.locator('#curtain')).toBeHidden();
-  await dropGif(page);
+  await dropSvg(page);
   await expect(player.locator('.animated-effect')).toHaveCount(1);
   expect(await pixel(player, 0.25, 0.25)).toBe('0,0,0');
   await page.locator('[data-tool=reveal]').click();
@@ -277,7 +229,7 @@ test('GIFs animate below fog, drag and resize, remain anchored to the locked TV 
   const zip = zipEntries(await readFile((await file.path())!));
   const json = JSON.parse(zip.get('campaign.json')!.toString());
   const asset = json.maps[json.activeMap].effects[0].file;
-  expect(zip.get(asset)!.equals(animatedGif())).toBe(true);
+  expect(zip.get(asset)!.equals(animatedSvg())).toBe(true);
   expect(JSON.stringify(json)).not.toContain('base64');
   await saved(page);
   await page.evaluate(async () => {
@@ -293,7 +245,7 @@ test('GIFs animate below fog, drag and resize, remain anchored to the locked TV 
   await context.setOffline(false);
 });
 
-test('GIF imports write real binary assets into the external campaign directory', async ({
+test('SVG imports write real binary assets into the external campaign directory', async ({
   page,
 }) => {
   await ready(page);
@@ -318,8 +270,8 @@ test('GIF imports write real binary assets into the external campaign directory'
       FileSystemFileHandle.prototype.createWritable = original;
     };
     FileSystemFileHandle.prototype.createWritable = async function (...args) {
-      if (this.name.endsWith('.gif'))
-        throw new DOMException('Scrittura GIF negata', 'NotAllowedError');
+      if (this.name.endsWith('.svg'))
+        throw new DOMException('Scrittura SVG negata', 'NotAllowedError');
       return original.apply(this, args);
     };
   });
@@ -327,10 +279,10 @@ test('GIF imports write real binary assets into the external campaign directory'
     transfer = await page.evaluateHandle(
       (bytes) => {
         const d = new DataTransfer();
-        d.items.add(new File([new Uint8Array(bytes)], 'Portale.gif', { type: 'image/gif' }));
+        d.items.add(new File([new Uint8Array(bytes)], 'Portale.svg', { type: 'image/svg+xml' }));
         return d;
       },
-      [...animatedGif()],
+      [...animatedSvg()],
     );
   await page
     .locator('#stage')
@@ -362,8 +314,174 @@ test('GIF imports write real binary assets into the external campaign directory'
       ),
     ];
   });
-  expect(Buffer.from(bytes).equals(animatedGif())).toBe(true);
+  expect(Buffer.from(bytes).equals(animatedSvg())).toBe(true);
   await page.locator('header [data-action=open]').click();
   await expect(page.locator('.animated-effect')).toHaveCount(1);
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
+  await page.locator('.campaign-status [data-action=media]').click();
+  await page
+    .locator('#media-input')
+    .setInputFiles({ name: 'Delete.svg', mimeType: 'image/svg+xml', buffer: letter });
+  await page.locator('.media-card').click();
+  await page.locator('#media-present').click();
+  await page.locator('#media-delete').click();
+  await page.evaluate(() => {
+    const original = FileSystemDirectoryHandle.prototype.removeEntry;
+    (window as any).restoreRemove = () =>
+      (FileSystemDirectoryHandle.prototype.removeEntry = original);
+    FileSystemDirectoryHandle.prototype.removeEntry = async function () {
+      throw new DOMException('Eliminazione negata', 'NotAllowedError');
+    };
+  });
+  await page.getByRole('button', { name: 'Elimina file', exact: true }).click();
+  await expect(page.locator('#toast')).toContainText('Eliminazione negata');
+  await expect(page.locator('[data-action=stop-handout]').first()).toBeVisible();
+  await page.evaluate(() => (window as any).restoreRemove());
+  await page.getByRole('button', { name: 'Elimina file', exact: true }).click();
+  await expect(page.locator('.media-card')).toHaveCount(0);
+  await page.locator('#modal [data-action=close-modal]').last().click();
+  await page.locator('[data-action=save]').click();
+  await expect(page.locator('#save-status')).toContainText('Salvato su disco');
+  expect(
+    await page.evaluate(async () => {
+      const dir = await (
+        await (await navigator.storage.getDirectory()).getDirectoryHandle('Media campaign')
+      ).getDirectoryHandle('handouts');
+      const names: string[] = [];
+      for await (const name of (
+        dir as FileSystemDirectoryHandle & { keys(): AsyncIterableIterator<string> }
+      ).keys())
+        names.push(name);
+      return names;
+    }),
+  ).toEqual([]);
+  await page.locator('header [data-action=open]').click();
+  await expect(page.locator('#save-status')).toContainText('Salvato su disco');
+  await page.locator('.campaign-status [data-action=media]').click();
+  await expect(page.locator('.media-card')).toHaveCount(0);
+});
+
+test('gallery deletion confirms, stops a presented image and persists to cache and export', async ({
+  page,
+  context,
+}) => {
+  await ready(page);
+  const player = await context.newPage();
+  await player.goto('/index.html?view=player');
+  await expect(player.locator('#curtain')).toBeHidden();
+  await page.locator('.campaign-status [data-action=media]').click();
+  await page
+    .locator('#media-input')
+    .setInputFiles({ name: 'Indizio.svg', mimeType: 'image/svg+xml', buffer: letter });
+  await expect(page.locator('#media-delete')).toBeDisabled();
+  await page.locator('.media-card').click();
+  await page.locator('#media-present').click();
+  await expect(player.locator('#player-handout')).toBeVisible();
+  await page.locator('#media-delete').click();
+  await expect(page.locator('#modal')).toContainText('Questa immagine è sulla TV');
+  await page.locator('[data-action=cancel-media-delete]').click();
+  await expect(page.locator('.media-card')).toHaveCount(1);
+  await expect(player.locator('#player-handout')).toBeVisible();
+  await page.locator('.media-card').click();
+  await page.locator('#media-delete').click();
+  await page.getByRole('button', { name: 'Elimina file', exact: true }).click();
+  await expect(page.locator('.media-card')).toHaveCount(0);
+  await expect(player.locator('#player-handout')).toBeHidden();
+  await expect(player.locator('#curtain')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await saved(page);
+  await page.locator('[data-action=campaign-menu]').click();
+  const downloading = page.waitForEvent('download');
+  await page.locator('[data-action=export]').click();
+  const download = await downloading;
+  expect(
+    [...zipEntries(await readFile((await download.path())!)).keys()].some((p) =>
+      p.startsWith('handouts/'),
+    ),
+  ).toBe(false);
+  await page.reload();
+  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await page.locator('.campaign-status [data-action=media]').click();
+  await expect(page.locator('.media-card')).toHaveCount(0);
+});
+
+test('new effects accept SVG only, support CSS animation, and protect assets used by history', async ({
+  page,
+}) => {
+  await ready(page);
+  await page.locator('.campaign-status [data-action=media]').click();
+  await page.locator('[data-media-mode=effects]').click();
+  await page.locator('[data-action=media-import]').click();
+  await expect(page.locator('#media-input')).toHaveAttribute('accept', '.svg,image/svg+xml');
+  await page
+    .locator('#media-input')
+    .setInputFiles({ name: 'Wrong.gif', mimeType: 'image/gif', buffer: Buffer.from('GIF89a') });
+  await expect(page.locator('#toast')).toContainText('SVG valido');
+  await expect(page.locator('.media-card')).toHaveCount(0);
+  await page.locator('#media-input').setInputFiles({
+    name: 'Wrong.svg',
+    mimeType: 'image/svg+xml',
+    buffer: Buffer.from('<svg>broken'),
+  });
+  await expect(page.locator('#toast')).toContainText('SVG valido');
+  await expect(page.locator('.media-card')).toHaveCount(0);
+  const css = Buffer.from(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><style>@keyframes pulse{from{opacity:1}to{opacity:0.1}}rect{animation:pulse 0.4s infinite alternate}</style><rect width="100" height="100" fill="lime"/></svg>',
+  );
+  await page
+    .locator('#media-input')
+    .setInputFiles({ name: 'Portale.svg', mimeType: '', buffer: css });
+  await expect(page.locator('.media-card')).toHaveCount(1);
+  await page.locator('.media-card').click();
+  await page.locator('#media-present').click();
+  await expect(page.locator('.animated-effect')).toHaveCount(1);
+  const frames = new Set<string>();
+  await expect
+    .poll(async () => {
+      frames.add((await page.locator('.animated-effect').screenshot()).toString('base64'));
+      return frames.size;
+    })
+    .toBeGreaterThan(1);
+  await page.locator('.campaign-status [data-action=media]').click();
+  await page.locator('.media-card').click();
+  await page.locator('#media-delete').click();
+  await expect(page.locator('#toast')).toContainText('Il file è usato');
+  await page.keyboard.press('Escape');
+  await page.locator('[data-action=undo]').click();
+  await expect(page.locator('.animated-effect')).toHaveCount(0);
+  await page.locator('.campaign-status [data-action=media]').click();
+  await page.locator('.media-card').click();
+  await page.locator('#media-delete').click();
+  await expect(page.locator('#toast')).toContainText('Il file è usato');
+  await page.keyboard.press('Escape');
+  await saved(page);
+  await page.reload();
+  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await page.locator('.campaign-status [data-action=media]').click();
+  await page.locator('[data-media-mode=effects]').click();
+  await page.locator('.media-card').click();
+  await page.locator('#media-delete').click();
+  await page.getByRole('button', { name: 'Elimina file', exact: true }).click();
+  await expect(page.locator('.media-card')).toHaveCount(0);
+});
+
+test('ZIP retains gallery animations imported without ever placing them on a map', async ({
+  page,
+}) => {
+  await ready(page);
+  await page.locator('.campaign-status [data-action=media]').click();
+  await page.locator('[data-media-mode=effects]').click();
+  await page
+    .locator('#media-input')
+    .setInputFiles({ name: 'Unused.svg', mimeType: 'image/svg+xml', buffer: animatedSvg() });
+  await expect(page.locator('.media-card')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  expect((await saved(page)).effects).toHaveLength(0);
+  await page.locator('[data-action=campaign-menu]').click();
+  const downloading = page.waitForEvent('download');
+  await page.locator('[data-action=export]').click();
+  const download = await downloading;
+  const entries = zipEntries(await readFile((await download.path())!));
+  const path = [...entries.keys()].find((path) => path.startsWith('effects/'))!;
+  expect(entries.get(path)!.equals(animatedSvg())).toBe(true);
 });

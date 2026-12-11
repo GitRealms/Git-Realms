@@ -1,0 +1,85 @@
+import { readMediaDirectory } from '../media-assets.ts';
+import { safeAssetPath, imageBlob } from '../media-paths.ts';
+import { groupMapFiles, parseCampaign, reconcileCampaign } from '../model.ts';
+import type { DirectoryHandle, Session } from '../types.ts';
+
+export async function readDirectory(handle: DirectoryHandle) {
+  const files = new Map<string, Blob>();
+  for await (const [name, entry] of handle.entries()) {
+    if (entry.kind === 'file') files.set(name, await entry.getFile());
+    else if (['maps', 'state'].includes(name)) {
+      for await (const [sub, child] of entry.entries()) {
+        if (child.kind === 'file') files.set(`${name}/${sub}`, await child.getFile());
+      }
+    }
+  }
+  for (const mode of ['handouts', 'effects'] as const)
+    for (const [path, blob] of await readMediaDirectory(handle, mode)) files.set(path, blob);
+  return loadFiles(files, handle.name, handle);
+}
+export function readFallback(fileList: FileList) {
+  const files = new Map<string, Blob>();
+  for (const file of fileList)
+    files.set(file.webkitRelativePath.split('/').slice(1).join('/'), file);
+  return loadFiles(files, fileList[0]?.webkitRelativePath.split('/')[0] || 'Campagna importata');
+}
+export async function loadFiles(
+  files: Map<string, Blob>,
+  name: string,
+  handle: DirectoryHandle | null = null,
+): Promise<Session> {
+  for (const [path, blob] of files) files.set(path, imageBlob(blob, path));
+  const infos = groupMapFiles(files);
+  if (!infos.length)
+    throw new Error('Nessuna mappa trovata. Aggiungi immagini nella root o nella cartella maps.');
+  const json = files.get('campaign.json');
+  const parsed = json ? parseCampaign(await json.text()) : null;
+  for (const info of infos) {
+    const saved = parsed?.maps[info.id];
+    if (saved?.fogInitialized && !files.has(saved.fogFile))
+      throw new Error(
+        `Manca ${saved.fogFile}. Ripristina il PNG della nebbia prima di aprire la campagna.`,
+      );
+  }
+  const campaign = reconcileCampaign(parsed, infos, name);
+  for (const info of infos)
+    for (const effect of campaign.maps[info.id].effects)
+      if (!files.has(effect.file)) throw new Error(`Animazione mancante: ${effect.file}`);
+  const fogs = new Map<string, Blob>();
+  for (const [id, map] of Object.entries(campaign.maps)) {
+    if (files.has(map.fogFile)) fogs.set(id, files.get(map.fogFile)!);
+  }
+  return { localId: crypto.randomUUID(), campaign, files, fogs, handle, infos, demo: false };
+}
+export async function writeCampaignFile(
+  handle: DirectoryHandle,
+  path: string,
+  value: string | Blob,
+) {
+  const parts = path.split('/');
+  let directory = handle;
+  for (const name of parts.slice(0, -1))
+    directory = await directory.getDirectoryHandle(name, { create: true });
+  const file = await directory.getFileHandle(parts.at(-1)!, { create: true });
+  const stream = await file.createWritable();
+  try {
+    await stream.write(value);
+    await stream.close();
+  } catch (error) {
+    await stream.abort().catch(() => {});
+    throw error;
+  }
+}
+
+export async function removeMediaFile(handle: DirectoryHandle, path: string) {
+  if (!safeAssetPath(path, 'handouts') && !safeAssetPath(path, 'effects'))
+    throw new Error('Percorso media non valido.');
+  try {
+    const parts = path.split('/');
+    let directory = handle;
+    for (const part of parts.slice(0, -1)) directory = await directory.getDirectoryHandle(part);
+    await directory.removeEntry(parts.at(-1)!);
+  } catch (error) {
+    if ((error as Error).name !== 'NotFoundError') throw error;
+  }
+}

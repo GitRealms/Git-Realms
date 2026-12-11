@@ -1,3 +1,4 @@
+import { staticImage } from './media-paths.ts';
 import type { DirectoryHandle } from './types.ts';
 
 export interface CampaignFolder {
@@ -5,7 +6,6 @@ export interface CampaignFolder {
   path: string;
   name: string;
 }
-const image = (name: string) => /\.(png|jpe?g|webp|avif|svg)$/i.test(name);
 const skipped = new Set([
   '.git',
   '.github',
@@ -27,11 +27,11 @@ export async function discoverCampaigns(root: DirectoryHandle): Promise<Campaign
       );
     const entries = [];
     for await (const pair of handle.entries()) entries.push(pair);
-    let hasMaps = entries.some(([name, entry]) => entry.kind === 'file' && image(name));
+    let hasMaps = entries.some(([name, entry]) => entry.kind === 'file' && staticImage(name));
     const maps = entries.find(([name, entry]) => name === 'maps' && entry.kind === 'directory');
     if (maps && maps[1].kind === 'directory') {
       for await (const [name, entry] of maps[1].entries()) {
-        if (entry.kind === 'file' && image(name)) {
+        if (entry.kind === 'file' && staticImage(name)) {
           hasMaps = true;
           break;
         }
@@ -57,22 +57,39 @@ export function discoverImported(files: FileList) {
   for (const file of files) all.set(file.webkitRelativePath.split('/').slice(1).join('/'), file);
   const paths = new Set<string>();
   for (const path of all.keys()) {
-    if (!image(path) || path.split('/').some((part) => skipped.has(part) || part.startsWith('.')))
+    if (
+      !staticImage(path) ||
+      path.split('/').some((part) => skipped.has(part) || part.startsWith('.'))
+    )
       continue;
     const parts = path.split('/').slice(0, -1);
     if (parts.at(-1) === 'maps') parts.pop();
     paths.add(parts.join('/'));
   }
-  return [...paths]
-    .sort((a, b) => a.localeCompare(b, 'it', { numeric: true }))
-    .map((path) => ({
-      path,
-      name:
-        path.split('/').pop() || files[0]?.webkitRelativePath.split('/')[0] || 'Campagna importata',
-      files: new Map(
-        [...all]
-          .filter(([key]) => !path || key.startsWith(path + '/'))
-          .map(([key, blob]) => [path ? key.slice(path.length + 1) : key, blob]),
-      ),
-    }));
+  return (
+    [...paths]
+      // Match native discovery: a campaign owns its nested archives and illustrations.
+      .filter((path) => {
+        if (path && paths.has('')) return false;
+        let parent = path;
+        while (parent.includes('/')) {
+          parent = parent.slice(0, parent.lastIndexOf('/'));
+          if (paths.has(parent)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => a.localeCompare(b, 'it', { numeric: true }))
+      .map((path) => ({
+        path,
+        name:
+          path.split('/').pop() ||
+          files[0]?.webkitRelativePath.split('/')[0] ||
+          'Campagna importata',
+        files: new Map(
+          [...all]
+            .filter(([key]) => !path || key.startsWith(path + '/'))
+            .map(([key, blob]) => [path ? key.slice(path.length + 1) : key, blob]),
+        ),
+      }))
+  );
 }

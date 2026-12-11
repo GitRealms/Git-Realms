@@ -3,23 +3,27 @@ import assert from 'node:assert/strict';
 import { safeAssetPath } from '../src/media-paths.ts';
 import { mediaFiles } from '../src/media.ts';
 import { newMap, parseCampaign, playerState, groupMapFiles } from '../src/model.ts';
-import { loadFiles } from '../src/storage.ts';
+import { loadFiles, removeMediaFile } from '../src/storage.ts';
 import type { Campaign } from '../src/types.ts';
 
 test('media paths stay inside their folders and never become maps', () => {
   assert.equal(safeAssetPath('effects/fire/portal.gif', 'effects'), true);
+  assert.equal(safeAssetPath('effects/fire/portal.svg', 'effects'), true);
+  assert.equal(safeAssetPath('effects/fire/portal.html', 'effects'), false);
   for (const path of [
     'effects/../secret.gif',
     'effects//fire.gif',
     'effects/../../fire.gif',
     'effects/fire\\portal.gif',
     'maps/fire.gif',
+    'effects/../secret.svg',
   ])
     assert.equal(safeAssetPath(path, 'effects'), false);
   const files = new Map([
     ['maps/01_stanza_day.png', new Blob()],
     ['handouts/lettera.svg', new Blob()],
     ['effects/fire.gif', new Blob()],
+    ['effects/portal.svg', new Blob()],
   ]);
   assert.equal(groupMapFiles(files).length, 1);
   assert.equal(mediaFiles(files, 'handouts')[0].title, 'Lettera');
@@ -32,6 +36,23 @@ test('media paths stay inside their folders and never become maps', () => {
     )[0].title,
     'Lettera segreta',
   );
+});
+test('SVG assets restored without a MIME type retain their bytes and load as images', async () => {
+  const source = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"/>';
+  const files = new Map([
+    ['maps/m.png', new Blob()],
+    ['effects/portal.svg', new Blob([source])],
+  ]);
+  const session = await loadFiles(files, 'Test');
+  assert.equal(session.files.get('effects/portal.svg')!.type, 'image/svg+xml');
+  assert.equal(await session.files.get('effects/portal.svg')!.text(), source);
+});
+test('media deletion never traverses outside media folders', async () => {
+  for (const path of ['maps/m.png', 'campaign.json', 'handouts/../m.svg', 'effects/../../m.svg'])
+    await assert.rejects(
+      () => removeMediaFile({} as Parameters<typeof removeMediaFile>[0], path),
+      /Percorso media/,
+    );
 });
 test('effect payload has geometry only, omitting hidden effects and private names and file paths', () => {
   const map = newMap({ id: 'm', title: 'M', sources: { day: 'm.png' } });

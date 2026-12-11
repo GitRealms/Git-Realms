@@ -30,6 +30,7 @@ const paths: Record<string, string> = {
   door: '<path d="M4 21h16M6 21V4l12-2v19M6 5H4v16m10-9v2"/>',
   creature:
     '<path d="M7 6 4 3v8c0 6 3 10 8 10s8-4 8-10V3l-3 3M8 15h.01M16 15h.01m-6 3h4"/><path d="m9 7 3 2 3-2"/>',
+  trap: '<path d="m12 3 10 18H2Z"/><path d="m8 12 8 6m0-6-8 6"/>',
   marker: '<path d="m12 3 10 18H2Z"/><path d="M12 9v5m0 3h.01"/>',
   pin: '<path d="m15 3 6 6-4 1-3 5-5-5 5-3Z"/><path d="m9 15-6 6m5-12 7 7"/>',
   ruler: '<path d="m3 16 13-13 5 5L8 21Z"/><path d="m13 6 3 3m-6 0 3 3m-6 0 3 3m-6 0 3 3"/>',
@@ -68,6 +69,7 @@ export const tools: { id: Tool; icon: string; name: string; key: string }[] = [
   { id: 'room-poly', icon: 'pin', name: 'Stanza poligonale', key: 'G' },
   { id: 'door', icon: 'door', name: 'Piazza porta', key: 'D' },
   { id: 'creature', icon: 'creature', name: 'Posiziona creatura', key: 'N' },
+  { id: 'trap', icon: 'trap', name: 'Trappola', key: 'H' },
   { id: 'marker', icon: 'marker', name: 'Segnalino', key: 'T' },
   { id: 'pin', icon: 'pin', name: 'Pin numerato', key: 'P' },
   { id: 'ruler', icon: 'ruler', name: 'Righello', key: 'M' },
@@ -90,7 +92,7 @@ export function masterShell() {
     </header>
     <section class="campaignbar">
       <div class="breadcrumb"><span class="campaign-emblem">${icon('brand')}</span><div><span class="eyebrow" id="source-label">IL TAVOLO DEL MASTER</span> <span id="demo-badge" class="tiny-tag" hidden>DEMO</span><h1 id="campaign-name" data-i18n>Nessuna campagna collegata</h1></div></div>
-      <div class="campaign-status flex items-center"><button class="button compact" data-action="media">${icon('image')} Immagini e GIF</button><button class="button compact" data-action="stop-handout" hidden>Torna alla mappa TV</button><span id="save-status" role="status" aria-live="polite"></span><button class="button compact" data-action="save">${icon('save')} Salva ora</button><button class="icon-button" data-action="campaign-menu" aria-label="Esporta e opzioni campagna" title="Esporta e opzioni">${icon('more')}</button></div>
+      <div class="campaign-status flex items-center"><button class="button compact" data-action="media">${icon('image')} Immagini e animazioni</button><button class="button compact" data-action="stop-handout" hidden>Torna alla mappa TV</button><span id="save-status" role="status" aria-live="polite"></span><button class="button compact" data-action="save">${icon('save')} Salva ora</button><button class="icon-button" data-action="campaign-menu" aria-label="Esporta e opzioni campagna" title="Esporta e opzioni">${icon('more')}</button></div>
     </section>
     <section class="mapbar" aria-label="Controlli mappa">
       <div class="map-select-wrap">${icon('map')}<select id="map-select" aria-label="Mappa attiva"></select>${icon('down')}</div>
@@ -125,7 +127,7 @@ export function masterShell() {
           <div id="pin-list"></div>
           <div class="session-tip"><span>${icon('bolt')}</span><div><strong>Un dettaglio accende il mondo.</strong><p>Tieni premuto <kbd>Shift</kbd> e clicca sulla mappa per indicare un punto ai giocatori.</p></div></div>
         </div>
-        <div id="entities-panel" class="inspector-scroll" role="tabpanel" aria-labelledby="tab-entities" hidden><div class="private-label">${icon('eyeoff')} Creature e segnalini sono riservati al Master</div><div id="entity-list"></div></div>
+        <div id="entities-panel" class="inspector-scroll" role="tabpanel" aria-labelledby="tab-entities" hidden><div class="private-label">${icon('eyeoff')} Note e NPC restano riservati al Master.</div><div id="entity-list"></div></div>
         <div class="inspector-footer">${icon('brand')} <span>Tu racconti. Il mondo prende vita.</span></div>
       </aside>
     </div>
@@ -147,6 +149,8 @@ export function brushContext(tool: Tool, size: number, shape: string) {
               door: 'Clicca sulla mappa per aggiungere una porta.',
               creature: 'Clicca per preparare un incontro.',
               marker: 'Piazza trappole, tesori, pericoli o PNG.',
+              trap: 'Clicca per aggiungere una trappola. Visibilità e area sono gestite dal Master.',
+              'area-circle': 'Trascina dal centro per disegnare il cerchio. Esc annulla.',
               pin: 'Un numero sulla mappa, una storia nel taccuino.',
               ruler: 'Trascina per misurare. Esc per cancellare.',
               calibrate: 'Traccia il lato di un quadretto della mappa.',

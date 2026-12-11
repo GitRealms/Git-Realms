@@ -5,6 +5,7 @@ export class TableSync {
   incoming: Promise<void>;
   outgoing: Promise<void>;
   heartbeat?: ReturnType<typeof setInterval>;
+  private closed = false;
   constructor(
     player: boolean,
     receive: (data: Message) => void | Promise<void>,
@@ -35,20 +36,37 @@ export class TableSync {
     }
   }
   send(type: string, payload: Record<string, unknown> = {}) {
+    if (this.closed) return;
     this.outgoing = this.outgoing
-      .then(() => this.channel.postMessage({ protocol: 1, type, ...payload }))
+      .then(() => {
+        if (!this.closed) this.channel.postMessage({ ...payload, protocol: 1, type });
+      })
       .catch(console.error);
   }
   full(makeSnapshot: () => Promise<Record<string, unknown>>) {
     // Capture snapshot now. Serialization of Blob is asynchronous; later strokes wait behind it.
-    const snapshot = makeSnapshot();
+    if (this.closed) return;
+    // Observe rejection immediately, even while an earlier snapshot is still queued.
+    let captured: Promise<{ value: Record<string, unknown> } | { error: unknown }>;
+    try {
+      captured = makeSnapshot().then(
+        (value) => ({ value }),
+        (error) => ({ error }),
+      );
+    } catch (error) {
+      captured = Promise.resolve({ error });
+    }
     this.outgoing = this.outgoing
-      .then(async () =>
-        this.channel.postMessage({ protocol: 1, type: 'FULL_SYNC', ...(await snapshot) }),
-      )
+      .then(async () => {
+        const result = await captured;
+        if ('error' in result) throw result.error;
+        if (!this.closed)
+          this.channel.postMessage({ ...result.value, protocol: 1, type: 'FULL_SYNC' });
+      })
       .catch(console.error);
   }
   close() {
+    this.closed = true;
     clearInterval(this.heartbeat);
     this.channel.close();
   }

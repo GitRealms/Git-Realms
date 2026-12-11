@@ -81,8 +81,8 @@ Valdombra/
 ├── campaign.json
 ├── handouts/                        # Ritratti, lettere e indizi
 │   └── lettera_abate.png
-├── effects/                         # GIF ambientali
-│   └── portale.gif
+├── effects/                         # SVG animate ambientali
+│   └── portale.svg
 ├── maps/
 │   ├── 01_taverna_giorno.png
 │   ├── 01_taverna_notte.png
@@ -116,7 +116,7 @@ Lo ZIP è creato localmente senza librerie e conserva i byte PNG originali. La p
 
 ## Al tavolo
 
-Personaggi, nemici e PNG sono statuette fisiche appoggiate sullo schermo. Le schede delle creature e i segnalini sono strumenti riservati al Master per PF, CA, bottino e appunti; non vengono mai proiettati sulla TV, anche se vecchi dati contengono un flag di visibilità attivo.
+Personaggi, nemici e PNG sono statuette fisiche appoggiate sullo schermo. Le schede delle creature e i promemoria di NPC, tesori e pericoli sono strumenti riservati al Master per PF, CA, bottino e appunti. Le trappole condividono simbolo e area soltanto con un comando esplicito; i vecchi flag di visibilità non le rendono pubbliche.
 
 La visibilità è controllata interamente dal Master: nebbia a pennello, rivelazione per stanze e comandi sulle porte. I token non hanno coni visivi e non rivelano automaticamente stanze, luci o passaggi quando vengono spostati.
 
@@ -126,7 +126,7 @@ Il pulsante **Manuale d’uso** in fondo alla schermata (oppure l’icona **?** 
 
 La finestra Player mostra solo la mappa, su nero puro, senza barre né pannelli. All’avvio invia `REQUEST_FULL_SYNC`. Mappa, giorno/notte, pan, zoom, rotazione, nebbia, porte, laser, righello, aree, atmosfera e sipario si sincronizzano via BroadcastChannel. Le pennellate viaggiano come segmenti, senza ricodificare PNG a ogni movimento. Una coda mantiene l’ordine fra snapshot completi e modifiche successive.
 
-Il messaggio Player contiene solo una lista esplicita di campi pubblici: mai PF, CA, nomi delle creature, bottino, requisiti, pin o note. I passaggi segreti restano esclusi finché non vengono aperti. Creature, PNG e segnalini restano esclusi dal payload Player; la nebbia copre le porte nelle zone inesplorate. Non è un sistema di autenticazione: entrambe le finestre appartengono allo stesso browser e alla stessa origine.
+Il messaggio Player contiene solo una lista esplicita di campi pubblici: mai PF, CA, nomi delle creature, bottino, requisiti, pin o note. I passaggi segreti restano esclusi finché non vengono aperti. Creature, PNG e segnalini comuni restano esclusi dal payload Player; per le trappole condivise sono inclusi solo ID, posizione, stato e geometria; la nebbia copre le porte nelle zone inesplorate. Non è un sistema di autenticazione: entrambe le finestre appartengono allo stesso browser e alla stessa origine.
 
 | Comando                                      | Azione                                         |
 | -------------------------------------------- | ---------------------------------------------- |
@@ -135,6 +135,7 @@ Il messaggio Player contiene solo una lista esplicita di campi pubblici: mai PF,
 | V                                            | Seleziona; trascina gli elementi per spostarli |
 | R / C                                        | Rivela / copri nebbia                          |
 | D / N / T / P                                | Porta / creatura / segnalino / pin             |
+| H                                            | Trappola: pin, stato e area facoltativa        |
 | B / G                                        | Stanza rettangolare / stanza poligonale        |
 | M / A                                        | Righello / area incantesimo                    |
 | F                                            | Adatta allo schermo                            |
@@ -147,7 +148,7 @@ Il messaggio Player contiene solo una lista esplicita di campi pubblici: mai PF,
 
 Il pennello ha diametro regolabile e forma circolare o quadrata. **Rivela tutto** e **Copri tutto** richiedono conferma. La nebbia ha opacità 0,55 per il Master e 1 per i giocatori.
 
-Un clic su una porta apre il requisito e i comandi **Sì, Apri / Svela** o **Chiudi / Blocca**. Un clic su una creatura apre la scheda con **−5 / −1 / +1 PF** e trasformazione in bottino, sempre nella vista Master. Creature e segnalini non hanno comandi di proiezione sulla TV. I pin numerati sono sempre riservati al Master.
+Un clic su una porta apre il requisito e i comandi **Sì, Apri / Svela** o **Chiudi / Blocca**. Un clic su una creatura apre la scheda con **−5 / −1 / +1 PF** e trasformazione in bottino, sempre nella vista Master. Creature, NPC, tesori e pericoli restano privati; il pannello delle trappole permette la condivisione esplicita di simbolo e area. I pin numerati sono sempre riservati al Master.
 
 **Menu ⋯ → Calibra griglia**: trascina una linea sul lato di un quadretto e assegna il valore in metri (default 1,5 m). Il righello mostra metri e quadretti. Le aree circolari o a cono usano questa calibrazione; un clic sul centro rimuove un’area. Il pulsante di rotazione agisce solo sulla vista Player, a passi di 90°.
 
@@ -159,25 +160,39 @@ Con **Stanza rettangolare (B)** trascina un rettangolo; con **Stanza poligonale 
 
 L’icona accanto al selettore mappa e il pulsante Mappe nella barra laterale aprono il catalogo con miniature e ricerca per nome/file. Le anteprime vengono ridimensionate localmente, decodificando al massimo due originali alla volta.
 
+### Trappole: pin e area facoltativa
+
+Con **Trappola (H)** clicca sulla mappa e compila nome, innesco, scoperta/CD, disinnesco/CD, effetto e note. È anche una variante di **Segnalino → Trappola**. Il pannello rapido gestisce **Armata, Scoperta, Disinnescata, Scattata**: cambiare lo stato non esegue tiri, applica danni o condivide automaticamente la trappola.
+
+Da **Disegna area** scegli rettangolo (trascina la diagonale), cerchio (trascina dal centro) o poligono (vertici, poi Invio/doppio clic). Backspace corregge un vertice ed Esc annulla. L’area colorata segue il pin quando trascini uno dei due con Seleziona. **Ridisegna area** permette di cambiarne forma e dimensioni; **Rimuovi area** mantiene il solo pin.
+
+**Mostra ai giocatori** è indipendente dallo stato e condivide soltanto simbolo, stato e geometria nelle zone esplorate, sotto la nebbia. Nome, innesco, CD, effetti e note non entrano nel messaggio Player. **Nascondi ai giocatori** interrompe la condivisione. NPC, tesori e pericoli restano promemoria privati.
+
+Le campagne precedenti mantengono ID, nomi e appunti dei segnalini trappola; i nuovi campi partono vuoti, con stato Armata e condivisione disattivata, anche se il vecchio campo `visible` era attivo. Salvataggi, ZIP e cronologia includono le estensioni della trappola.
+
 ### Immagini e indizi da mostrare sulla TV
 
-**Immagini e GIF**, accanto a Salva ora (oppure l’icona immagine nella barra laterale), apre una galleria privata del Master. Nella scheda **Immagini per la TV** compaiono i file della cartella `handouts/`, anche in sottocartelle fino a quattro livelli. Sono supportati PNG, JPEG, WebP, AVIF e SVG. Puoi usare **Aggiungi file…** per importarli dal computer: con accesso alla cartella vengono copiati in `handouts/`; altrimenti restano nella copia del browser e nello ZIP esportato.
+**Immagini e animazioni**, accanto a Salva ora (oppure l’icona immagine nella barra laterale), apre una galleria privata del Master. Nella scheda **Immagini per la TV** compaiono i file della cartella `handouts/`, anche in sottocartelle fino a quattro livelli. Sono supportati PNG, JPEG, WebP, AVIF e SVG. Puoi usare **Aggiungi file…** per importarli dal computer: con accesso alla cartella vengono copiati in `handouts/`; altrimenti restano nella copia del browser e nello ZIP esportato.
 
 Selezionare una miniatura mostra solo l’anteprima Master. **Mostra sulla TV** presenta l’immagine su fondo nero, mantenendone le proporzioni, e apre il sipario se era attivo. **Torna alla mappa TV** chiude l’immagine senza resettare nebbia, zoom, rotazione, scala fisica o elementi della scena. Il Master può continuare a preparare la mappa dietro l’immagine; al ritorno si vedrà lo stato aggiornato. **Oscura TV** copre anche l’immagine presentata.
 
 Se riapri la finestra Player mentre un’immagine è mostrata, riceve immediatamente la stessa immagine. Riavviare il Master termina invece la presentazione: nessun indizio viene riproposto automaticamente all’avvio. Le immagini già caricate sono disponibili offline nella copia locale e vengono incluse nello ZIP. Dopo aver aggiunto file direttamente a un repository esterno, riapri la campagna per aggiornare la galleria.
 
-### GIF animate sotto la nebbia
+Per rimuovere un’immagine dalla galleria, selezionala e premi **Elimina file**. Dopo la conferma viene eliminata dalla campagna e dalla cartella collegata. Se era sulla TV, torna la mappa. La cancellazione del file è definitiva.
 
-Trascina un file **GIF** dal computer sulla mappa Master. Verrà copiato in `effects/` e posizionato nel punto di rilascio. Puoi anche usare la scheda **Animazioni sulla mappa** della galleria, importare GIF con **Aggiungi file…**, quindi **Piazza sulla mappa**. Le GIF presenti in `effects/` e nelle sue sottocartelle vengono caricate insieme alla campagna.
+### SVG animate sotto la nebbia
+
+Trascina un file **SVG** dal computer sulla mappa Master. Verrà copiato in `effects/` e posizionato nel punto di rilascio. Puoi anche usare la scheda **Animazioni sulla mappa** della galleria, importare SVG con **Aggiungi file…**, quindi **Piazza sulla mappa**. Le SVG presenti in `effects/` e nelle sue sottocartelle vengono caricate insieme alla campagna.
 
 Con **Seleziona (V)**, clicca un’animazione per selezionarla, trascinala per spostarla e usa il quadratino in basso a destra per ridimensionarla mantenendo le proporzioni. Il pannello rapido permette di nasconderla, mostrarla, ruotarla di 90°, modificarla o eliminarla. **Modifica** regola nome riservato al Master, larghezza, opacità, rotazione e visibilità. Le operazioni sulla mappa supportano annulla/ripristina. Un’animazione nascosta resta visibile attenuata al Master.
 
-Il rendering ha livelli distinti: **mappa → GIF → griglia/nebbia → strumenti**. Il browser riproduce le GIF native; la nebbia Player nera le copre nelle zone inesplorate e il Master le vede attraverso la nebbia semitrasparente. Pan, zoom, rotazione e scala fisica usano la stessa trasformazione per tutti i livelli. Quando la TV è bloccata, muovere la vista Master non sposta le animazioni sulla TV.
+Il rendering ha livelli distinti: **mappa → SVG → griglia/nebbia → strumenti**. Il browser riproduce le SVG native; la nebbia Player nera le copre nelle zone inesplorate e il Master le vede attraverso la nebbia semitrasparente. Pan, zoom, rotazione e scala fisica usano la stessa trasformazione per tutti i livelli. Quando la TV è bloccata, muovere la vista Master non sposta le animazioni sulla TV.
 
-In `campaign.json` vengono salvati soltanto percorso, posizione e dimensioni normalizzate, rotazione, opacità e visibilità. Il GIF rimane un file binario originale, mai Base64. I file importati vengono scritti prima dei metadati; un errore non produce una falsa conferma di salvataggio. Lo ZIP contiene le GIF referenziate da tutte le mappe. Eliminare un’animazione dalla scena non cancella il file originale: resta riutilizzabile dalla galleria e disponibile per annullare l’eliminazione.
+Usa SVG autonome, con dimensioni o `viewBox`, animate con CSS o SMIL: script JavaScript e risorse esterne non vengono eseguiti o caricati nel livello immagine. Le nuove importazioni accettano SVG; le GIF delle campagne precedenti restano compatibili. **Elimina** sulla mappa rimuove solo l’istanza; **Elimina file** in galleria cancella l’originale, ma è bloccato se usato in una mappa o nella cronologia. Per liberarlo, elimina le istanze, salva e riapri la campagna.
 
-La riproduzione segue il numero di cicli e la temporizzazione codificati nel GIF; le due finestre riproducono il file localmente, senza sincronizzazione al singolo fotogramma. Giorno/notte e pennellate non riavviano continuamente le animazioni. Personaggi e nemici restano statuette fisiche: questo livello serve per fuoco, portali, fumo e altri effetti ambientali.
+In `campaign.json` vengono salvati soltanto percorso, posizione e dimensioni normalizzate, rotazione, opacità e visibilità. La SVG rimane un file originale, mai Base64. I file importati vengono scritti prima dei metadati; un errore non produce una falsa conferma di salvataggio. Lo ZIP contiene le SVG referenziate da tutte le mappe. Eliminare un’animazione dalla scena non cancella il file originale: resta riutilizzabile dalla galleria e disponibile per annullare l’eliminazione.
+
+La riproduzione segue le animazioni CSS o SMIL definite nella SVG; le due finestre riproducono il file localmente, senza sincronizzazione al singolo fotogramma. Giorno/notte e pennellate non riavviano continuamente le animazioni. Personaggi e nemici restano statuette fisiche: questo livello serve per fuoco, portali, fumo e altri effetti ambientali.
 
 ### Inquadratura indipendente e scala fisica della TV
 
@@ -200,7 +215,9 @@ La cronologia è separata per mappa, dura per la sessione aperta e conserva fino
 ```text
 src/
 ├── app.ts         # Coordinamento, input, dialoghi, viste Master e Player
-├── types.ts       # Modello tipizzato e API browser opzionali
+├── types.ts       # MapEntity<K>, estensioni e API browser opzionali
+├── entities.ts    # Registri, default, campi e geometrie degli elementi
+├── marker-ui.ts   # Editor generico dei segnalini e pannello trappole
 ├── model.ts       # Validazione, raggruppamento mappe, proiezione pubblica
 ├── storage.ts     # File System Access, IndexedDB, autosave e ZIP
 ├── library.ts     # Sorgente esterna e ricerca campagne/aree
@@ -224,6 +241,14 @@ Tailwind è compilato dal plugin Vite: le utility nei template e i componenti co
 
 La build genera una cache con hash dei contenuti ed elenco esatto dei file. Gli aggiornamenti attendono la chiusura delle finestre della versione precedente. Nessuna chiamata a servizi esterni è necessaria. Solo due coppie di immagini decodificate rimangono in memoria; le nebbie delle mappe precedenti vengono conservate come Blob PNG. Web Locks impedisce l’apertura contemporanea di due Master sulla stessa origine.
 
+### Estendere gli elementi senza nuove gerarchie
+
+`MapEntity<K> = Entity & EntityExtensions[K]` è l’unico modello degli elementi. `Entity` contiene ID e posizione; `EntityExtensions` descrive i dati specifici di porte, creature, segnalini, pin, aree e animazioni. I nomi `Door`, `Marker`, ecc. sono alias leggibili dello stesso modello, senza classi o gerarchie indipendenti. Le collezioni di `MapState` sono derivate dal registro dei tipi; validazione e cronologia usano il registro condiviso.
+
+Le trappole sono una variante di `markers`, con `kind: 'trap'` e `details` tipizzato tramite `MarkerExtensions`, non una collezione `traps` separata. Il registro `markerDefinitions` in `entities.ts` fornisce etichetta, simbolo, colore, default, validatore e descrittori dei campi. Per un nuovo tipo di segnalino privato si aggiungono la relativa estensione e la definizione nel registro: selettore, editor e salvataggio riusano lo stesso percorso. Non servono un nuovo array, un nuovo strumento o un ramo di salvataggio nell’app. Un comportamento grafico speciale o una nuova proiezione pubblica richiedono invece una scelta esplicita, mantenendo i dati privati come impostazione predefinita.
+
+Le geometrie sono relative al pin; la stessa selezione e lo stesso trascinamento muovono tutto l’elemento. Il formato resta alla versione 1 con campi opzionali e default per i dati precedenti. La proiezione Player mantiene una lista esplicita dei soli campi pubblici.
+
 ## Verifiche
 
 ```sh
@@ -237,6 +262,12 @@ npm run test:e2e
 
 I test browser usano Google Chrome installato. Per usare Chromium distribuito da Playwright, installalo con `npx playwright install chromium` ed esegui con `PLAYWRIGHT_CHANNEL=chromium npm run test:e2e` (su PowerShell: `$env:PLAYWRIGHT_CHANNEL='chromium'`).
 
-I test coprono migrazione dei vecchi metadati, griglia e scala fisica, camera indipendente, geometria delle stanze, annulla/ripristina, raggruppamento e ripristino, validazione, riservatezza del payload Player, distanze, Markdown, integrità ZIP; inoltre due finestre reali, presentazione privata delle immagini, GIF animate realmente coperte dalla nebbia, salvataggio ed esportazione dei media originali, PNG binari e JSON su directory handle Chromium, errori di scrittura, responsive ed effettiva riapertura offline. La selezione di una cartella del sistema operativo e il posizionamento su un monitor fisico richiedono una verifica manuale su macOS/Windows/Linux: i test automatizzati esercitano i directory handle nativi su OPFS e non il dialogo di sistema.
+I test coprono migrazione dei vecchi metadati, griglia e scala fisica, camera indipendente, geometria delle stanze, annulla/ripristina, raggruppamento e ripristino, validazione, riservatezza del payload Player, distanze, Markdown, integrità ZIP; inoltre due finestre reali, presentazione privata delle immagini, SVG animate realmente coperte dalla nebbia, salvataggio ed esportazione dei media originali, PNG binari e JSON su directory handle Chromium, errori di scrittura, responsive ed effettiva riapertura offline. La selezione di una cartella del sistema operativo e il posizionamento su un monitor fisico richiedono una verifica manuale su macOS/Windows/Linux: i test automatizzati esercitano i directory handle nativi su OPFS e non il dialogo di sistema.
 
 La directory `dist/` è distribuibile su hosting statico HTTPS. Il progetto non include backend, multiplayer su rete o line of sight automatica: la nebbia è gestita dal Master.
+
+## Review, architettura e test
+
+La struttura dei moduli e i confini di responsabilità sono descritti in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Le correzioni emerse dalla review sono in [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md). Per comandi, copertura funzionale e verifiche manuali consulta [docs/TESTING.md](docs/TESTING.md).
+
+Con Node.js 24 o successivo, `npm run check` esegue tutte le verifiche: TypeScript anche sui test, ESLint, formattazione, test Node e browser. `npm run test:coverage` mostra il report dei soli test Node. `npm run test:e2e` compila prima di avviare Playwright. Il workflow GitHub esegue gli stessi controlli su push e pull request.

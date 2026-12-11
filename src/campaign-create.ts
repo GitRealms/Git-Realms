@@ -1,5 +1,5 @@
 import { groupMapFiles } from './model.ts';
-import { staticImage } from './media-paths.ts';
+import { staticImage, imageBlob } from './media-paths.ts';
 import { Fog, loadImage } from './renderer.ts';
 import { loadFiles } from './storage.ts';
 import type { DirectoryHandle, Session } from './types.ts';
@@ -71,6 +71,7 @@ export async function prepareCampaign(draft: CampaignDraft): Promise<Session> {
   )
     throw new Error('Imposta una griglia da 5 a 80 quadretti per lato e una distanza valida.');
   const files = new Map(draft.maps);
+  for (const [path, blob] of files) files.set(path, imageBlob(blob, path));
   if (draft.mode === 'blank') {
     files.clear();
     const width = draft.columns * 60,

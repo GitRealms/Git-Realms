@@ -1,3 +1,10 @@
+import { createDialog } from './dialog.ts';
+import { bootPlayer } from './player.ts';
+import { registerPWA } from './pwa.ts';
+import { campaignArchive } from './campaign-archive.ts';
+import { imageBlob } from './media-paths.ts';
+import { areaPoints, entityDefinitions, trapDetails, trapStatuses, validArea } from './entities.ts';
+import { markerEditorHTML, mountMarkerEditor, trapPanelHTML } from './marker-ui.ts';
 import type {
   AnyEntity,
   BrushStroke,
@@ -6,10 +13,8 @@ import type {
   DirectoryHandle,
   Door,
   EntityKind,
-  MapState,
   Marker,
   Pin,
-  PlayerState,
   Point,
   SaveStatus,
   Session,
@@ -17,6 +22,8 @@ import type {
   Tool,
   Room,
   AnimatedEffect,
+  AreaGeometry,
+  TrapDetails,
 } from './types.ts';
 import {
   clamp,
@@ -25,7 +32,6 @@ import {
   markdown,
   playerState,
   uid,
-  defaultPlayerView,
   pointInRoom,
   reconcileCampaign,
 } from './model.ts';
@@ -36,10 +42,10 @@ import {
   download,
   loadFiles,
   readDirectory,
+  removeMediaFile,
   rememberedSource,
   rememberSource,
   SaveQueue,
-  zipFiles,
 } from './storage.ts';
 import { Fog, loadImage, Stage } from './renderer.ts';
 import { openPlayer, TableSync } from './sync.ts';
@@ -72,19 +78,7 @@ function report(error: unknown) {
   console.error(error);
   toast(error instanceof Error ? error.message : 'Operazione non riuscita. Riprova.');
 }
-function dialog(title: string, content: string, actions: string, wide = false) {
-  modal.classList.toggle('wide', wide);
-  if (modal.open) modal.dispatchEvent(new Event('dialogreplace'));
-  modal.innerHTML = `<form id="dialog-form"><div class="dialog-heading"><h2 id="modal-title">${e(title)}</h2><button class="icon-button" type="button" data-action="close-modal" aria-label="Chiudi">${icon('close')}</button></div>${content}<div class="dialog-actions">${actions}</div></form>`;
-  if (!modal.open) modal.showModal();
-  modal.addEventListener(
-    'click',
-    (event) => {
-      if (event.target === modal && modal.dataset.busy !== 'true') modal.close();
-    },
-    { once: true },
-  );
-}
+const dialog = createDialog(modal);
 const button = (label: string, action: string, cls = '') =>
   `<button type="button" class="button ${cls}" data-action="${action}">${label}</button>`;
 const field = (label: string, name: string, value: unknown, type = 'text', attrs = '') =>
@@ -108,134 +102,6 @@ if (new URLSearchParams(location.search).get('view') === 'player') {
   });
 } else {
   void bootMaster();
-}
-
-async function bootPlayer() {
-  document.body.classList.add('player-view');
-  document.title = 'GitRealms · Player';
-  app.innerHTML =
-    '<main id="stage" class="stage"><div id="player-handout" class="player-handout" hidden></div><div id="curtain" class="player-curtain">In attesa del Master…</div><div id="tv-calibration" class="tv-calibration" hidden><span>Misura questa linea con un righello</span><i class="calibration-line"></i><span>Inserisci i millimetri nella finestra Master</span></div></main>';
-  const stage = new Stage($('#stage'), { player: true });
-  document.addEventListener('gitrealms-language', () => stage.render());
-  const curtain = $('#curtain');
-  let state: PlayerState | undefined;
-  let fog: Fog | undefined;
-  const images: Partial<Record<'day' | 'night', HTMLImageElement>> = {};
-  let map: MapState;
-  const handout = $('#player-handout');
-  const showHandout = (image: HTMLImageElement | null) => {
-    handout.replaceChildren();
-    handout.hidden = !image;
-    if (image) {
-      image.alt = 'Immagine mostrata dal Master';
-      image.draggable = false;
-      handout.append(image);
-    }
-  };
-  const update = () => {
-    if (!state || !fog) return;
-    curtain.hidden = !state.curtain;
-    // A synchronized, deliberately blacked-out TV is ready, not still loading.
-    curtain.textContent = '';
-    $('#tv-calibration').hidden = !stage.calibration;
-    map = {
-      ...state,
-      title: '',
-      sources: {},
-      notes: '',
-      pins: [],
-      fogFile: '',
-      fogInitialized: true,
-      rooms: [],
-      effects: (state.effects || []).map((effect) => ({ ...effect, name: '', file: '' })),
-      playerView: { ...defaultPlayerView(), table: state.table || defaultPlayerView().table },
-      creatures: [],
-      markers: [],
-      doors: state.doors.map((d) => ({ ...d, name: '', requirement: '' })),
-    };
-    const image = images[state.phase];
-    if (image) stage.set(image, fog, map);
-  };
-  const sync = new TableSync(true, async (message) => {
-    if (message.type === 'HANDOUT') {
-      const image = message.blob ? await loadImage(message.blob) : null;
-      if (state?.mapId === message.state?.mapId) state = message.state;
-      showHandout(image);
-      update();
-      return;
-    }
-    if (message.type === 'FULL_SYNC') {
-      const next = message.state as PlayerState;
-      const presented = message.handout ? await loadImage(message.handout) : null;
-      const assets = message.images as Partial<Record<'day' | 'night', Blob>>;
-      const loaded = await Promise.all(
-        Object.entries(assets).map(
-          async ([phase, blob]) => [phase, await loadImage(blob)] as const,
-        ),
-      );
-      for (const [phase, image] of loaded) images[phase as 'day' | 'night'] = image;
-      const image = images[next.phase];
-      if (!image) return;
-      const nextFog = new Fog(image.width, image.height);
-      await nextFog.restore(message.fog as Blob);
-      fog = nextFog;
-      state = next;
-      stage.setEffectAssets(message.effectImages || {});
-      showHandout(presented);
-      stage.measure = null;
-      stage.calibration = !!message.calibration;
-      update();
-    } else if (
-      (message.type === 'STATE' || message.type === 'EFFECTS') &&
-      state?.mapId === message.state.mapId
-    ) {
-      if (message.type === 'EFFECTS') stage.setEffectAssets(message.images || {});
-      state = message.state;
-      update();
-    } else if (message.mapId === state?.mapId) {
-      if (message.type === 'FOG_STROKE') {
-        fog?.stroke(message.stroke);
-        stage.render();
-      }
-      if (message.type === 'FOG_REGION') {
-        fog?.region(message.points, message.covered);
-        stage.render();
-      }
-      if (message.type === 'CALIBRATION') {
-        stage.calibration = !!message.active;
-        update();
-      }
-      if (message.type === 'FOG_FILL') {
-        fog?.fill(message.covered);
-        stage.render();
-      }
-      if (message.type === 'FOG_RESTORE' && fog) {
-        await fog.restore(message.fog);
-        stage.render();
-      }
-      if (message.type === 'LASER') {
-        stage.laser = message.point;
-        stage.render();
-      }
-      if (message.type === 'MEASURE') {
-        stage.measure = message.measure;
-        stage.render();
-      }
-    }
-  });
-  // Retry until a Master exists; opening the Player before the Master is supported.
-  const retry = setInterval(() => {
-    if (!state) sync.send('REQUEST_FULL_SYNC');
-  }, 2500);
-  stage.canvas.addEventListener('dblclick', () => {
-    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
-    else document.exitFullscreen().catch(() => {});
-  });
-  window.addEventListener('pagehide', () => {
-    clearInterval(retry);
-    sync.close();
-  });
-  registerPWA();
 }
 
 interface Runtime {
@@ -278,6 +144,7 @@ async function bootMaster() {
   let effectSignature = '';
   let selectedRoom: Room | null = null;
   let polygon: Point[] = [];
+  let areaTarget: { id: string; shape: AreaGeometry['shape'] } | null = null;
   let brushBefore: Promise<Blob> | undefined;
   const histories = new Map<string, History>();
   const history = () => histories.get(campaign.activeMap)!;
@@ -457,6 +324,8 @@ async function bootMaster() {
       stage.cursor = null;
       stage.draftRegion = null;
       polygon = [];
+      if (areaTarget) tool = 'select';
+      areaTarget = null;
       stage.setEffectAssets(effectImages(false));
       stage.set(runtime.images[next.phase]!, runtime.fog, next);
       $('#welcome').hidden = true;
@@ -528,11 +397,10 @@ async function bootMaster() {
           )
           .join('')
       : '<p class="empty-state">Piazza un pin per collegare un luogo ai tuoi appunti.</p>';
-    const groups: { kind: EntityKind; name: string; glyph: string }[] = [
-      { kind: 'doors', name: 'Porte e passaggi', glyph: 'door' },
-      { kind: 'creatures', name: 'Creature', glyph: 'creature' },
-      { kind: 'markers', name: 'Segnalini', glyph: 'marker' },
-    ];
+    const groups = (['doors', 'creatures', 'markers'] as const).map((kind) => ({
+      kind,
+      ...entityDefinitions[kind],
+    }));
     $('#entity-count').textContent = String(
       groups.reduce((sum, group) => sum + scene[group.kind].length, 0) +
         scene.rooms.length +
@@ -541,23 +409,27 @@ async function bootMaster() {
     $('#entity-list').innerHTML = groups
       .map(
         (group) =>
-          `<h3 class="entity-section-title">${icon(group.glyph)}${group.name} <span>(${scene[group.kind].length})</span></h3>${
+          `<h3 class="entity-section-title">${icon(group.glyph)}${group.label} <span>(${scene[group.kind].length})</span></h3>${
             scene[group.kind]
               .map((entity) => {
-                const item = entity as Door & Creature & Marker;
-                const secret =
-                  group.kind === 'doors' ? item.type === 'secret' && !item.open : !item.visible;
-                const detail =
-                  group.kind === 'doors'
-                    ? item.open
-                      ? 'Aperta'
-                      : item.type === 'secret'
-                        ? 'Passaggio segreto'
-                        : item.type === 'locked'
-                          ? 'Chiusa a chiave'
-                          : 'Chiusa'
-                    : group.kind === 'creatures'
-                      ? `${item.defeated ? 'Bottino' : `CA ${item.ac} · ${item.hp}/${item.maxHp} PF`} · Solo Master`
+                const item = entity;
+                const door = group.kind === 'doors' ? (entity as Door) : null;
+                const creature = group.kind === 'creatures' ? (entity as Creature) : null;
+                const marker = group.kind === 'markers' ? (entity as Marker) : null;
+                const secret = door?.type === 'secret' && !door.open;
+                const trap = marker?.kind === 'trap' ? trapDetails(marker) : null;
+                const detail = door
+                  ? door.open
+                    ? 'Aperta'
+                    : door.type === 'secret'
+                      ? 'Passaggio segreto'
+                      : door.type === 'locked'
+                        ? 'Chiusa a chiave'
+                        : 'Chiusa'
+                  : creature
+                    ? `${creature.defeated ? 'Bottino' : `CA ${creature.ac} · ${creature.hp}/${creature.maxHp} PF`} · Solo Master`
+                    : trap
+                      ? `<span>Trappola</span> · <span>${trapStatuses[trap.status].label}</span> · <span>${trap.showPlayers ? 'Condivisa' : 'Solo Master'}</span>`
                       : 'Solo Master';
                 return `<div class="entity-row">${icon(group.glyph)}<button class="entity-select" data-entity="${group.kind}" data-id="${e(item.id)}"><span>${e(item.name)}<small>${detail}</small></span></button>${group.kind === 'doors' ? `<button class="icon-button" data-toggle="doors" data-id="${e(item.id)}" title="Apri / chiudi porta" aria-label="${secret ? 'Rivela' : 'Apri o chiudi'} ${e(item.name)}">${icon(secret ? 'eyeoff' : 'eye')}</button>` : `<span class="master-only-mark" title="Solo Master · Statuetta fisica">${icon('lock')}</span>`}</div>`;
               })
@@ -575,6 +447,8 @@ async function bootMaster() {
         `<h3 class="entity-section-title">${icon('flame')} Animazioni (${scene.effects.length})</h3>${scene.effects.map((effect) => `<div class="entity-row">${icon('flame')}<button class="entity-select" data-entity="effects" data-id="${e(effect.id)}"><span>${e(effect.name)}<small>${effect.visible ? 'Sotto la nebbia' : 'Solo Master'}</small></span></button></div>`).join('')}`;
     if (selected?.kind === 'creatures') showCreature(selected.item as Creature);
     if (selected?.kind === 'effects') showEffect(selected.item as AnimatedEffect);
+    if (selected?.kind === 'markers' && (selected.item as Marker).kind === 'trap')
+      showTrap(selected.item as Marker);
   }
   function setTab(tab: string) {
     for (const name of ['notes', 'entities']) {
@@ -586,6 +460,7 @@ async function bootMaster() {
   function setTool(next: Tool) {
     if (next !== tool) {
       polygon = [];
+      areaTarget = null;
       stage.draftRegion = null;
     }
     tool = next;
@@ -607,11 +482,77 @@ async function bootMaster() {
     if (kind === 'effects') showEffect(item as AnimatedEffect);
     else if (kind === 'creatures') showCreature(item as Creature);
     else if (kind === 'doors') doorDialog(item as Door);
+    else if (kind === 'markers' && (item as Marker).kind === 'trap') showTrap(item as Marker);
     else if (kind === 'spells') {
       map().spells = map().spells.filter((s) => s.id !== item.id);
       selected = null;
       changed();
     } else editEntity(kind, item);
+  }
+  function showTrap(marker: Marker) {
+    const pop = $('#entity-popover');
+    pop.hidden = false;
+    pop.innerHTML = `<div class="popover-heading"><h3>${e(marker.name)}</h3><button class="icon-button" type="button" data-action="close-popover" aria-label="Chiudi">${icon('close')}</button></div>${trapPanelHTML(marker)}`;
+    pop.querySelector<HTMLSelectElement>('#trap-status')!.addEventListener('change', (event) => {
+      if (marker.kind !== 'trap') return;
+      marker.details = {
+        ...trapDetails(marker),
+        status: (event.target as HTMLSelectElement).value as TrapDetails['status'],
+      };
+      changed({ label: 'Stato della trappola' });
+    });
+  }
+  function selectedTrap() {
+    return selected?.kind === 'markers' && (selected.item as Marker).kind === 'trap'
+      ? (selected.item as Marker)
+      : null;
+  }
+  function beginTrapArea() {
+    const marker = selectedTrap();
+    if (!marker) return;
+    const shape = $<HTMLSelectElement>('#trap-area-shape').value as AreaGeometry['shape'];
+    $('#entity-popover').hidden = true;
+    setTool(shape === 'polygon' ? 'room-poly' : shape === 'circle' ? 'area-circle' : 'room-rect');
+    areaTarget = { id: marker.id, shape };
+    polygon = [];
+    $('#contextbar').innerHTML =
+      `<span class="context-hint">${shape === 'polygon' ? 'Clicca i vertici. Invio o doppio clic per completare; Esc annulla.' : shape === 'circle' ? 'Trascina dal centro per disegnare il cerchio. Esc annulla.' : 'Trascina un rettangolo per la trappola. Esc annulla.'}</span>`;
+  }
+  function finishTrapArea(points: Point[]) {
+    const target = areaTarget;
+    const marker = map().markers.find((m) => m.id === target?.id);
+    if (!target || !marker || marker.kind !== 'trap') return;
+    const xs = points.map((p) => p.x),
+      ys = points.map((p) => p.y);
+    const center = {
+      x: (Math.min(...xs) + Math.max(...xs)) / 2,
+      y: (Math.min(...ys) + Math.max(...ys)) / 2,
+    };
+    const area: AreaGeometry =
+      target.shape === 'polygon'
+        ? {
+            shape: 'polygon',
+            points: points.map((p) => ({ x: p.x - center.x, y: p.y - center.y })),
+          }
+        : target.shape === 'rectangle'
+          ? {
+              shape: 'rectangle',
+              width: Math.max(...xs) - Math.min(...xs),
+              height: Math.max(...ys) - Math.min(...ys),
+            }
+          : { shape: 'circle', radius: (Math.max(...xs) - Math.min(...xs)) / 2 };
+    if (!validArea(area)) {
+      toast('Disegna un’area con dimensioni valide.');
+      return;
+    }
+    Object.assign(marker, center);
+    marker.details = { ...trapDetails(marker), area };
+    areaTarget = null;
+    polygon = [];
+    stage.draftRegion = null;
+    setTool('select');
+    changed({ label: 'Area della trappola' });
+    chooseEntity('markers', marker);
   }
   function showCreature(creature: Creature) {
     const pop = $('#entity-popover');
@@ -668,21 +609,7 @@ async function bootMaster() {
     } else if (kind === 'markers') {
       const m = item as Marker;
       title = existing ? 'Modifica segnalino' : 'Un dettaglio sulla mappa';
-      content =
-        field('Nome', 'name', m.name || '', 'text', 'required maxlength="100"') +
-        select(
-          'Tipo',
-          'kind',
-          [
-            ['trap', 'Trappola'],
-            ['danger', 'Pericolo'],
-            ['treasure', 'Tesoro'],
-            ['npc', 'PNG'],
-          ],
-          m.kind || 'trap',
-        ) +
-        area('Note del Master', 'notes', m.notes || '') +
-        '<p class="file-warning">Promemoria riservato al Master, senza segnalino sulla TV.</p>';
+      content = markerEditorHTML(m);
     } else if (kind === 'pins') {
       const p = item as Pin;
       title = existing ? `Pin ${p.number}` : 'Un luogo da ricordare';
@@ -723,6 +650,10 @@ async function bootMaster() {
       `${existing ? button('Elimina', 'delete-selected', 'danger') : ''}${button('Annulla', 'close-modal')}<button class="button primary" type="submit">${existing ? 'Salva modifiche' : 'Aggiungi alla mappa'}</button>`,
     );
     if (existing) selected = { kind, item };
+    const readMarkerDetails =
+      kind === 'markers'
+        ? mountMarkerEditor($<HTMLFormElement>('#dialog-form'), item as Marker)
+        : null;
     $('#dialog-form').addEventListener('submit', (event) => {
       event.preventDefault();
       const data = new FormData(event.currentTarget as HTMLFormElement);
@@ -746,13 +677,15 @@ async function bootMaster() {
           visible: false,
           defeated: (item as Creature).defeated || false,
         });
-      if (kind === 'markers')
+      if (kind === 'markers') {
         Object.assign(item, {
           name: text('name'),
           kind: text('kind'),
           notes: text('notes'),
           visible: false,
         });
+        (item as Marker).details = readMarkerDetails!();
+      }
       if (kind === 'pins')
         Object.assign(item, {
           title: text('title'),
@@ -770,6 +703,7 @@ async function bootMaster() {
       selected = null;
       $('#entity-popover').hidden = true;
       changed();
+      if (kind === 'markers' && (item as Marker).kind === 'trap') chooseEntity(kind, item);
     });
   }
 
@@ -942,6 +876,7 @@ async function bootMaster() {
   }
   async function stepHistory(direction: 'undo' | 'redo') {
     if (!history() || loading) return;
+    if (areaTarget) setTool('select');
     loading = true;
     renderHistory();
     try {
@@ -993,7 +928,7 @@ async function bootMaster() {
   }
   async function addEffect(path: string, position = centerPoint()) {
     const blob = session.files.get(path);
-    if (!blob) throw new Error('GIF non trovata.');
+    if (!blob) throw new Error('Animazione non trovata.');
     const image = await validateMedia(blob, path, 'effects');
     const widthPx = Math.min(
       stage.image!.width * 0.2,
@@ -1016,7 +951,7 @@ async function bootMaster() {
     effect.width *= grow;
     effect.height *= grow;
     if (effect.width > 2 || effect.height > 2)
-      throw new Error('GIF con proporzioni estreme: scegli un’immagine meno stretta.');
+      throw new Error('Animazione con proporzioni estreme: scegli un’immagine meno stretta.');
     map().effects.push(effect);
     selected = { kind: 'effects', item: effect };
     stage.selected = effect.id;
@@ -1093,12 +1028,63 @@ async function bootMaster() {
         }
       },
       report,
+      (path) => confirmDeleteMedia(path, mode),
     );
     modal
       .querySelectorAll<HTMLButtonElement>('[data-media-mode]')
       .forEach((node) =>
         node.addEventListener('click', () => browseMedia(node.dataset.mediaMode as MediaMode)),
       );
+  }
+  function confirmDeleteMedia(path: string, mode: MediaMode) {
+    if (pendingHandle) {
+      toast('Ricollega la cartella campagna prima di eliminare un file.');
+      return;
+    }
+    if (
+      Object.values(campaign.maps).some((m) => m.effects.some((effect) => effect.file === path)) ||
+      [...histories.values()].some((h) => h.usesAsset(path))
+    ) {
+      toast(
+        'Il file è usato sulla mappa o nella cronologia. Rimuovi le animazioni dalle mappe e riapri la campagna prima di eliminare il file.',
+      );
+      return;
+    }
+    const item = mediaFiles(session.files, mode).find((item) => item.path === path);
+    if (!item) return;
+    dialog(
+      'Elimina file',
+      `<p data-user-text="true">${e(item.title)}</p><p class="dialog-copy">Il file verrà eliminato dalla campagna e, se collegata, dalla cartella originale. Questa operazione non si può annullare.</p>${presentedHandout?.path === path ? '<p class="dialog-copy">Questa immagine è sulla TV: i giocatori torneranno alla mappa.</p>' : ''}`,
+      `${button('Annulla', 'cancel-media-delete')}<button type="submit" class="button primary">Elimina file</button>`,
+    );
+    modal
+      .querySelector('[data-action=cancel-media-delete]')!
+      .addEventListener('click', () => browseMedia(mode));
+    $('#dialog-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (loading) return;
+      loading = true;
+      const buttons = [...modal.querySelectorAll<HTMLButtonElement>('button')];
+      buttons.forEach((b) => (b.disabled = true));
+      try {
+        // Drain older snapshots before deleting so an in-flight save cannot recreate the asset.
+        await save.flush();
+        if (session.handle) await removeMediaFile(session.handle, path);
+        session.files.delete(path);
+        session.pendingAssets?.delete(path);
+        save.writtenAssets.delete(path);
+        if (presentedHandout?.path === path) stopHandout();
+        save.dirty();
+        await save.flush();
+        browseMedia(mode);
+        toast('File eliminato.');
+      } catch (error) {
+        report(error);
+      } finally {
+        loading = false;
+        buttons.forEach((b) => (b.disabled = false));
+      }
+    });
   }
   async function importMedia(files: File[], mode: MediaMode, position?: Point) {
     if (loading) return;
@@ -1107,10 +1093,13 @@ async function bootMaster() {
       const valid: string[] = [];
       for (const file of files) {
         try {
-          await validateMedia(file, file.name, mode);
+          if (mode === 'effects' && !/\.svg$/i.test(file.name))
+            throw new Error('Scegli un file SVG valido per l’animazione.');
+          const blob = imageBlob(file, file.name);
+          await validateMedia(blob, file.name, mode);
           const path = `${mode}/${uid()}_${encodeURIComponent(file.name)}`;
-          session.files.set(path, file);
-          (session.pendingAssets ||= new Map()).set(path, file);
+          session.files.set(path, blob);
+          (session.pendingAssets ||= new Map()).set(path, blob);
           valid.push(path);
           if (position && mode === 'effects') await addEffect(path, position);
         } catch (error) {
@@ -1188,10 +1177,11 @@ async function bootMaster() {
   }
   function finishPolygon() {
     if (polygon.length < 3) {
-      toast('Servono almeno tre vertici per una stanza.');
+      toast('Servono almeno tre vertici per un poligono.');
       return;
     }
-    createRoom([...polygon]);
+    if (areaTarget) finishTrapArea([...polygon]);
+    else createRoom([...polygon]);
   }
   function help() {
     dialog(
@@ -1228,7 +1218,7 @@ async function bootMaster() {
     'media-import': () => {
       const input = $<HTMLInputElement>('#media-input');
       input.accept =
-        mediaMode === 'effects' ? '.gif,image/gif' : '.png,.jpg,.jpeg,.webp,.avif,.svg';
+        mediaMode === 'effects' ? '.svg,image/svg+xml' : '.png,.jpg,.jpeg,.webp,.avif,.svg';
       input.click();
     },
     'stop-handout': stopHandout,
@@ -1362,7 +1352,7 @@ async function bootMaster() {
     curtain: () => {
       campaign.curtain = !campaign.curtain;
       renderHeader();
-      changed({ sidebar: false });
+      changed({ sidebar: false, record: false });
     },
     atmosphere: () => {
       map().atmosphere = !map().atmosphere;
@@ -1407,6 +1397,19 @@ async function bootMaster() {
     'confirm-cover': () => fillFog(true),
     undo: () => stepHistory('undo'),
     redo: () => stepHistory('redo'),
+    'trap-visibility': () => {
+      const marker = selectedTrap();
+      if (!marker || marker.kind !== 'trap') return;
+      marker.details = { ...trapDetails(marker), showPlayers: !trapDetails(marker).showPlayers };
+      changed({ label: 'Visibilità trappola' });
+    },
+    'trap-area': beginTrapArea,
+    'trap-area-remove': () => {
+      const marker = selectedTrap();
+      if (!marker || marker.kind !== 'trap') return;
+      marker.details = { ...trapDetails(marker), area: null };
+      changed({ label: 'Rimuovi area trappola' });
+    },
     'close-modal': () => modal.close(),
     'close-popover': () => {
       $('#entity-popover').hidden = true;
@@ -1454,22 +1457,10 @@ async function bootMaster() {
     },
     export: async () => {
       const snap = await snapshot();
-      const entries: [string, Blob][] = [
-        [
-          'campaign.json',
-          new Blob([JSON.stringify(snap.campaign, null, 2) + '\n'], { type: 'application/json' }),
-        ],
-      ];
-      for (const [id, blob] of snap.fogs) entries.push([snap.campaign.maps[id].fogFile, blob]);
-      const sources = new Set(snap.infos.flatMap((info) => Object.values(info.sources)));
-      for (const map of Object.values(snap.campaign.maps))
-        for (const effect of map.effects || []) sources.add(effect.file);
-      for (const item of mediaFiles(snap.files, 'handouts')) sources.add(item.path);
-      for (const path of sources) {
-        const file = snap.files.get(path!);
-        if (file) entries.push([path!, file]);
-      }
-      download(await zipFiles(entries), `${campaign.name.replace(/[^\p{L}\p{N}_-]/gu, '_')}.zip`);
+      download(
+        await campaignArchive(snap),
+        `${campaign.name.replace(/[^\p{L}\p{N}_-]/gu, '_')}.zip`,
+      );
       toast('Esportazione pronta: mappe, metadati e nebbia PNG.');
       modal.close();
     },
@@ -1662,7 +1653,7 @@ async function bootMaster() {
       void importMedia([...(event.dataTransfer?.files || [])], 'effects', position).catch(report);
   });
   interface Gesture {
-    kind: 'pan' | 'brush' | 'measure' | 'drag' | 'click' | 'rectangle' | 'resize';
+    kind: 'pan' | 'brush' | 'measure' | 'drag' | 'click' | 'rectangle' | 'resize' | 'area-circle';
     start: Point;
     last: Point;
     client: Point;
@@ -1720,6 +1711,11 @@ async function bootMaster() {
           ),
         },
       };
+      return;
+    }
+    if (tool === 'area-circle') {
+      gesture = { ...base, kind: 'area-circle' };
+      stage.draftRegion = { points: [p] };
       return;
     }
     if (tool === 'room-poly') {
@@ -1794,7 +1790,7 @@ async function bootMaster() {
       const scale = stage.transform.scale;
       map().viewport.x = g.viewport.x + (event.clientX - g.client.x) / scale / stage.image.width;
       map().viewport.y = g.viewport.y + (event.clientY - g.client.y) / scale / stage.image.height;
-      changed({ sidebar: false });
+      changed({ sidebar: false, record: false });
     } else if (g.kind === 'resize' && g.entity && g.originalSize) {
       const effect = g.entity.item as AnimatedEffect,
         original = g.originalSize;
@@ -1807,6 +1803,20 @@ async function bootMaster() {
       effect.width = original.width * factor;
       effect.height = original.height * factor;
       changed({ record: false, sidebar: false });
+    } else if (g.kind === 'area-circle') {
+      const q = { x: clamp(p.x, 0, 1), y: clamp(p.y, 0, 1) };
+      const radius =
+        Math.hypot((q.x - g.start.x) * stage.image.width, (q.y - g.start.y) * stage.image.height) /
+        stage.image.width;
+      stage.draftRegion = {
+        points: areaPoints(
+          g.start,
+          { shape: 'circle', radius },
+          stage.image.width,
+          stage.image.height,
+        ),
+      };
+      stage.render();
     } else if (g.kind === 'rectangle') {
       const q = { x: clamp(p.x, 0, 1), y: clamp(p.y, 0, 1) };
       stage.draftRegion = {
@@ -1858,15 +1868,25 @@ async function bootMaster() {
       changed({ label: 'Ridimensiona animazione' });
       return;
     }
+    if (g.kind === 'area-circle') {
+      const points = stage.draftRegion?.points;
+      if (g.moved && points && points.length > 3 && areaTarget) finishTrapArea(points);
+      else {
+        stage.draftRegion = null;
+        stage.render();
+      }
+      return;
+    }
     if (g.kind === 'rectangle') {
       const points = stage.draftRegion?.points;
       if (
         points?.length === 4 &&
         Math.abs(points[2].x - points[0].x) * stage.image!.width >= 3 &&
         Math.abs(points[2].y - points[0].y) * stage.image!.height >= 3
-      )
-        createRoom(points);
-      else {
+      ) {
+        if (areaTarget) finishTrapArea(points);
+        else createRoom(points);
+      } else {
         stage.draftRegion = null;
         stage.render();
       }
@@ -1914,6 +1934,7 @@ async function bootMaster() {
       door: 'doors',
       creature: 'creatures',
       marker: 'markers',
+      trap: 'markers',
       pin: 'pins',
       spell: 'spells',
     };
@@ -1988,6 +2009,10 @@ async function bootMaster() {
       return;
     }
     if (event.key === 'Escape') {
+      if (areaTarget) {
+        areaTarget = null;
+        setTool('select');
+      }
       polygon = [];
       stage.draftRegion = null;
       stage.measure = null;
@@ -2018,6 +2043,12 @@ async function bootMaster() {
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && campaign) void save.flush().catch(report);
+  });
+  window.addEventListener('pagehide', (event) => {
+    if (!event.persisted) {
+      sync.close();
+      stage.dispose();
+    }
   });
   window.addEventListener('beforeunload', (event) => {
     if (save.saved < save.revision) {
@@ -2071,12 +2102,4 @@ async function bootMaster() {
       'Impossibile caricare la campagna. Apri una cartella dal pulsante in alto.';
   }
   registerPWA();
-}
-
-function registerPWA() {
-  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-    navigator.serviceWorker
-      .register('./sw.js')
-      .catch((error) => console.error('Installazione offline:', error));
-  }
 }

@@ -1,20 +1,8 @@
+import { entityCollections } from './entities.ts';
 import { clone } from './model.ts';
 import type { MapState } from './types.ts';
 
-const keys = [
-  'title',
-  'phase',
-  'grid',
-  'doors',
-  'creatures',
-  'markers',
-  'pins',
-  'spells',
-  'rooms',
-  'effects',
-  'notes',
-  'atmosphere',
-] as const;
+const keys = ['title', 'phase', 'grid', ...entityCollections, 'notes', 'atmosphere'] as const;
 export type EditState = Pick<MapState, (typeof keys)[number]>;
 export const editState = (map: MapState): EditState =>
   clone(Object.fromEntries(keys.map((key) => [key, map[key]])) as EditState);
@@ -94,6 +82,12 @@ export class History {
       if (this.past.length) this.past.shift();
       else this.future.shift();
     }
+  }
+  usesAsset(path: string) {
+    return [
+      this.baseline,
+      ...[...this.past, ...this.future].flatMap((entry) => [entry.before, entry.after]),
+    ].some((state) => state.effects.some((effect) => effect.file === path));
   }
   async step(direction: 'undo' | 'redo', apply: (state: EditState, fog?: Blob) => Promise<void>) {
     if (this.busy) return false;

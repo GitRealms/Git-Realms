@@ -1,5 +1,8 @@
+import { areaPoints, markerDefinitions, trapDetails, trapStatuses } from './entities.ts';
 import { tr } from './i18n.ts';
-import { clamp, distance, gridOrigin, tableScale } from './model.ts';
+import { RenderScheduler } from './render-scheduler.ts';
+import { visibleGridLines } from './grid-geometry.ts';
+import { clamp, distance, tableScale, pointInRoom } from './model.ts';
 import type {
   MapState,
   Point,
@@ -117,7 +120,6 @@ export class Fog {
   }
 }
 
-const markerGlyphs = { trap: '!', danger: '△', treasure: '◆', npc: '●' };
 export class Stage {
   element: HTMLElement;
   player: boolean;
@@ -137,7 +139,8 @@ export class Stage {
   image?: HTMLImageElement;
   fog?: Fog;
   map?: MapState;
-  frame = 0;
+  private scheduler: RenderScheduler;
+  private gridPath?: { key: string; path: Path2D };
   selected: string | null = null;
   gridPreview?: Grid;
   draftRegion: { points: Point[]; hover?: Point } | null = null;
@@ -159,6 +162,7 @@ export class Stage {
     this.world.className = 'map-world';
     element.prepend(this.world, this.canvas);
     this.ctx = this.canvas.getContext('2d')!;
+    this.scheduler = new RenderScheduler(() => this.draw());
     this.laser = null;
     this.measure = null;
     this.cursor = null;
@@ -171,8 +175,10 @@ export class Stage {
     this.width = bounds.width;
     this.height = bounds.height;
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.canvas.width = Math.round(this.width * this.dpr);
-    this.canvas.height = Math.round(this.height * this.dpr);
+    const width = Math.round(this.width * this.dpr),
+      height = Math.round(this.height * this.dpr);
+    if (this.canvas.width !== width) this.canvas.width = width;
+    if (this.canvas.height !== height) this.canvas.height = height;
     this.render();
   }
   set(image: HTMLImageElement, fog: Fog, map: MapState) {
@@ -309,6 +315,17 @@ export class Stage {
         );
       if (item) return { kind, item };
     }
+    for (const marker of [...this.map.markers].reverse()) {
+      const area = marker.kind === 'trap' ? trapDetails(marker).area : null;
+      if (
+        area &&
+        pointInRoom(
+          point,
+          areaPoints(marker, area, this.image!.naturalWidth, this.image!.naturalHeight),
+        )
+      )
+        return { kind: 'markers', item: marker };
+    }
     for (const effect of [...(this.map.effects || [])].reverse()) {
       const r = (-effect.rotation * Math.PI) / 180,
         dx = (point.x - effect.x) * this.image!.naturalWidth,
@@ -324,11 +341,23 @@ export class Stage {
     return null;
   }
   render() {
-    cancelAnimationFrame(this.frame);
+    this.scheduler.request();
+  }
+  dispose() {
+    this.scheduler.dispose();
+    this.observer.disconnect();
+    for (const asset of this.assets.values()) URL.revokeObjectURL(asset.url);
+    this.assets.clear();
+    this.effectNodes.clear();
+    this.gridPath = undefined;
+    this.world.remove();
+    this.canvas.remove();
+  }
+  private draw() {
     const ctx = this.ctx;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.width, this.height);
-    if (!this.image || !this.map) return;
+    if (!this.image || !this.map || this.width <= 0 || this.height <= 0) return;
     const { scale, angle } = this.transform;
     const w = this.image.naturalWidth,
       h = this.image.naturalHeight,
@@ -356,20 +385,46 @@ export class Stage {
       ctx.strokeStyle = grid.color || '#c6f34a';
       ctx.globalAlpha = grid.opacity ?? 0.25;
       ctx.lineWidth = 1 / scale;
-      ctx.beginPath();
-      for (let x = gridOrigin(grid.offsetX || 0, grid.pixels); x < w; x += grid.pixels) {
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, h);
+      const key = [
+        w,
+        h,
+        this.width,
+        this.height,
+        scale,
+        angle,
+        map.viewport.x,
+        map.viewport.y,
+        grid.pixels,
+        grid.offsetX,
+        grid.offsetY,
+      ].join(',');
+      if (this.gridPath?.key !== key) {
+        const lines = visibleGridLines(grid, {
+          mapWidth: w,
+          mapHeight: h,
+          width: this.width,
+          height: this.height,
+          scale,
+          angle,
+          viewport: map.viewport,
+        });
+        const path = new Path2D();
+        for (const x of lines.x) {
+          path.moveTo(x, 0);
+          path.lineTo(x, h);
+        }
+        for (const y of lines.y) {
+          path.moveTo(0, y);
+          path.lineTo(w, y);
+        }
+        this.gridPath = { key, path };
       }
-      for (let y = gridOrigin(grid.offsetY || 0, grid.pixels); y < h; y += grid.pixels) {
-        ctx.moveTo(0, y);
-        ctx.lineTo(w, y);
-      }
-      ctx.stroke();
+      ctx.stroke(this.gridPath.path);
       ctx.restore();
     }
     if (!this.player) this.drawFog(ctx, w, h, 0.55);
     if (!this.player) this.drawRooms(ctx, w, h, scale);
+    this.drawMarkerAreas(ctx, w, h, scale);
     this.drawSpells(ctx, w, h, scale);
     this.drawEntities(ctx, w, h, scale);
     if (this.player) this.drawFog(ctx, w, h, 1);
@@ -428,8 +483,7 @@ export class Stage {
     }
     ctx.restore();
     this.onFrame();
-    if (map.atmosphere || (this.laser && Date.now() < this.laser.until))
-      this.frame = requestAnimationFrame(() => this.render());
+    if (map.atmosphere || (this.laser && Date.now() < this.laser.until)) this.render();
   }
   drawRooms(ctx: CanvasRenderingContext2D, w: number, h: number, scale: number) {
     const outline = (points: Point[], label?: string) => {
@@ -523,12 +577,39 @@ export class Stage {
       );
     }
     for (const m of this.map!.markers) {
-      if (this.player) continue;
-      token(m, markerGlyphs[m.kind] || '!', '#cdbb8b', true, this.selected === m.id);
+      const definition = markerDefinitions[m.kind];
+      const trap = m.kind === 'trap' ? trapDetails(m) : null;
+      if (this.player && !trap?.showPlayers) continue;
+      token(
+        m,
+        definition.glyph,
+        trap ? trapStatuses[trap.status].color : definition.color,
+        !this.player,
+        this.selected === m.id,
+      );
     }
     if (!this.player)
       for (const p of this.map!.pins)
         token(p, String(p.number), '#b7c9d1', false, this.selected === p.id);
+  }
+  drawMarkerAreas(ctx: CanvasRenderingContext2D, w: number, h: number, scale: number) {
+    for (const marker of this.map!.markers) {
+      if (marker.kind !== 'trap') continue;
+      const details = trapDetails(marker);
+      if (!details.area || (this.player && !details.showPlayers)) continue;
+      const points = areaPoints(marker, details.area, w, h);
+      ctx.save();
+      ctx.beginPath();
+      points.forEach((p, i) => (i ? ctx.lineTo(p.x * w, p.y * h) : ctx.moveTo(p.x * w, p.y * h)));
+      ctx.closePath();
+      ctx.fillStyle = trapStatuses[details.status].color + '40';
+      ctx.strokeStyle = trapStatuses[details.status].color;
+      ctx.lineWidth = (this.selected === marker.id ? 3 : 1.5) / scale;
+      if (details.status === 'disarmed') ctx.setLineDash([6 / scale, 4 / scale]);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
   }
   drawSpells(ctx: CanvasRenderingContext2D, w: number, h: number, scale: number) {
     for (const s of this.map!.spells) {
