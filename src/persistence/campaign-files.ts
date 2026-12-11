@@ -33,7 +33,12 @@ export async function loadFiles(
   if (!infos.length)
     throw new Error('Nessuna mappa trovata. Aggiungi immagini nella root o nella cartella maps.');
   const json = files.get('campaign.json');
-  const parsed = json ? parseCampaign(await json.text()) : null;
+  const text = json ? await json.text() : null;
+  const parsed = text === null ? null : parseCampaign(text);
+  // Native Files refer to a disk snapshot which becomes unreadable after a write.
+  // Detach the metadata and fog that our own save queue will replace; map assets
+  // remain lazy so opening a campaign does not copy every large image into RAM.
+  if (text !== null) files.set('campaign.json', new Blob([text], { type: 'application/json' }));
   for (const info of infos) {
     const saved = parsed?.maps[info.id];
     if (saved?.fogInitialized && !files.has(saved.fogFile))
@@ -47,7 +52,12 @@ export async function loadFiles(
       if (!files.has(effect.file)) throw new Error(`Animazione mancante: ${effect.file}`);
   const fogs = new Map<string, Blob>();
   for (const [id, map] of Object.entries(campaign.maps)) {
-    if (files.has(map.fogFile)) fogs.set(id, files.get(map.fogFile)!);
+    const file = files.get(map.fogFile);
+    if (file) {
+      const fog = new Blob([await file.arrayBuffer()], { type: file.type || 'image/png' });
+      files.set(map.fogFile, fog);
+      fogs.set(id, fog);
+    }
   }
   return { localId: crypto.randomUUID(), campaign, files, fogs, handle, infos, demo: false };
 }

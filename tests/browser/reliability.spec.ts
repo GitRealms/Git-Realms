@@ -297,3 +297,70 @@ test('Player fog commits once on mouse release, reconnects to the previous fog m
   await expect.poll(() => alpha(player)).toBe(255);
   expect(await player.evaluate(() => (window as any).fogMessages)).toHaveLength(2);
 });
+
+test('native fog files remain readable after the first save and a map switch', async ({ page }) => {
+  const campaign = testSession().campaign;
+  campaign.name = 'File snapshots';
+  campaign.maps['01_first'] = campaign.maps.m;
+  delete campaign.maps.m;
+  campaign.activeMap = '01_first';
+  campaign.maps['01_first'].sources = { day: 'maps/01_first.svg' };
+  campaign.maps['01_first'].fogFile = 'state/first.png';
+  campaign.maps['01_first'].fogInitialized = true;
+  campaign.maps['02_second'] = structuredClone(campaign.maps['01_first']);
+  campaign.maps['02_second'].sources = { day: 'maps/02_second.svg' };
+  campaign.maps['02_second'].title = 'Second map';
+  campaign.maps['02_second'].fogFile = 'state/second.png';
+  await page.goto('/');
+  await page.evaluate(async (campaign) => {
+    const root = await navigator.storage.getDirectory();
+    const directory = await root.getDirectoryHandle('file-snapshots', { create: true });
+    const maps = await directory.getDirectoryHandle('maps', { create: true });
+    const state = await directory.getDirectoryHandle('state', { create: true });
+    const canvas = document.createElement('canvas');
+    canvas.width = 800;
+    canvas.height = 600;
+    canvas.getContext('2d')!.fillRect(0, 0, 800, 600);
+    const fog = await new Promise<Blob>((resolve) => canvas.toBlob((blob) => resolve(blob!)));
+    for (const [dir, name, data] of [
+      [directory, 'campaign.json', JSON.stringify(campaign)],
+      [
+        maps,
+        '01_first.svg',
+        '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600" fill="red"/></svg>',
+      ],
+      [
+        maps,
+        '02_second.svg',
+        '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600" fill="blue"/></svg>',
+      ],
+      [state, 'first.png', fog],
+      [state, 'second.png', fog],
+    ] as const) {
+      const stream = await (await dir.getFileHandle(name, { create: true })).createWritable();
+      await stream.write(data);
+      await stream.close();
+    }
+    Object.defineProperty(window, 'showDirectoryPicker', {
+      value: async () => directory,
+      configurable: true,
+    });
+  }, campaign);
+  await page.locator('header [data-action=open]').click();
+  await expect(page.locator('#save-status')).toContainText('Salvato su disco');
+  await page.locator('[data-action=save]').click();
+  await expect(page.locator('#save-status')).toContainText('Salvato su disco');
+  await page.locator('#map-select').selectOption('02_second');
+  await expect(page.locator('#map-title')).toHaveText('Second map');
+  await page.locator('[data-action=save]').click();
+  await expect(page.locator('#save-status')).toContainText('Salvato su disco');
+  await page.reload();
+  await expect(page.locator('#map-title')).toHaveText('Second map');
+  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await page.locator('header [data-action=open]').click();
+  await expect(page.locator('#save-status')).toContainText('Salvato su disco');
+  await page.locator('#map-select').selectOption('01_first');
+  await expect(page.locator('#map-title')).toHaveText('Map');
+  await page.locator('[data-action=save]').click();
+  await expect(page.locator('#save-status')).toContainText('Salvato su disco');
+});

@@ -219,8 +219,15 @@ async function bootMaster() {
       if (copy.maps[id]) {
         copy.maps[id].fogInitialized = true;
         campaign.maps[id].fogInitialized = true;
+        files.set(copy.maps[id].fogFile, fogs.get(id)!);
       }
     }
+    // Replace imported disk snapshots with the current immutable save payload.
+    // This also repairs cached sessions created before native files were detached.
+    files.set(
+      'campaign.json',
+      new Blob([JSON.stringify(copy, null, 2) + '\n'], { type: 'application/json' }),
+    );
     return {
       ...session,
       files,
