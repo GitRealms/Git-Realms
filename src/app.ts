@@ -115,7 +115,9 @@ async function bootMaster() {
   if (window.innerWidth < 780) $('.editor').classList.add('sidebar-hidden');
   const stage = new Stage($('#stage'), {
     onFrame: () => {
-      $('#zoom-label').textContent = `${Math.round((stage.map?.viewport.zoom || 1) * 100)}%`;
+      const label = $('#zoom-label');
+      const zoom = `${Math.round((stage.map?.viewport.zoom || 1) * 100)}%`;
+      if (label.textContent !== zoom) label.textContent = zoom;
     },
   });
   let session: Session = {
@@ -146,6 +148,7 @@ async function bootMaster() {
   let polygon: Point[] = [];
   let areaTarget: { id: string; shape: AreaGeometry['shape'] } | null = null;
   let brushBefore: Promise<Blob> | undefined;
+  let brushStrokes: BrushStroke[] = [];
   const histories = new Map<string, History>();
   const history = () => histories.get(campaign.activeMap)!;
   function renderHistory() {
@@ -175,6 +178,9 @@ async function bootMaster() {
 
   function saveStatus(status: SaveStatus, error?: unknown) {
     const node = $('#save-status');
+    // Pointer events mark every fog edit dirty. Rebuilding identical markup here
+    // invalidates layout before the next stage.point() reads the canvas bounds.
+    if (node.dataset.status === status && !error) return;
     node.dataset.status = status;
     const labels = {
       dirty: 'Modifiche da salvare',
@@ -253,7 +259,8 @@ async function bootMaster() {
     const images = Object.fromEntries(
       Object.entries(map().sources).map(([phase, path]) => [phase, session.files.get(path!)]),
     );
-    const fog = currentRuntime.fog.blob();
+    // A Player joining mid-stroke sees the last committed fog until mouse release.
+    const fog = brushBefore || currentRuntime.fog.blob();
     const handout = presentedHandout?.blob || null,
       effectAssets = effectImages(true);
     effectSignature = JSON.stringify(
@@ -1740,6 +1747,7 @@ async function bootMaster() {
     if (tool === 'reveal' || tool === 'cover') {
       gesture = { ...base, kind: 'brush' };
       brushBefore = currentRuntime.fog.blob();
+      brushStrokes = [];
       stroke(p, p);
       return;
     }
@@ -1765,7 +1773,7 @@ async function bootMaster() {
     };
     currentRuntime.fog.stroke(data);
     currentRuntime.fogVersion++;
-    send('FOG_STROKE', { stroke: data });
+    brushStrokes.push(data);
     stage.render();
     // Mark immediately: an autosave or page warning also covers a stroke still in progress.
     save.dirty();
@@ -1843,6 +1851,8 @@ async function bootMaster() {
       tool === 'select' ? 'default' : tool === 'reveal' || tool === 'cover' ? 'none' : 'crosshair';
     if (!g) return;
     if (g.kind === 'brush') {
+      send('FOG_STROKES', { strokes: brushStrokes });
+      brushStrokes = [];
       if (brushBefore) recordFog(brushBefore, tool === 'cover' ? 'Copri nebbia' : 'Rivela nebbia');
       brushBefore = undefined;
       save.dirty();
@@ -1964,6 +1974,7 @@ async function bootMaster() {
   });
   stage.canvas.addEventListener('pointerup', finishGesture);
   stage.canvas.addEventListener('pointercancel', finishGesture);
+  stage.canvas.addEventListener('lostpointercapture', finishGesture);
   stage.canvas.addEventListener('pointerleave', () => {
     stage.cursor = null;
     stage.render();
