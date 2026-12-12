@@ -46,7 +46,7 @@ test('English UI and manual persist, Player follows language, authored content s
   await page.locator('[data-action=close-modal]').first().click();
   await createLocal(page, 'Nuova campagna');
   await expect(page.locator('#save-status')).toContainText('Saved in browser');
-  await expect(page.locator('#map-title')).toHaveText('Blank map');
+  await expect(page.locator('#map-select option:checked')).toHaveText('Blank map');
   const first = await state(page);
   expect(first.curtain).toBe(true);
   expect(first.maps[first.activeMap].grid.visible).toBe(true);
@@ -64,7 +64,7 @@ test('English UI and manual persist, Player follows language, authored content s
   await page.locator('#language-select').selectOption('it');
   await expect(page.locator('#notes-preview')).toContainText('Nuova campagna');
   await expect(page.locator('#campaign-name')).toHaveText('Nuova campagna');
-  await expect(page.locator('#map-title')).toHaveText('Blank map');
+  await expect(page.locator('#map-select option:checked')).toHaveText('Blank map');
   await expect(player.locator('html')).toHaveAttribute('lang', 'it');
   await page.locator('#language-select').selectOption('en');
   await createLocal(page, 'Mappe');

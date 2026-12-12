@@ -106,7 +106,7 @@ test('handout preview is private, presentation reconnects and returns to the exa
   const mapBesidePopup = await pixel(player, 0.2, 0.5);
   const metadata = await saved(page);
   await page.locator('[data-action=curtain]').click();
-  await page.locator('.campaign-status [data-action=media]').click();
+  await page.locator('.rail [data-action=media]').click();
   await page
     .locator('#media-input')
     .setInputFiles({ name: 'Lettera segreta.svg', mimeType: 'image/svg+xml', buffer: letter });
@@ -148,7 +148,7 @@ test('handout preview is private, presentation reconnects and returns to the exa
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
-  await page.locator('.campaign-status [data-action=media]').click();
+  await page.locator('.rail [data-action=media]').click();
   await page.locator('.media-card').click();
   await page.locator('#media-present').click();
   await expect(player.locator('#player-handout')).toBeVisible();
@@ -199,6 +199,7 @@ test('SVGs animate below fog, drag and resize, remain anchored to the locked TV 
   await page.mouse.move(end.x, end.y, { steps: 6 });
   await page.mouse.up();
   let state = await saved(page);
+  await expect(page.locator('#entity-popover')).toBeHidden();
   expect(state.effects[0].x).toBeCloseTo(0.35, 2);
   expect(state.effects[0].y).toBeCloseTo(0.28, 2);
   await page.mouse.click(end.x, end.y);
@@ -211,6 +212,9 @@ test('SVGs animate below fog, drag and resize, remain anchored to the locked TV 
   await page.mouse.up();
   state = await saved(page);
   expect(state.effects[0].width).toBeCloseTo(effect.width * 1.5, 2);
+  await expect(page.locator('#entity-popover')).toBeHidden();
+  await page.locator('[data-tab=entities]').click();
+  await page.locator('[data-entity=effects]').first().click();
   await page.locator('[data-action=effect-visible]').click();
   await expect(player.locator('.animated-effect')).toHaveCount(0);
   await page.locator('[data-action=undo]').click();
@@ -331,10 +335,13 @@ test('SVG imports write real binary assets into the external campaign directory'
     ];
   });
   expect(Buffer.from(bytes).equals(animatedSvg())).toBe(true);
+  const previousMapImage = await page.locator('.map-base-image').getAttribute('src');
   await page.locator('header [data-action=open]').click();
+  await expect(page.locator('.map-base-image')).not.toHaveAttribute('src', previousMapImage!);
+  await expect(page.locator('#toast')).toContainText('«Media campaign» aperta.');
   await expect(page.locator('.animated-effect')).toHaveCount(1);
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
-  await page.locator('.campaign-status [data-action=media]').click();
+  await page.locator('.rail [data-action=media]').click();
   await page
     .locator('#media-input')
     .setInputFiles({ name: 'Delete.svg', mimeType: 'image/svg+xml', buffer: letter });
@@ -373,7 +380,7 @@ test('SVG imports write real binary assets into the external campaign directory'
   ).toEqual([]);
   await page.locator('header [data-action=open]').click();
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
-  await page.locator('.campaign-status [data-action=media]').click();
+  await page.locator('.rail [data-action=media]').click();
   await expect(page.locator('.media-card')).toHaveCount(0);
 });
 
@@ -385,7 +392,7 @@ test('gallery deletion confirms, stops a presented image and persists to cache a
   const player = await context.newPage();
   await player.goto('/index.html?view=player');
   await expect(player.locator('#curtain')).toBeHidden();
-  await page.locator('.campaign-status [data-action=media]').click();
+  await page.locator('.rail [data-action=media]').click();
   await page
     .locator('#media-input')
     .setInputFiles({ name: 'Indizio.svg', mimeType: 'image/svg+xml', buffer: letter });
@@ -417,7 +424,7 @@ test('gallery deletion confirms, stops a presented image and persists to cache a
   ).toBe(false);
   await page.reload();
   await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
-  await page.locator('.campaign-status [data-action=media]').click();
+  await page.locator('.rail [data-action=media]').click();
   await expect(page.locator('.media-card')).toHaveCount(0);
 });
 
@@ -425,7 +432,7 @@ test('new effects accept SVG only, support CSS animation, and protect assets use
   page,
 }) => {
   await ready(page);
-  await page.locator('.campaign-status [data-action=media]').click();
+  await page.locator('.rail [data-action=media]').click();
   await page.locator('[data-media-mode=effects]').click();
   await page.locator('[data-action=media-import]').click();
   await expect(page.locator('#media-input')).toHaveAttribute('accept', '.svg,image/svg+xml');
@@ -458,14 +465,14 @@ test('new effects accept SVG only, support CSS animation, and protect assets use
       return frames.size;
     })
     .toBeGreaterThan(1);
-  await page.locator('.campaign-status [data-action=media]').click();
+  await page.locator('.rail [data-action=media]').click();
   await page.locator('.media-card').click();
   await page.locator('#media-delete').click();
   await expect(page.locator('#toast')).toContainText('Il file è usato');
   await page.keyboard.press('Escape');
   await page.locator('[data-action=undo]').click();
   await expect(page.locator('.animated-effect')).toHaveCount(0);
-  await page.locator('.campaign-status [data-action=media]').click();
+  await page.locator('.rail [data-action=media]').click();
   await page.locator('.media-card').click();
   await page.locator('#media-delete').click();
   await expect(page.locator('#toast')).toContainText('Il file è usato');
@@ -473,7 +480,7 @@ test('new effects accept SVG only, support CSS animation, and protect assets use
   await saved(page);
   await page.reload();
   await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
-  await page.locator('.campaign-status [data-action=media]').click();
+  await page.locator('.rail [data-action=media]').click();
   await page.locator('[data-media-mode=effects]').click();
   await page.locator('.media-card').click();
   await page.locator('#media-delete').click();
@@ -485,7 +492,7 @@ test('ZIP retains gallery animations imported without ever placing them on a map
   page,
 }) => {
   await ready(page);
-  await page.locator('.campaign-status [data-action=media]').click();
+  await page.locator('.rail [data-action=media]').click();
   await page.locator('[data-media-mode=effects]').click();
   await page
     .locator('#media-input')

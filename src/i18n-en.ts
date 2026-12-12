@@ -502,6 +502,29 @@ Promemoria	Reminder
 Bloccata	Locked
 Immagine ai giocatori	Image shown to players
 Chiudi immagine	Close image
+Modalità notte	Night mode
+Passa alla notte	Switch to night
+Passa al giorno	Switch to day
+Disponibile solo la versione giorno	Only the day version is available
+Disponibile solo la versione notte	Only the night version is available
+Scegli mappa	Choose a map
+Mappe nella campagna	Maps in this campaign
+Mostra la mappa ai giocatori	Show the map to players
+Oscura lo schermo dei giocatori	Black out the player screen
+Piazza tesori, pericoli o PNG.	Place treasure, hazards or NPCs.
+Colori personalizzati	Custom colors
+Colore porta	Door color
+Colore bordo	Border color
+Oggetto esistente	Existing object
+Le nuove porte usano gli ultimi colori salvati. Il selettore propone i colori già usati nella campagna. Disattiva Colori personalizzati per tornare ai colori automatici.	New doors use the last saved colors. The picker offers colors already used in the campaign. Disable Custom colors to restore automatic colors.
+La porta occupa il varco tra i due stipiti. I colori personalizzati non cambiano la visibilità ai giocatori.	The door spans the gap between its jambs. Custom colors never change player visibility.
+Clicca i vertici della trappola. Invio o doppio clic per configurare; Esc annulla.	Click the trap vertices. Enter or double-click to configure; Esc cancels.
+L’area della trappola è un poligono. Puoi ridisegnarla dalla mappa dopo il salvataggio.	The trap area is a polygon. Redraw it on the map after saving.
+Scheda aperta: chiudila per spostare gli oggetti sulla mappa.	Card open: close it to move items on the map.
+Chiudi la scheda per spostare o ridimensionare l’animazione sulla mappa.	Close the card to move or resize the animation on the map.
+Clicca per selezionare. Trascina per spostare. Doppio clic per configurare.	Click to select. Drag to move. Double-click to configure.
+Trascina per spostare. Usa le maniglie per ridimensionare. Doppio clic o Invio per modificare.	Drag to move. Use handles to resize. Double-click or press Enter to edit.
+Crea una porta trascinando tra gli stipiti. Per spostare una porta esistente usa Seleziona (V).	Create a door by dragging between jambs. To move an existing door use Select (V).
 `
     .trim()
     .split('\n')

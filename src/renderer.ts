@@ -7,6 +7,7 @@ import {
   doorDiscovered,
   doorEnds,
   doorGeometry,
+  doorPaint,
   doorLeaves,
   segmentDistance,
   spanGeometry,
@@ -420,13 +421,6 @@ export class Stage {
     ctx.beginPath();
     ctx.rect(0, 0, w, h);
     ctx.clip();
-    if (map.atmosphere) {
-      const alpha =
-        0.1 + Math.sin(performance.now() / 430) * 0.022 + Math.sin(performance.now() / 170) * 0.012;
-      ctx.fillStyle =
-        map.phase === 'night' ? `rgba(39,70,126,${alpha + 0.07})` : `rgba(246,140,42,${alpha})`;
-      ctx.fillRect(0, 0, w, h);
-    }
     const grid = this.gridPreview || map.grid;
     if (grid.visible) {
       ctx.save();
@@ -542,7 +536,7 @@ export class Stage {
     }
     ctx.restore();
     this.onFrame();
-    if (map.atmosphere || (this.laser && Date.now() < this.laser.until)) this.render();
+    if (this.laser && Date.now() < this.laser.until) this.render();
   }
   drawRooms(ctx: CanvasRenderingContext2D, w: number, h: number, scale: number) {
     const outline = (points: Point[], label?: string) => {
@@ -666,10 +660,10 @@ export class Stage {
   ) {
     const geometry = doorGeometry(door, w, this.map!.grid.pixels);
     const thickness = Math.max(4 / scale, geometry.width * w * 0.12);
-    const color = door.type === 'secret' ? '#e879f9' : door.open ? '#8bbf9d' : '#d6bd91';
+    const paint = doorPaint(door);
     ctx.save();
-    ctx.strokeStyle = selected ? '#e5ffbd' : color;
-    ctx.fillStyle = door.type === 'secret' ? '#a447b9aa' : '#6c5034';
+    ctx.strokeStyle = selected ? '#e5ffbd' : paint.border;
+    ctx.fillStyle = !door.style && door.type === 'secret' ? '#a447b9aa' : paint.fill;
     ctx.lineWidth = (selected ? 2 : 1.5) / scale;
     if (!doorDiscovered(door)) {
       ctx.globalAlpha = 0.65;

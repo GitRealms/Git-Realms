@@ -39,7 +39,7 @@ async function cached(page: Page) {
   });
 }
 async function openImport(page: Page) {
-  await page.locator('.map-heading [data-action=import-maps]').click();
+  await page.locator('.mapbar [data-action=import-maps]').click();
   await expect(page.locator('[name=mapDay]')).toBeVisible();
 }
 
@@ -76,7 +76,7 @@ test('loads PNG day/night into a blank campaign, validates before mutation, pres
     .setInputFiles({ name: 'fortezza.png', mimeType: 'image/png', buffer: night });
   await page.locator('#modal button[type=submit]').click();
   await expect(page.locator('#modal')).not.toBeVisible();
-  await expect(page.locator('#map-title')).toHaveText('La fortezza');
+  await expect(page.locator('#map-select option:checked')).toHaveText('La fortezza');
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   const after = await cached(page),
     imported = after.campaign.maps[after.campaign.activeMap];
@@ -110,8 +110,8 @@ test('loads PNG day/night into a blank campaign, validates before mutation, pres
   await expect(page.locator('#notes-preview')).toContainText('Appunti del tavolo da conservare');
   await page.locator('#map-select').selectOption(after.campaign.activeMap);
   await page.reload();
-  await expect(page.locator('#map-title')).toHaveText('La fortezza');
-  await expect(page.locator('[data-phase=night]')).toBeEnabled();
+  await expect(page.locator('#map-select option:checked')).toHaveText('La fortezza');
+  await expect(page.locator('[data-action=phase-toggle]')).toBeEnabled();
 });
 
 test('day and night are independently optional, English UI works, repeat imports never overwrite earlier maps', async ({
@@ -127,8 +127,8 @@ test('day and night are independently optional, English UI works, repeat imports
   await expect(page.locator('[name=mapTitle]')).toHaveValue('Moon');
   await page.locator('#modal button[type=submit]').click();
   await expect(page.locator('#modal')).not.toBeVisible();
-  await expect(page.locator('[data-phase=day]')).toBeDisabled();
-  await expect(page.locator('[data-phase=night]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-action=phase-toggle]')).toBeDisabled();
+  await expect(page.locator('[data-action=phase-toggle]')).toHaveAttribute('aria-checked', 'true');
   const first = await cached(page),
     nightId = first.campaign.activeMap;
   expect(first.campaign.maps[nightId].sources.day).toBeUndefined();
@@ -139,7 +139,7 @@ test('day and night are independently optional, English UI works, repeat imports
     .setInputFiles({ name: 'moon_day.png', mimeType: 'image/png', buffer: await png(page) });
   await page.locator('#modal button[type=submit]').click();
   await expect(page.locator('#modal')).not.toBeVisible();
-  await expect(page.locator('[data-phase=night]')).toBeDisabled();
+  await expect(page.locator('[data-action=phase-toggle]')).toBeDisabled();
   const second = await cached(page);
   expect(Object.keys(second.campaign.maps)).toHaveLength(3);
   expect(second.campaign.maps[nightId]).toEqual(first.campaign.maps[nightId]);

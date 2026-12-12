@@ -67,6 +67,10 @@ Supported map images: PNG, JPEG, WebP, AVIF and SVG. Keep original map dimension
 
 ## At the table
 
+In **Door configuration**, enable **Custom colors** to choose fill and border. New doors reuse the last saved colors; the picker offers colors from the campaign. Disable the checkbox for automatic colors. Color choices never reveal secret doors or traps.
+
+With **Select (V)**, a single click selects an existing item without opening a card. Drag it to move, or use door endpoint and animation handles to adjust geometry. Double-click, **Edit** or Enter opens its card. Fog tools and open cards prevent item movement; close the card and switch to Select to resume moving.
+
 The **?** button in the side rail opens the complete manual, including keyboard shortcuts.
 
 - **Player screen:** allow popups, move the window to the TV and double-click for fullscreen. Black out TV hides preparation. Lock the Player camera while exploring privately; send the GM framing with the screen button.
@@ -78,11 +82,11 @@ The **?** button in the side rail opens the complete manual, including keyboard 
 
 Map effects now import self-contained SVGs animated with CSS or SMIL, with dimensions or a viewBox. JavaScript and external resources are unavailable in image mode. Existing GIF assets remain compatible. In the gallery, select an asset and click **Delete file**, then confirm. This deletes it from the campaign and connected folder; a presented image returns the TV to the map. Files used on a map or in undo history are protected: remove their instances, save and reopen the campaign first.
 
-### Trap pins and optional areas
+### Traps: draw the polygon, then configure
 
-Use **Trap (H)** or Marker → Trap. Add trigger, detection/DC, disarming/DC, effect and private notes. The quick panel controls Armed, Discovered, Disarmed and Triggered without automatic activation, damage or sharing.
+Use **Trap (H)** and place polygon vertices. Finish with Enter, double-click or Complete, then configure the name, trigger, detection/DC, disarming/DC, effect and private notes. Save creates one trap with its area; Cancel leaves nothing behind. The Door tool always creates a door with an optional attached trap; use Trap for standalone traps. The quick panel controls Armed, Discovered, Disarmed and Triggered without automatic activation, damage or sharing.
 
-Use **Draw area** for a rectangle, circle or polygon. Drag a rectangle’s diagonal or outward from a circle’s center; click polygon vertices and finish with Enter/double-click. Backspace removes a vertex and Esc cancels. Select and drag the pin or area to move both. Redraw area changes shape/size; Remove area keeps the pin.
+New areas are always polygons. Use **Redraw area**, place vertices and finish with Enter/double-click. Existing rectangle and circle areas remain compatible. Backspace removes a vertex and Esc cancels. Select and drag the pin or area to move both. Redraw area changes shape/size; Remove area keeps the pin.
 
 **Show to players** explicitly shares only symbol, status and geometry below fog. Private names, DCs, triggers, effects and notes never enter the Player payload. NPCs, treasure and hazard notes stay private. Legacy traps retain their IDs and notes and default to Armed with sharing disabled. State and geometry persist through saves, ZIP export and undo/redo.
 

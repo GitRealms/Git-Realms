@@ -1,11 +1,25 @@
 import { createDialog } from './dialog.ts';
 import { bootPlayer } from './player.ts';
 import { openDoorEditor } from './door-ui.ts';
-import { attachedTrap, doorDiscovered, doorEnds, isDoor, spanGeometry } from './doors.ts';
+import {
+  attachedTrap,
+  doorDiscovered,
+  doorEnds,
+  doorPaint,
+  isDoor,
+  spanGeometry,
+  validDoorStyle,
+} from './doors.ts';
 import { registerPWA } from './pwa.ts';
 import { campaignArchive } from './campaign-archive.ts';
 import { imageBlob } from './media-paths.ts';
-import { areaPoints, entityDefinitions, trapDetails, trapStatuses, validArea } from './entities.ts';
+import {
+  defaultTrap,
+  entityDefinitions,
+  trapDetails,
+  trapStatuses,
+  validArea,
+} from './entities.ts';
 import { markerEditorHTML, mountMarkerEditor, trapPanelHTML } from './marker-ui.ts';
 import type {
   AnyEntity,
@@ -51,7 +65,14 @@ import {
 } from './storage.ts';
 import { Fog, loadImage, Stage } from './renderer.ts';
 import { openPlayer, TableSync } from './sync.ts';
-import { brushContext, icon, masterShell, tools, onDialogLeave } from './ui.ts';
+import {
+  brushContext,
+  icon,
+  installButtonTooltips,
+  masterShell,
+  tools,
+  onDialogLeave,
+} from './ui.ts';
 import { demoSession } from './demo.ts';
 import { discoverCampaigns, discoverImported } from './library.ts';
 import { History } from './history.ts';
@@ -69,6 +90,7 @@ const $ = <T extends HTMLElement = HTMLElement>(selector: string) =>
 const app = $('#app');
 const modal = $<HTMLDialogElement>('#modal');
 installTranslations();
+installButtonTooltips();
 let toastTimer: ReturnType<typeof setTimeout>;
 function toast(message: string) {
   $('#toast').textContent = message;
@@ -140,16 +162,26 @@ async function bootMaster() {
   let notesEditing = false;
   let loading = false;
   let playerLastSeen = 0;
+  let playerConnectionState: boolean | undefined;
+  let networkConnectionState: boolean | undefined;
   let selected: { kind: EntityKind; item: AnyEntity } | null = null;
   let space = false;
   let calibrationActive = false;
   let presentedHandout: { path: string; blob: Blob; title: string } | null = null;
   let mediaMode: MediaMode = 'handouts';
   let effectSignature = '';
+  let mapOptionsSignature = '';
   let selectedRoom: Room | null = null;
   let polygon: Point[] = [];
-  let areaTarget: { id: string; shape: AreaGeometry['shape']; kind?: 'doors' } | null = null;
+  let areaTarget: { id: string; kind?: 'doors' } | null = null;
   let doorAlignment: Door | null = null;
+  let lastDoorStyle: Door['style'];
+  try {
+    const stored = JSON.parse(localStorage.getItem('gitrealms-door-style') || 'null');
+    if (validDoorStyle(stored)) lastDoorStyle = { fill: stored.fill, border: stored.border };
+  } catch {
+    /* Preferences may be unavailable; campaign styles remain authoritative. */
+  }
   let brushBefore: Promise<Blob> | undefined;
   let brushStrokes: BrushStroke[] = [];
   const histories = new Map<string, History>();
@@ -368,19 +400,34 @@ async function bootMaster() {
     $('#handout-status').hidden = !presentedHandout;
     $('#handout-title').textContent = presentedHandout?.title || '';
     $('#handout-title').title = presentedHandout?.title || '';
-    delete $('#map-title').dataset.i18n;
-    $('#map-title').textContent = map().title;
-    $<HTMLSelectElement>('#map-select').innerHTML = session.infos
-      .map(
-        (info) =>
-          `<option value="${e(info.id)}" ${info.id === campaign.activeMap ? 'selected' : ''}>${e(campaign.maps[info.id].title)}</option>`,
-      )
-      .join('');
-    document.querySelectorAll<HTMLButtonElement>('[data-phase]').forEach((node) => {
-      node.classList.toggle('active', node.dataset.phase === map().phase);
-      node.disabled = !map().sources[node.dataset.phase as 'day' | 'night'];
-      node.setAttribute('aria-pressed', String(node.dataset.phase === map().phase));
-    });
+    const options = session.infos.map((info) => ({
+      id: info.id,
+      title: campaign.maps[info.id].title,
+    }));
+    const signature = JSON.stringify(options);
+    const select = $<HTMLSelectElement>('#map-select');
+    if (signature !== mapOptionsSignature) {
+      select.innerHTML = options
+        .map((info) => `<option value="${e(info.id)}">${e(info.title)}</option>`)
+        .join('');
+      mapOptionsSignature = signature;
+    }
+    select.value = campaign.activeMap;
+    $('#map-count').textContent = String(session.infos.length);
+    const phase = map().phase;
+    const nextPhase = phase === 'day' ? 'night' : 'day';
+    const toggle = $<HTMLButtonElement>('[data-action="phase-toggle"]');
+    toggle.disabled = !map().sources[nextPhase];
+    toggle.dataset.phase = phase;
+    toggle.setAttribute('aria-checked', String(phase === 'night'));
+    toggle.title = toggle.disabled
+      ? phase === 'day'
+        ? 'Disponibile solo la versione giorno'
+        : 'Disponibile solo la versione notte'
+      : phase === 'day'
+        ? 'Passa alla notte'
+        : 'Passa al giorno';
+    toggle.innerHTML = icon(phase === 'day' ? 'sun' : 'moon');
     $('[data-action="curtain"]').setAttribute('aria-pressed', String(campaign.curtain));
     $('[data-action="curtain"]').innerHTML =
       `${icon(campaign.curtain ? 'eye' : 'eyeoff')}<span>${campaign.curtain ? 'Riapri TV' : 'Oscura TV'}</span>`;
@@ -393,9 +440,14 @@ async function bootMaster() {
       'aria-label',
       map().playerView.locked ? 'Segui vista Master' : 'Blocca vista Player',
     );
-    $('[data-action="atmosphere"]').setAttribute('aria-pressed', String(map().atmosphere));
-    $('#map-caption').innerHTML =
-      `<span class="status-dot ${campaign.curtain ? 'amber' : ''}"></span>${campaign.curtain ? 'Sipario attivo · I giocatori vedono solo nero.' : session.demo ? 'Mappa dimostrativa · Apri la tua campagna per iniziare.' : `${e(session.infos.length)} mappe · Tutto resta sul tuo dispositivo.`}`;
+    $('[data-action="curtain"]').setAttribute(
+      'title',
+      campaign.curtain ? 'Mostra la mappa ai giocatori' : 'Oscura lo schermo dei giocatori',
+    );
+    $('[data-action="curtain"]').setAttribute(
+      'aria-label',
+      campaign.curtain ? 'Riapri TV' : 'Oscura TV',
+    );
   }
 
   function renderSidebar() {
@@ -469,9 +521,10 @@ async function bootMaster() {
     if (scene.effects.length)
       $('#entity-list').innerHTML +=
         `<h3 class="entity-section-title">${icon('flame')} Animazioni (${scene.effects.length})</h3>${scene.effects.map((effect) => `<div class="entity-row">${icon('flame')}<button class="entity-select" data-entity="effects" data-id="${e(effect.id)}"><span>${e(effect.name)}<small>${effect.visible ? 'Sotto la nebbia' : 'Solo Master'}</small></span></button></div>`).join('')}`;
-    if (selected?.kind === 'creatures') showCreature(selected.item as Creature);
-    if (selected?.kind === 'effects') showEffect(selected.item as AnimatedEffect);
-    if (selected?.kind === 'markers' && (selected.item as Marker).kind === 'trap')
+    const inspecting = !$('#entity-popover').hidden;
+    if (inspecting && selected?.kind === 'creatures') showCreature(selected.item as Creature);
+    if (inspecting && selected?.kind === 'effects') showEffect(selected.item as AnimatedEffect);
+    if (inspecting && selected?.kind === 'markers' && (selected.item as Marker).kind === 'trap')
       showTrap(selected.item as Marker);
   }
   function setTab(tab: string) {
@@ -483,6 +536,7 @@ async function bootMaster() {
   }
   function setTool(next: Tool) {
     if (next !== tool) {
+      $('#entity-popover').hidden = true;
       polygon = [];
       areaTarget = null;
       stage.draftRegion = null;
@@ -497,26 +551,37 @@ async function bootMaster() {
     });
     $('#contextbar').innerHTML =
       tool === 'door'
-        ? '<span class="context-hint">Trascina dal primo stipite al secondo. Esc annulla.</span>'
+        ? '<span class="context-hint">Crea una porta trascinando tra gli stipiti. Per spostare una porta esistente usa Seleziona (V).</span>'
         : brushContext(tool, brushSize, brushShape);
     stage.canvas.style.cursor =
       tool === 'select' ? 'default' : tool === 'reveal' || tool === 'cover' ? 'none' : 'crosshair';
     stage.render();
   }
 
-  function chooseEntity(kind: EntityKind, item: AnyEntity) {
+  function selectEntity(kind: EntityKind, item: AnyEntity, actions = true) {
     selected = { kind, item };
     stage.selected = item.id;
+    $('#entity-popover').hidden = true;
+    if (tool === 'select')
+      $('#contextbar').innerHTML = actions
+        ? `<span class="context-hint">Trascina per spostare. Usa le maniglie per ridimensionare. Doppio clic o Invio per modificare.</span>${button('Modifica', 'edit-selected')}`
+        : brushContext(tool, brushSize, brushShape);
     stage.render();
+  }
+  function chooseEntity(kind: EntityKind, item: AnyEntity) {
+    selectEntity(kind, item, false);
     if (kind === 'effects') showEffect(item as AnimatedEffect);
     else if (kind === 'creatures') showCreature(item as Creature);
     else if (kind === 'doors') doorDialog(item as Door);
     else if (kind === 'markers' && (item as Marker).kind === 'trap') showTrap(item as Marker);
-    else if (kind === 'spells') {
+    else if (kind === 'spells' && tool === 'spell') {
       map().spells = map().spells.filter((s) => s.id !== item.id);
       selected = null;
       changed();
     } else editEntity(kind, item);
+    if (tool === 'select' && !$('#entity-popover').hidden)
+      $('#contextbar').innerHTML =
+        '<span class="context-hint">Scheda aperta: chiudila per spostare gli oggetti sulla mappa.</span>';
   }
   function showTrap(marker: Marker) {
     const pop = $('#entity-popover');
@@ -539,14 +604,12 @@ async function bootMaster() {
   function beginTrapArea() {
     const marker = selectedTrap();
     if (!marker) return;
-    const shape = $<HTMLSelectElement>('#trap-area-shape').value as AreaGeometry['shape'];
     $('#entity-popover').hidden = true;
-    setTool(shape === 'polygon' ? 'room-poly' : shape === 'circle' ? 'area-circle' : 'room-rect');
-    areaTarget = { id: marker.id, shape };
+    setTool('room-poly');
+    areaTarget = { id: marker.id };
     polygon = [];
-    $('#contextbar').innerHTML =
-      `<span class="context-hint">${shape === 'polygon' ? 'Clicca i vertici. Invio o doppio clic per completare; Esc annulla.' : shape === 'circle' ? 'Trascina dal centro per disegnare il cerchio. Esc annulla.' : 'Trascina un rettangolo per la trappola. Esc annulla.'}</span>`;
   }
+
   function finishTrapArea(points: Point[]) {
     const target = areaTarget;
     if (target?.kind === 'doors') {
@@ -578,19 +641,10 @@ async function bootMaster() {
       x: (Math.min(...xs) + Math.max(...xs)) / 2,
       y: (Math.min(...ys) + Math.max(...ys)) / 2,
     };
-    const area: AreaGeometry =
-      target.shape === 'polygon'
-        ? {
-            shape: 'polygon',
-            points: points.map((p) => ({ x: p.x - center.x, y: p.y - center.y })),
-          }
-        : target.shape === 'rectangle'
-          ? {
-              shape: 'rectangle',
-              width: Math.max(...xs) - Math.min(...xs),
-              height: Math.max(...ys) - Math.min(...ys),
-            }
-          : { shape: 'circle', radius: (Math.max(...xs) - Math.min(...xs)) / 2 };
+    const area: AreaGeometry = {
+      shape: 'polygon',
+      points: points.map((p) => ({ x: p.x - center.x, y: p.y - center.y })),
+    };
     if (!validArea(area)) {
       toast('Disegna un’area con dimensioni valide.');
       return;
@@ -614,37 +668,51 @@ async function bootMaster() {
   }
   function editDoor(door: Door, fresh = false) {
     if (!fresh) selected = { kind: 'doors', item: door };
-    openDoorEditor(dialog, door, {
-      fresh,
-      save: (draft) => {
-        Object.assign(door, draft);
-        if (!draft.components) delete door.components;
-        if (fresh) map().doors.push(door);
-        changed({ label: fresh ? 'Aggiungi porta' : 'Modifica elemento' });
-        modal.close();
-        selected = { kind: 'doors', item: door };
-        stage.selected = door.id;
-        if (fresh) setTool('select');
-        stage.render();
+    openDoorEditor(
+      dialog,
+      fresh && lastDoorStyle ? { ...door, style: { ...lastDoorStyle } } : door,
+      {
+        fresh,
+        colors: Object.values(campaign.maps).flatMap((map) =>
+          map.doors.flatMap((door) => Object.values(doorPaint(door))),
+        ),
+        save: (draft) => {
+          Object.assign(door, draft);
+          if (!draft.components) delete door.components;
+          if (!draft.style) delete door.style;
+          if (isDoor(draft)) {
+            lastDoorStyle = { ...doorPaint(draft) };
+            try {
+              localStorage.setItem('gitrealms-door-style', JSON.stringify(lastDoorStyle));
+            } catch {
+              /* Campaign saving does not depend on preferences. */
+            }
+          }
+          if (fresh) map().doors.push(door);
+          changed({ label: fresh ? 'Aggiungi porta' : 'Modifica elemento' });
+          modal.close();
+          selected = { kind: 'doors', item: door };
+          stage.selected = door.id;
+          if (fresh) setTool('select');
+          stage.render();
+        },
+        align: () => {
+          modal.close();
+          setTool('door');
+          doorAlignment = door;
+          $('#contextbar').innerHTML =
+            '<span class="context-hint">Trascina dal primo stipite al secondo. Esc annulla.</span>';
+        },
+        area: () => {
+          setTool('room-poly');
+          areaTarget = { id: door.id, kind: 'doors' };
+          polygon = [];
+        },
       },
-      align: () => {
-        modal.close();
-        setTool('door');
-        doorAlignment = door;
-        $('#contextbar').innerHTML =
-          '<span class="context-hint">Trascina dal primo stipite al secondo. Esc annulla.</span>';
-      },
-      area: (shape) => {
-        setTool(
-          shape === 'polygon' ? 'room-poly' : shape === 'circle' ? 'area-circle' : 'room-rect',
-        );
-        areaTarget = { id: door.id, kind: 'doors', shape };
-        polygon = [];
-      },
-    });
+    );
     if (!fresh) $('#modal-title').dataset.userText = 'true';
   }
-  function editEntity(kind: EntityKind, existing?: AnyEntity, point?: Point) {
+  function editEntity(kind: EntityKind, existing?: AnyEntity, point?: Point, fresh = !existing) {
     if (kind === 'doors') {
       editDoor(
         (existing as Door) || {
@@ -656,7 +724,7 @@ async function bootMaster() {
           requirement: '',
           geometry: { width: map().grid.pixels / stage.image!.width, angle: 0 },
         },
-        !existing,
+        fresh,
       );
       return;
     }
@@ -664,12 +732,16 @@ async function bootMaster() {
       editEffect(existing as AnimatedEffect);
       return;
     }
-    const item = (existing || { id: uid(), ...point }) as AnyEntity;
+    const item = (existing || {
+      id: uid(),
+      ...point,
+      ...(kind === 'markers' ? { kind: 'danger' } : {}),
+    }) as AnyEntity;
     let content = '',
       title = '';
     if (kind === 'creatures') {
       const c = item as Creature;
-      title = existing ? 'Modifica creatura' : 'Prepara un incontro';
+      title = !fresh ? 'Modifica creatura' : 'Prepara un incontro';
       content =
         field(
           'Nome della creatura',
@@ -684,11 +756,11 @@ async function bootMaster() {
         '<p class="file-warning">Scheda riservata al Master. Sul tavolo la creatura è rappresentata dalla sua statuetta.</p>';
     } else if (kind === 'markers') {
       const m = item as Marker;
-      title = existing ? 'Modifica segnalino' : 'Un dettaglio sulla mappa';
+      title = !fresh ? 'Modifica segnalino' : 'Un dettaglio sulla mappa';
       content = markerEditorHTML(m);
     } else if (kind === 'pins') {
       const p = item as Pin;
-      title = existing ? `Pin ${p.number}` : 'Un luogo da ricordare';
+      title = !fresh ? `Pin ${p.number}` : 'Un luogo da ricordare';
       content =
         field('Titolo', 'title', p.title || '', 'text', 'required maxlength="100"') +
         area('Appunti riservati', 'notes', p.notes || '');
@@ -723,9 +795,9 @@ async function bootMaster() {
     dialog(
       title,
       content,
-      `${existing ? button('Elimina', 'delete-selected', 'danger') : ''}${button('Annulla', 'close-modal')}<button class="button primary" type="submit">${existing ? 'Salva modifiche' : 'Aggiungi alla mappa'}</button>`,
+      `${!fresh ? button('Elimina', 'delete-selected', 'danger') : ''}${button('Annulla', 'close-modal')}<button class="button primary" type="submit">${!fresh ? 'Salva modifiche' : 'Aggiungi alla mappa'}</button>`,
     );
-    if (existing) selected = { kind, item };
+    if (!fresh) selected = { kind, item };
     const readMarkerDetails =
       kind === 'markers'
         ? mountMarkerEditor($<HTMLFormElement>('#dialog-form'), item as Marker)
@@ -767,7 +839,7 @@ async function bootMaster() {
           radius: number('radius'),
           angle: (number('angle') * Math.PI) / 180,
         });
-      if (!existing) (map()[kind] as AnyEntity[]).push(item);
+      if (fresh) (map()[kind] as AnyEntity[]).push(item);
       modal.close();
       selected = null;
       $('#entity-popover').hidden = true;
@@ -1030,7 +1102,7 @@ async function bootMaster() {
   function showEffect(effect: AnimatedEffect) {
     const pop = $('#entity-popover');
     pop.hidden = false;
-    pop.innerHTML = `<div class="popover-heading"><h3>${e(effect.name)}</h3><button class="icon-button" data-action="close-popover" aria-label="Chiudi animazione">${icon('close')}</button></div><p class="popover-meta">${effect.visible ? 'Visibile nella zona esplorata' : 'Solo Master'} · ${Math.round(effect.width * 100)}% della mappa</p><p class="popover-notes">Trascina per spostare. Usa il quadratino in basso a destra per ridimensionare.</p><div class="popover-actions">${button(effect.visible ? 'Nascondi' : 'Mostra', 'effect-visible')}${button('Ruota +90°', 'effect-rotate')}</div><div class="popover-actions">${button('Modifica', 'edit-selected')}${button('Elimina', 'delete-selected')}</div>`;
+    pop.innerHTML = `<div class="popover-heading"><h3>${e(effect.name)}</h3><button class="icon-button" data-action="close-popover" aria-label="Chiudi animazione">${icon('close')}</button></div><p class="popover-meta">${effect.visible ? 'Visibile nella zona esplorata' : 'Solo Master'} · ${Math.round(effect.width * 100)}% della mappa</p><p class="popover-notes">Chiudi la scheda per spostare o ridimensionare l’animazione sulla mappa.</p><div class="popover-actions">${button(effect.visible ? 'Nascondi' : 'Mostra', 'effect-visible')}${button('Ruota +90°', 'effect-rotate')}</div><div class="popover-actions">${button('Modifica', 'edit-selected')}${button('Elimina', 'delete-selected')}</div>`;
   }
   function editEffect(effect: AnimatedEffect) {
     selected = { kind: 'effects', item: effect };
@@ -1250,7 +1322,40 @@ async function bootMaster() {
       return;
     }
     if (areaTarget) finishTrapArea([...polygon]);
-    else createRoom([...polygon]);
+    else if (tool === 'trap') {
+      const points = [...polygon];
+      const x = (Math.min(...points.map((p) => p.x)) + Math.max(...points.map((p) => p.x))) / 2;
+      const y = (Math.min(...points.map((p) => p.y)) + Math.max(...points.map((p) => p.y))) / 2;
+      const area: AreaGeometry = {
+        shape: 'polygon',
+        points: points.map((p) => ({ x: p.x - x, y: p.y - y })),
+      };
+      if (!validArea(area)) {
+        toast('Disegna un’area con dimensioni valide.');
+        return;
+      }
+      setTool('select');
+      stage.draftRegion = { points };
+      editEntity(
+        'markers',
+        {
+          id: uid(),
+          x,
+          y,
+          kind: 'trap',
+          name: tr('Trappola'),
+          notes: '',
+          visible: false,
+          details: { ...defaultTrap(), area },
+        },
+        undefined,
+        true,
+      );
+      onDialogLeave(modal, () => {
+        stage.draftRegion = null;
+        stage.render();
+      });
+    } else createRoom([...polygon]);
   }
   function help() {
     dialog(
@@ -1418,15 +1523,19 @@ async function bootMaster() {
           : 'Vista Player aperta. Trascinala sulla TV e fai doppio clic per lo schermo intero.',
       );
     },
+    'phase-toggle': () => {
+      const phase = map().phase === 'day' ? 'night' : 'day';
+      const image = currentRuntime.images[phase];
+      if (!image) return;
+      map().phase = phase;
+      stage.image = image;
+      renderHeader();
+      changed({ sidebar: false });
+    },
     curtain: () => {
       campaign.curtain = !campaign.curtain;
       renderHeader();
       changed({ sidebar: false, record: false });
-    },
-    atmosphere: () => {
-      map().atmosphere = !map().atmosphere;
-      renderHeader();
-      changed({ sidebar: false });
     },
     fit: () => {
       map().viewport = { x: 0, y: 0, zoom: 1 };
@@ -1484,6 +1593,7 @@ async function bootMaster() {
       $('#entity-popover').hidden = true;
       selected = null;
       stage.selected = null;
+      setTool(tool);
       stage.render();
     },
     'edit-selected': () => {
@@ -1613,12 +1723,6 @@ async function bootMaster() {
     }
     if (node.dataset.tool) setTool(node.dataset.tool as Tool);
     if (node.dataset.tab) setTab(node.dataset.tab);
-    if (node.dataset.phase) {
-      map().phase = node.dataset.phase as 'day' | 'night';
-      stage.image = currentRuntime.images[map().phase];
-      renderHeader();
-      changed({ sidebar: false });
-    }
     if (node.dataset.shape) {
       brushShape = node.dataset.shape as 'circle' | 'square';
       setTool(tool);
@@ -1722,16 +1826,7 @@ async function bootMaster() {
       void importMedia([...(event.dataTransfer?.files || [])], 'effects', position).catch(report);
   });
   interface Gesture {
-    kind:
-      | 'pan'
-      | 'brush'
-      | 'measure'
-      | 'drag'
-      | 'click'
-      | 'rectangle'
-      | 'resize'
-      | 'area-circle'
-      | 'door-span';
+    kind: 'pan' | 'brush' | 'measure' | 'drag' | 'click' | 'rectangle' | 'resize' | 'door-span';
     start: Point;
     last: Point;
     client: Point;
@@ -1775,6 +1870,8 @@ async function bootMaster() {
       return;
     }
     if (event.button !== 0 || !inside(p)) return;
+    // Reading a non-modal information card must never move items behind it.
+    if (tool === 'select' && !$('#entity-popover').hidden) return;
     if (tool === 'door') {
       gesture = { ...base, kind: 'door-span' };
       stage.draftDoor = { from: p, to: p };
@@ -1815,12 +1912,7 @@ async function bootMaster() {
       };
       return;
     }
-    if (tool === 'area-circle') {
-      gesture = { ...base, kind: 'area-circle' };
-      stage.draftRegion = { points: [p] };
-      return;
-    }
-    if (tool === 'room-poly') {
+    if (tool === 'room-poly' || tool === 'trap') {
       if (event.detail > 1) return;
       if (
         !polygon.length ||
@@ -1853,6 +1945,7 @@ async function bootMaster() {
       return;
     }
     if (tool === 'select' && hit) {
+      selectEntity(hit.kind, hit.item);
       gesture = { ...base, kind: 'drag', entity: hit, original: { x: hit.item.x, y: hit.item.y } };
       return;
     }
@@ -1879,7 +1972,7 @@ async function bootMaster() {
     if (tool === 'reveal' || tool === 'cover')
       stage.cursor = inside(p) ? { ...p, size: brushSize, shape: brushShape, mode: tool } : null;
     if (!gesture) {
-      if (tool === 'room-poly' && polygon.length)
+      if ((tool === 'room-poly' || tool === 'trap') && polygon.length)
         stage.draftRegion = {
           points: [...polygon],
           hover: { x: clamp(p.x, 0, 1), y: clamp(p.y, 0, 1) },
@@ -1921,20 +2014,6 @@ async function bootMaster() {
       effect.width = original.width * factor;
       effect.height = original.height * factor;
       changed({ record: false, sidebar: false });
-    } else if (g.kind === 'area-circle') {
-      const q = { x: clamp(p.x, 0, 1), y: clamp(p.y, 0, 1) };
-      const radius =
-        Math.hypot((q.x - g.start.x) * stage.image.width, (q.y - g.start.y) * stage.image.height) /
-        stage.image.width;
-      stage.draftRegion = {
-        points: areaPoints(
-          g.start,
-          { shape: 'circle', radius },
-          stage.image.width,
-          stage.image.height,
-        ),
-      };
-      stage.render();
     } else if (g.kind === 'rectangle') {
       const q = { x: clamp(p.x, 0, 1), y: clamp(p.y, 0, 1) };
       stage.draftRegion = {
@@ -1976,7 +2055,7 @@ async function bootMaster() {
         doorAlignment = null;
         changed({ label: 'Allinea porta' });
         setTool('select');
-        chooseEntity('doors', door);
+        selectEntity('doors', door);
       } else
         editDoor(
           {
@@ -2019,15 +2098,6 @@ async function bootMaster() {
       changed({ label: 'Ridimensiona animazione' });
       return;
     }
-    if (g.kind === 'area-circle') {
-      const points = stage.draftRegion?.points;
-      if (g.moved && points && points.length > 3 && areaTarget) finishTrapArea(points);
-      else {
-        stage.draftRegion = null;
-        stage.render();
-      }
-      return;
-    }
     if (g.kind === 'rectangle') {
       const points = stage.draftRegion?.points;
       if (
@@ -2044,13 +2114,12 @@ async function bootMaster() {
       return;
     }
     if (g.kind === 'pan' && !g.moved && g.entity && event.button === 2) {
-      selected = g.entity;
+      selectEntity(g.entity.kind, g.entity.item, false);
       editEntity(g.entity.kind, g.entity.item);
       return;
     }
     if (g.kind === 'drag') {
-      if (!g.moved && g.entity) chooseEntity(g.entity.kind, g.entity.item);
-      else changed({ label: 'Sposta elemento' });
+      if (g.moved) changed({ label: 'Sposta elemento' });
       return;
     }
     if (g.kind === 'measure' && tool === 'calibrate') {
@@ -2099,19 +2168,24 @@ async function bootMaster() {
     }
     if (kind) editEntity(kind, undefined, p);
     else {
-      const room = [...map().rooms].reverse().find((room) => pointInRoom(p, room.points));
-      if (room) {
-        roomDialog(room);
-        return;
-      }
       selected = null;
       stage.selected = null;
       $('#entity-popover').hidden = true;
+      setTool(tool);
       stage.render();
     }
   };
-  stage.canvas.addEventListener('dblclick', () => {
-    if (tool === 'room-poly' && !modal.open) finishPolygon();
+  stage.canvas.addEventListener('dblclick', (event) => {
+    if ((tool === 'room-poly' || tool === 'trap') && !modal.open) finishPolygon();
+    else if (tool === 'select' && !modal.open && !loading && stage.image) {
+      const point = stage.point(event);
+      const hit = stage.hit(point);
+      if (hit) chooseEntity(hit.kind, hit.item);
+      else {
+        const room = [...map().rooms].reverse().find((room) => pointInRoom(point, room.points));
+        if (room) roomDialog(room);
+      }
+    }
   });
   stage.canvas.addEventListener('pointerup', finishGesture);
   stage.canvas.addEventListener('pointercancel', finishGesture);
@@ -2148,12 +2222,12 @@ async function bootMaster() {
       event.preventDefault();
       space = true;
     }
-    if (event.key === 'Enter' && tool === 'room-poly' && !modal.open) {
+    if (event.key === 'Enter' && (tool === 'room-poly' || tool === 'trap') && !modal.open) {
       event.preventDefault();
       finishPolygon();
       return;
     }
-    if (event.key === 'Backspace' && tool === 'room-poly' && !modal.open) {
+    if (event.key === 'Backspace' && (tool === 'room-poly' || tool === 'trap') && !modal.open) {
       event.preventDefault();
       polygon.pop();
       stage.draftRegion = polygon.length ? { points: [...polygon] } : null;
@@ -2178,9 +2252,21 @@ async function bootMaster() {
       stage.selected = null;
       $('#entity-popover').hidden = true;
       send('MEASURE', { measure: null });
+      setTool(tool);
       stage.render();
     }
     if (modal.open) return;
+    if (
+      event.key === 'Enter' &&
+      tool === 'select' &&
+      selected &&
+      !gesture &&
+      event.target === stage.canvas
+    ) {
+      event.preventDefault();
+      chooseEntity(selected.kind, selected.item);
+      return;
+    }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
       event.preventDefault();
       void stepHistory(event.shiftKey ? 'redo' : 'undo').catch(report);
@@ -2215,14 +2301,22 @@ async function bootMaster() {
   });
   setInterval(() => {
     const connected = Date.now() - playerLastSeen < 5000;
-    $('#player-status').innerHTML =
-      `<span class="status-dot ${connected ? '' : 'muted'}"></span>${connected ? 'Player collegato' : 'Player non collegato'}`;
-    $('#connection-status').textContent = navigator.onLine
-      ? 'Pronto anche offline'
-      : 'Offline · Il tavolo continua';
+    if (connected !== playerConnectionState) {
+      playerConnectionState = connected;
+      const label = connected ? 'Player collegato' : 'Player non collegato';
+      $('#player-status').innerHTML =
+        `<span class="status-dot ${connected ? '' : 'muted'}"></span>${label}`;
+      $('#player-status').title = label;
+    }
+    if (navigator.onLine !== networkConnectionState) {
+      networkConnectionState = navigator.onLine;
+      $('#connection-status').textContent = navigator.onLine
+        ? 'Pronto anche offline'
+        : 'Offline · Il tavolo continua';
+    }
   }, 2000);
 
-  for (const action of ['save', 'player', 'curtain', 'atmosphere', 'media', 'import-maps']) {
+  for (const action of ['save', 'player', 'curtain', 'media', 'import-maps', 'phase-toggle']) {
     document.querySelectorAll<HTMLButtonElement>(`[data-action="${action}"]`).forEach((node) => {
       node.disabled = true;
       node.dataset.needsMap = 'true';

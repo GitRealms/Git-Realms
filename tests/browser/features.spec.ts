@@ -81,7 +81,7 @@ test('rectangle and polygon rooms reveal pixels, stay private and undo/redo rest
   expect((await cachedMap(page)).rooms).toHaveLength(1);
   await page.locator('[data-tool=select]').click();
   const c = await point(page, 0.25, 0.27);
-  await page.mouse.click(c.x, c.y);
+  await page.mouse.dblclick(c.x, c.y);
   await page.locator('[data-action=room-cover]').click();
   await expect.poll(() => pixel(player, 0.25, 0.27)).toBe('0,0,0');
   await page.keyboard.press('ControlOrMeta+z');

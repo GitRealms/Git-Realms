@@ -100,7 +100,7 @@ export const tr = (text: string) => translate(text, language);
 const protectedContainers =
   '[data-user-text],#notes-preview:not([data-i18n]),textarea,.requirement';
 const protectedDirect =
-  '#campaign-name,#map-title,#map-select option,.pin-card strong,.pin-card p,.entity-select>span,.popover-heading h3,.library-choice strong,.library-choice small,.map-card strong,.media-card strong';
+  '#campaign-name,#map-select option,.pin-card strong,.pin-card p,.entity-select>span,.popover-heading h3,.library-choice strong,.library-choice small,.map-card strong,.media-card strong';
 const texts = new WeakMap<Text, { source: string; rendered: string }>();
 const attributes = new WeakMap<Element, Map<string, { source: string; rendered: string }>>();
 const attributeNames = ['title', 'placeholder', 'aria-label', 'alt'];

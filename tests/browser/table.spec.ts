@@ -5,7 +5,7 @@ async function ready(page: Page) {
   if (await page.locator('#welcome').isVisible())
     await page.locator('#welcome [data-action=demo]').click();
   await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
-  await expect(page.locator('#map-title')).toContainText('abbazia');
+  await expect(page.locator('#map-select option:checked')).toContainText('abbazia');
 }
 async function mapPoint(page: Page, x: number, y: number) {
   const bounds = await page.locator('#stage canvas').boundingBox();
@@ -41,11 +41,11 @@ test('Master and Player: full sync, phase, viewport, fog, curtain, creature and 
     'rgb(0, 0, 0)',
   );
   const before = await player.locator('#stage').screenshot();
-  await page.locator('[data-phase=night]').click();
+  await page.locator('[data-action=phase-toggle]').click();
   await expect
     .poll(async () => (await player.locator('#stage').screenshot()).equals(before))
     .toBe(false);
-  await page.locator('[data-phase=day]').click();
+  await page.locator('[data-action=phase-toggle]').click();
   await page.locator('[data-action=curtain]').click();
   await expect(player.locator('#curtain')).toBeVisible();
   await page.locator('[data-action=curtain]').click();
@@ -131,7 +131,7 @@ test('native directory handles write pretty JSON + binary PNG and restore after 
   await expect(page.locator('#campaign-name')).toHaveText('Test campaign');
   await page.locator('[data-action=edit-notes]').click();
   await page.locator('#notes-editor').fill('## Segreto\nPorta aperta dopo due anni.');
-  await page.locator('[data-phase=night]').click();
+  await page.locator('[data-action=phase-toggle]').click();
   await page.locator('[data-tool=creature]').click();
   let point = await mapPoint(page, 0.52, 0.45);
   await page.mouse.click(point.x, point.y);
@@ -182,7 +182,7 @@ test('native directory handles write pretty JSON + binary PNG and restore after 
       throw new DOMException('Permesso revocato', 'NotAllowedError');
     };
   });
-  await page.locator('[data-phase=day]').click();
+  await page.locator('[data-action=phase-toggle]').click();
   await expect(page.locator('#save-status')).toContainText('Salvataggio non riuscito');
   await page.evaluate(() => (window as any).__restoreWritable());
   await page.locator('[data-action=save]').click();
@@ -210,7 +210,7 @@ test('export, responsive layout and offline restart of the installed app shell',
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   await context.setOffline(true);
   await page.reload();
-  await expect(page.locator('#map-title')).toContainText('abbazia');
+  await expect(page.locator('#map-select option:checked')).toContainText('abbazia');
   await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
   expect(await page.locator('header button[data-action=open]').count()).toBe(1);
   await page.locator('footer [data-action=help]').click();
@@ -282,7 +282,7 @@ test('empty startup, remembered external source, library selection and map histo
   await page.locator('#map-search').fill('bosco');
   await page.locator('.map-card:visible').click();
   await expect(page.locator('#map-select')).toHaveValue('03_bosco');
-  await expect(page.locator('#map-title')).toHaveText('Bosco');
+  await expect(page.locator('#map-select option:checked')).toHaveText('Bosco');
 });
 
 test('directory-input fallback imports collections without claiming a disk save', async ({
@@ -315,4 +315,24 @@ test('directory-input fallback imports collections without claiming a disk save'
   await page.locator('[data-action=export-json]').click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe('campaign.json');
+});
+
+test('notebook close arrow hides the inspector and the map button restores it on desktop and mobile', async ({
+  page,
+}) => {
+  await ready(page);
+  for (const width of [1440, 700]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.locator('[data-action=notes]').click();
+    await expect(page.locator('#inspector')).toBeVisible();
+    const before = (await page.locator('#stage').boundingBox())!.width;
+    await page.locator('#inspector [data-action=sidebar]').click();
+    await expect(page.locator('#inspector')).toBeHidden();
+    if (width === 1440)
+      await expect
+        .poll(async () => (await page.locator('#stage').boundingBox())!.width)
+        .toBeGreaterThan(before);
+    await page.locator('#stage [data-action=sidebar]').click();
+    await expect(page.locator('#inspector')).toBeVisible();
+  }
 });

@@ -137,7 +137,7 @@ Il messaggio Player contiene solo una lista esplicita di campi pubblici: mai PF,
 | V                                            | Seleziona; trascina gli elementi per spostarli |
 | R / C                                        | Rivela / copri nebbia                          |
 | D / N / T / P                                | Porta / creatura / segnalino / pin             |
-| H                                            | Trappola: pin, stato e area facoltativa        |
+| H                                            | Trappola: poligono, poi configurazione         |
 | B / G                                        | Stanza rettangolare / stanza poligonale        |
 | M / A                                        | Righello / area incantesimo                    |
 | F                                            | Adatta allo schermo                            |
@@ -150,7 +150,7 @@ Il messaggio Player contiene solo una lista esplicita di campi pubblici: mai PF,
 
 Il pennello ha diametro regolabile e forma circolare o quadrata. **Rivela tutto** e **Copri tutto** richiedono conferma. La nebbia ha opacità 0,55 per il Master e 1 per i giocatori.
 
-Un clic su una porta apre il requisito e i comandi **Sì, Apri / Svela** o **Chiudi / Blocca**. Un clic su una creatura apre la scheda con **−5 / −1 / +1 PF** e trasformazione in bottino, sempre nella vista Master. Creature, NPC, tesori e pericoli restano privati; il pannello delle trappole permette la condivisione esplicita di simbolo e area. I pin numerati sono sempre riservati al Master.
+Con **Seleziona (V)** un clic seleziona senza aprire schede: trascina per spostare e usa le maniglie per regolare le estremità delle porte. Doppio clic, **Modifica** o Invio aprono la scheda di configurazione; le modifiche allo stato si applicano con Salva. Nebbia e schede aperte impediscono spostamenti accidentali degli oggetti. Un doppio clic su una creatura apre la scheda con **−5 / −1 / +1 PF** e trasformazione in bottino, sempre nella vista Master. Creature, NPC, tesori e pericoli restano privati; il pannello delle trappole permette la condivisione esplicita di simbolo e area. I pin numerati sono sempre riservati al Master.
 
 **Menu ⋯ → Calibra griglia**: trascina una linea sul lato di un quadretto e assegna il valore in metri (default 1,5 m). Il righello mostra metri e quadretti. Le aree circolari o a cono usano questa calibrazione; un clic sul centro rimuove un’area. Il pulsante di rotazione agisce solo sulla vista Player, a passi di 90°.
 
@@ -158,15 +158,17 @@ Un clic su una porta apre il requisito e i comandi **Sì, Apri / Svela** o **Chi
 
 **Menu ⋯ → Regola griglia** permette di impostare pixel e metri per quadretto, allineamento X/Y, colore e opacità. L’anteprima riguarda solo il Master finché premi **Applica**; **Annulla** scarta la modifica. Per una mappa già quadrettata puoi nascondere la griglia sovrapposta conservando le misure.
 
-Con **Stanza rettangolare (B)** trascina un rettangolo; con **Stanza poligonale (G)** clicca i vertici e premi **Invio**, il pulsante **Completa**, oppure fai doppio clic. Backspace elimina l’ultimo vertice, Esc annulla il disegno. Assegna un nome e scegli se rivelare subito. Con **Seleziona**, clicca dentro una stanza o aprila dall’elenco Elementi per rivelarla, coprirla, rinominarla o eliminare il contorno. Eliminare il contorno non ricopre automaticamente la nebbia. Contorni e nomi sono privati, mentre il risultato della nebbia viene inviato alla TV e salvato come PNG.
+Con **Stanza rettangolare (B)** trascina un rettangolo; con **Stanza poligonale (G)** clicca i vertici e premi **Invio**, il pulsante **Completa**, oppure fai doppio clic. Backspace elimina l’ultimo vertice, Esc annulla il disegno. Assegna un nome e scegli se rivelare subito. Con **Seleziona**, fai doppio clic dentro una stanza o aprila dall’elenco Elementi per rivelarla, coprirla, rinominarla o eliminare il contorno. Eliminare il contorno non ricopre automaticamente la nebbia. Contorni e nomi sono privati, mentre il risultato della nebbia viene inviato alla TV e salvato come PNG.
 
 L’icona accanto al selettore mappa e il pulsante Mappe nella barra laterale aprono il catalogo con miniature e ricerca per nome/file. Le anteprime vengono ridimensionate localmente, decodificando al massimo due originali alla volta.
 
-### Trappole: pin e area facoltativa
+In **Configurazione della porta**, **Colori personalizzati** permette di scegliere riempimento e bordo. Le nuove porte propongono gli ultimi colori salvati e quelli già presenti nella campagna. Disattiva la checkbox per ripristinare i colori automatici. Le preferenze di colore non cambiano la visibilità di porte segrete e trappole.
 
-Con **Trappola (H)** clicca sulla mappa e compila nome, innesco, scoperta/CD, disinnesco/CD, effetto e note. È anche una variante di **Segnalino → Trappola**. Il pannello rapido gestisce **Armata, Scoperta, Disinnescata, Scattata**: cambiare lo stato non esegue tiri, applica danni o condivide automaticamente la trappola.
+### Trappole: prima il poligono, poi la configurazione
 
-Da **Disegna area** scegli rettangolo (trascina la diagonale), cerchio (trascina dal centro) o poligono (vertici, poi Invio/doppio clic). Backspace corregge un vertice ed Esc annulla. L’area colorata segue il pin quando trascini uno dei due con Seleziona. **Ridisegna area** permette di cambiarne forma e dimensioni; **Rimuovi area** mantiene il solo pin.
+Con **Trappola (H)** clicca i vertici dell’area e termina con Invio, doppio clic o Completa. Solo allora si apre il popup per nome, innesco, scoperta/CD, disinnesco/CD, effetto e note. Salva crea un unico elemento con la sua area; Annulla scarta tutto. Lo strumento Porta crea sempre una porta, con trappola facoltativa: per una trappola autonoma usa Trappola. Il pannello rapido gestisce **Armata, Scoperta, Disinnescata, Scattata**: cambiare lo stato non esegue tiri, applica danni o condivide automaticamente la trappola.
+
+Le nuove aree sono sempre poligoni: **Ridisegna area** permette di posizionare nuovi vertici e completare con Invio/doppio clic. Le aree rettangolari e circolari delle vecchie campagne rimangono compatibili. Backspace corregge un vertice ed Esc annulla. L’area colorata segue il pin quando trascini uno dei due con Seleziona. **Ridisegna area** permette di cambiarne forma e dimensioni; **Rimuovi area** mantiene il solo pin.
 
 **Mostra ai giocatori** è indipendente dallo stato e condivide soltanto simbolo, stato e geometria nelle zone esplorate, sotto la nebbia. Nome, innesco, CD, effetti e note non entrano nel messaggio Player. **Nascondi ai giocatori** interrompe la condivisione. NPC, tesori e pericoli restano promemoria privati.
 
@@ -186,7 +188,7 @@ Per rimuovere un’immagine dalla galleria, selezionala e premi **Elimina file**
 
 Trascina un file **SVG** dal computer sulla mappa Master. Verrà copiato in `effects/` e posizionato nel punto di rilascio. Puoi anche usare la scheda **Animazioni sulla mappa** della galleria, importare SVG con **Aggiungi file…**, quindi **Piazza sulla mappa**. Le SVG presenti in `effects/` e nelle sue sottocartelle vengono caricate insieme alla campagna.
 
-Con **Seleziona (V)**, clicca un’animazione per selezionarla, trascinala per spostarla e usa il quadratino in basso a destra per ridimensionarla mantenendo le proporzioni. Il pannello rapido permette di nasconderla, mostrarla, ruotarla di 90°, modificarla o eliminarla. **Modifica** regola nome riservato al Master, larghezza, opacità, rotazione e visibilità. Le operazioni sulla mappa supportano annulla/ripristina. Un’animazione nascosta resta visibile attenuata al Master.
+Con **Seleziona (V)**, clicca un’animazione per selezionarla, trascinala per spostarla e usa il quadratino in basso a destra per ridimensionarla mantenendo le proporzioni. Un doppio clic apre il pannello rapido, che permette di nasconderla, mostrarla, ruotarla di 90°, modificarla o eliminarla. **Modifica** regola nome riservato al Master, larghezza, opacità, rotazione e visibilità. Le operazioni sulla mappa supportano annulla/ripristina. Un’animazione nascosta resta visibile attenuata al Master.
 
 Il rendering ha livelli distinti: **mappa → SVG → griglia/nebbia → strumenti**. Il browser riproduce le SVG native; la nebbia Player nera le copre nelle zone inesplorate e il Master le vede attraverso la nebbia semitrasparente. Pan, zoom, rotazione e scala fisica usano la stessa trasformazione per tutti i livelli. Quando la TV è bloccata, muovere la vista Master non sposta le animazioni sulla TV.
 
