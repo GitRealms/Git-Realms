@@ -57,7 +57,19 @@ export async function bootPlayer() {
         kind: 'trap' as const,
         details: { ...defaultTrap(), status: marker.status, area: marker.area, showPlayers: true },
       })),
-      doors: state.doors.map((d) => ({ ...d, name: '', requirement: '' })),
+      doors: state.doors.map(({ trap, ...d }) => ({
+        ...d,
+        name: '',
+        requirement: '',
+        discovered: true,
+        ...(trap
+          ? {
+              components: {
+                trap: { ...defaultTrap(), status: trap.status, area: trap.area, showPlayers: true },
+              },
+            }
+          : {}),
+      })),
     };
     const image = images[state.phase];
     if (image) stage.set(image, fog, map);

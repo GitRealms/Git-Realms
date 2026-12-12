@@ -1,5 +1,6 @@
 import { entityCollections, markerDefinitions, trapDetails } from './entities.ts';
 import { safeAssetPath } from './media-paths.ts';
+import { attachedTrap, doorDiscovered, isDoor, validComponents, validDoor } from './doors.ts';
 export const VERSION = 1;
 export const clone = <T>(value: T): T => structuredClone(value);
 export const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
@@ -112,6 +113,10 @@ export function parseCampaign(text: string): Campaign {
           throw new Error(`Identificatore non valido in ${id}/${key}.`);
         if (ids.has(item.id)) throw new Error(`Identificatore duplicato in ${id}.`);
         ids.add(item.id);
+        if (item.components !== undefined && !validComponents(item.components))
+          throw new Error('Componenti elemento non validi.');
+        if (key === 'doors' && !validDoor(item as Door))
+          throw new Error('Geometria o stato porta non validi.');
         if (key === 'doors' && !['normal', 'locked', 'secret'].includes((item as Door).type))
           throw new Error('Tipo porta non valido.');
         if (key === 'pins' && (!Number.isInteger((item as Pin).number) || (item as Pin).number < 1))
@@ -288,6 +293,15 @@ export function reconcileCampaign(data: Campaign | null, infos: MapInfo[], name:
 }
 
 // Explicit allowlist: no names, HP, notes, requirements, loot or secret pins cross the channel.
+const publicTrapArea = (a: import('./types.ts').AreaGeometry | null) =>
+  a === null
+    ? null
+    : a.shape === 'polygon'
+      ? { shape: a.shape, points: a.points.map((p) => ({ x: p.x, y: p.y })) }
+      : a.shape === 'circle'
+        ? { shape: a.shape, radius: a.radius }
+        : { shape: a.shape, width: a.width, height: a.height };
+
 export function playerState(campaign: Campaign): PlayerState {
   const m = campaign.maps[campaign.activeMap];
   const view = m.playerView?.locked ? m.playerView.viewport : m.viewport;
@@ -310,38 +324,47 @@ export function playerState(campaign: Campaign): PlayerState {
     },
     atmosphere: !!m.atmosphere,
     doors: m.doors
-      .filter((d) => d.type !== 'secret' || d.open)
+      .filter((d) => isDoor(d) && doorDiscovered(d))
       .map((d) => ({
         id: d.id,
         x: d.x,
         y: d.y,
         open: d.open,
-        type: d.type === 'locked' ? 'locked' : 'normal',
+        type: d.type === 'secret' ? 'secret' : 'normal',
+        ...(d.geometry ? { geometry: { width: d.geometry.width, angle: d.geometry.angle } } : {}),
+        ...(d.leaves ? { leaves: d.leaves } : {}),
+        ...(d.swing ? { swing: d.swing } : {}),
+        ...(d.hinge ? { hinge: d.hinge } : {}),
+        ...(attachedTrap(d)?.showPlayers
+          ? {
+              trap: {
+                status: attachedTrap(d)!.status,
+                area: publicTrapArea(attachedTrap(d)!.area),
+              },
+            }
+          : {}),
       })),
     // Physical miniatures are used on the TV; legacy visibility flags are ignored.
     creatures: [],
-    markers: m.markers
-      .filter((marker) => marker.kind === 'trap' && trapDetails(marker).showPlayers)
-      .map((marker) => {
-        const details = trapDetails(marker),
-          a = details.area;
-        const area =
-          a === null
-            ? null
-            : a.shape === 'polygon'
-              ? { shape: a.shape, points: a.points.map((p) => ({ x: p.x, y: p.y })) }
-              : a.shape === 'circle'
-                ? { shape: a.shape, radius: a.radius }
-                : { shape: a.shape, width: a.width, height: a.height };
-        return {
-          id: marker.id,
-          x: marker.x,
-          y: marker.y,
-          kind: 'trap' as const,
-          status: details.status,
-          area,
-        };
-      }),
+    markers: [
+      ...m.markers
+        .filter((marker) => marker.kind === 'trap' && trapDetails(marker).showPlayers)
+        .map((marker) => ({ marker, details: trapDetails(marker) })),
+      ...m.doors
+        .filter((door) => !isDoor(door) && attachedTrap(door)?.showPlayers)
+        .map((marker) => ({ marker, details: attachedTrap(marker)! })),
+    ].map(({ marker, details }) => {
+      const a = details.area;
+      const area = publicTrapArea(a);
+      return {
+        id: marker.id,
+        x: marker.x,
+        y: marker.y,
+        kind: 'trap' as const,
+        status: details.status,
+        area,
+      };
+    }),
     spells: m.spells.map(({ id, x, y, radius, shape, angle }) => ({
       id,
       x,

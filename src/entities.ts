@@ -10,7 +10,7 @@ import type {
 
 /** Registry shared by validation, defaults, UI and rendering. JSON keeps its existing collections. */
 export const entityDefinitions = {
-  doors: { label: 'Porte e passaggi', glyph: 'door' },
+  doors: { label: 'Porte e oggetti', glyph: 'door' },
   creatures: { label: 'Creature', glyph: 'creature' },
   markers: { label: 'Segnalini', glyph: 'marker' },
   pins: { label: 'Pin numerati', glyph: 'pin' },
@@ -135,6 +135,14 @@ export function validTrap(value: unknown): value is TrapDetails {
     (d.area === null || validArea(d.area))
   );
 }
+
+export const componentDefinitions = {
+  trap: { defaults: defaultTrap, validate: validTrap },
+} satisfies Record<
+  keyof import('./types.ts').EntityComponents,
+  { defaults: () => unknown; validate: (value: unknown) => boolean }
+>;
+
 /** Polygon vertices are offsets from the shared pin, so the common drag behavior moves the area too. */
 export function areaPoints(
   anchor: Point,

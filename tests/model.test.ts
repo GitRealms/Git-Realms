@@ -192,7 +192,7 @@ test('Player payload excludes all GM secrets and hidden entities', () => {
     curtain: false,
     maps: { a: map },
   });
-  assert.equal(open.doors[0].type, 'normal');
+  assert.equal(open.doors[0].type, 'secret');
 });
 test('validates files and rejects incompatible schemas, traversal, invalid PF and coordinates', () => {
   const m = newMap({ id: 'a', title: 'A', sources: { day: 'a.png' } });

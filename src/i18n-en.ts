@@ -448,6 +448,60 @@ Opacità griglia non valida.	Invalid grid opacity.
 Calibrazione TV non valida.	Invalid TV calibration.
 Percorso nebbia non valido.	Invalid fog path.
 La destinazione è già una campagna. Scegli la cartella che contiene le campagne o una cartella vuota.	This destination is already a campaign. Choose its parent folder or an empty folder.
+Generale	General
+Configurazione elemento	Element configuration
+Ante	Leaves
+Anta singola	Single leaf
+Doppia anta	Double leaf
+Verso di apertura	Opening direction
+Primo lato	First side
+Lato opposto	Opposite side
+Cerniera anta singola	Single-leaf hinge
+Primo stipite	First jamb
+Secondo stipite	Second jamb
+Serratura bloccata	Locked
+Porta visibile ai giocatori	Door visible to players
+Trappola visibile ai giocatori	Trap visible to players
+Aggiungi trappola	Add trap
+Rimuovi trappola	Remove trap
+Allinea agli stipiti	Align to jambs
+Salva e allinea agli stipiti	Save and align to jambs
+Individuazione / CD	Detection / DC
+Visibile ai giocatori	Visible to players
+Nascosta ai giocatori	Hidden from players
+Azioni rapide applicate subito.	Quick actions apply immediately.
+Chiudi porta	Close door
+Apri porta	Open door
+Nascondi passaggio	Hide passage
+Rivela passaggio	Reveal passage
+Fai scattare	Trigger
+Disinnesca	Disarm
+Nascondi trappola	Hide trap
+Rivela trappola	Reveal trap
+Trappola armata: il Master decide quando scatta.	Armed trap: the GM decides when it triggers.
+La porta occupa il varco tra i due stipiti. Il contorno magenta indica un passaggio segreto scoperto.	The door spans the gap between its jambs. A magenta outline marks a discovered secret passage.
+Nome, CD, effetti e note restano privati. La trappola è visibile solo se anche la porta è stata rivelata.	Names, DCs, effects and notes stay private. The trap is visible only when the door has also been revealed.
+Trascina dal primo stipite al secondo. Esc annulla.	Drag from the first jamb to the second. Esc cancels.
+Salva e disegna area	Save and draw area
+Stato elemento	Element state
+Allinea porta	Align door
+Modifica elemento	Edit element
+Aggiungi porta	Add door
+Componenti elemento non validi.	Invalid element components.
+Geometria o stato porta non validi.	Invalid door geometry or state.
+Nuovo elemento	New element
+Elemento	Element
+Stato della porta	Door state
+Passaggio scoperto dai giocatori	Passage discovered by players
+Configurazione della porta	Door configuration
+Configurazione della trappola	Trap configuration
+Le modifiche vengono applicate solo con Salva.	Changes apply only when you save.
+Promemoria riservato al Master.	Private GM reminder.
+Porte e oggetti	Doors and objects
+Promemoria	Reminder
+Bloccata	Locked
+Immagine ai giocatori	Image shown to players
+Chiudi immagine	Close image
 `
     .trim()
     .split('\n')

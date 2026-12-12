@@ -22,6 +22,15 @@ export interface PlayerView {
 /** Shared identity and normalized map position for every map element. */
 export interface Entity extends Point {
   id: string;
+  components?: EntityComponents;
+}
+/** Independent capabilities share their owning element's identity and position. */
+export interface EntityComponents {
+  trap?: TrapDetails;
+}
+export interface DoorGeometry {
+  width: number;
+  angle: number;
 }
 export type AreaGeometry =
   | { shape: 'rectangle'; width: number; height: number }
@@ -47,7 +56,20 @@ export type MarkerKind = keyof MarkerExtensions;
 type MarkerVariant = { [K in MarkerKind]: { kind: K; details?: MarkerExtensions[K] } }[MarkerKind];
 /** Specialized properties only: identity/position are provided by MapEntity<K>. */
 export interface EntityExtensions {
-  doors: { name: string; type: 'normal' | 'locked' | 'secret'; requirement: string; open: boolean };
+  doors: {
+    name: string;
+    type: 'normal' | 'locked' | 'secret';
+    requirement: string;
+    open: boolean;
+    geometry?: DoorGeometry;
+    leaves?: 1 | 2;
+    swing?: 1 | -1;
+    hinge?: 'start' | 'end';
+    discovered?: boolean;
+    locked?: boolean;
+    notes?: string;
+    enabled?: boolean;
+  };
   creatures: {
     name: string;
     ac: number;
@@ -177,7 +199,12 @@ export interface PlayerState {
   grid: Grid;
   table: PlayerView['table'];
   atmosphere: boolean;
-  doors: Pick<Door, 'id' | 'x' | 'y' | 'open' | 'type'>[];
+  doors: (Pick<
+    Door,
+    'id' | 'x' | 'y' | 'open' | 'type' | 'geometry' | 'leaves' | 'swing' | 'hinge'
+  > & {
+    trap?: { status: TrapDetails['status']; area: AreaGeometry | null };
+  })[];
   creatures: [];
   markers: PublicMarker[];
   spells: Spell[];

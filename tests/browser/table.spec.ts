@@ -144,9 +144,11 @@ test('native directory handles write pretty JSON + binary PNG and restore after 
   point = await mapPoint(page, 0.45, 0.6);
   await page.mouse.click(point.x, point.y);
   await page.locator('input[name=name]').fill('Passaggio');
-  await page.locator('select[name=type]').selectOption('secret');
+  await page.locator('[name=secret]').check();
+  await page.locator('[name=discovered]').uncheck();
+  await page.getByText('Configurazione della porta', { exact: true }).click();
   await page.locator('textarea[name=requirement]').fill('CD 15');
-  await page.getByRole('button', { name: 'Aggiungi alla mappa' }).click();
+  await page.getByRole('button', { name: 'Salva', exact: true }).click();
   await page.locator('[data-tool=reveal]').click();
   point = await mapPoint(page, 0.5, 0.65);
   await page.mouse.click(point.x, point.y);
