@@ -134,10 +134,13 @@ test('handout preview is private, presentation reconnects and returns to the exa
   await player.setViewportSize({ width: 1440, height: 1000 });
   await player.reload();
   await expect(player.locator('#player-handout')).toBeVisible();
-  await page.locator('#modal [data-action=stop-handout]').click();
-  await expect(player.locator('#player-handout')).toBeHidden();
-  expect((await player.locator('#stage').screenshot()).equals(before)).toBe(true);
   await page.keyboard.press('Escape');
+  await expect(page.locator('#handout-status')).toBeVisible();
+  await expect(page.locator('#handout-title')).toContainText('Lettera segreta');
+  await page.locator('#handout-status [data-action=stop-handout]').click();
+  await expect(player.locator('#player-handout')).toBeHidden();
+  await expect(page.locator('#handout-status')).toBeHidden();
+  expect((await player.locator('#stage').screenshot()).equals(before)).toBe(true);
   expect(await saved(page)).toEqual(metadata);
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
@@ -149,9 +152,10 @@ test('handout preview is private, presentation reconnects and returns to the exa
   await page.locator('.media-card').click();
   await page.locator('#media-present').click();
   await expect(player.locator('#player-handout')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#handout-status')).toBeVisible();
   await page.screenshot({ path: 'test-results/handouts-master.png', fullPage: true });
   await player.screenshot({ path: 'test-results/handout-player.png' });
-  await page.keyboard.press('Escape');
   await page.locator('[data-action=campaign-menu]').click();
   const downloaded = page.waitForEvent('download');
   await page.locator('[data-action=export]').click();

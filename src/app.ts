@@ -1,5 +1,7 @@
 import { createDialog } from './dialog.ts';
 import { bootPlayer } from './player.ts';
+import { openDoorEditor } from './door-ui.ts';
+import { attachedTrap, doorDiscovered, doorEnds, isDoor, spanGeometry } from './doors.ts';
 import { registerPWA } from './pwa.ts';
 import { campaignArchive } from './campaign-archive.ts';
 import { imageBlob } from './media-paths.ts';
@@ -146,7 +148,8 @@ async function bootMaster() {
   let effectSignature = '';
   let selectedRoom: Room | null = null;
   let polygon: Point[] = [];
-  let areaTarget: { id: string; shape: AreaGeometry['shape'] } | null = null;
+  let areaTarget: { id: string; shape: AreaGeometry['shape']; kind?: 'doors' } | null = null;
+  let doorAlignment: Door | null = null;
   let brushBefore: Promise<Blob> | undefined;
   let brushStrokes: BrushStroke[] = [];
   const histories = new Map<string, History>();
@@ -362,10 +365,9 @@ async function bootMaster() {
     delete $('#campaign-name').dataset.i18n;
     $('#campaign-name').textContent = campaign.name;
     $('#demo-badge').hidden = !session.demo;
-    $('[data-action=stop-handout]').hidden = !presentedHandout;
-    $('[data-action=stop-handout]').title = presentedHandout
-      ? `In TV: ${presentedHandout.title}`
-      : 'Torna alla mappa TV';
+    $('#handout-status').hidden = !presentedHandout;
+    $('#handout-title').textContent = presentedHandout?.title || '';
+    $('#handout-title').title = presentedHandout?.title || '';
     delete $('#map-title').dataset.i18n;
     $('#map-title').textContent = map().title;
     $<HTMLSelectElement>('#map-select').innerHTML = session.infos
@@ -430,16 +432,24 @@ async function bootMaster() {
                 const door = group.kind === 'doors' ? (entity as Door) : null;
                 const creature = group.kind === 'creatures' ? (entity as Creature) : null;
                 const marker = group.kind === 'markers' ? (entity as Marker) : null;
-                const secret = door?.type === 'secret' && !door.open;
-                const trap = marker?.kind === 'trap' ? trapDetails(marker) : null;
+                const secret = door ? !doorDiscovered(door) : false;
+                const trap = door
+                  ? attachedTrap(door)
+                  : marker?.kind === 'trap'
+                    ? trapDetails(marker)
+                    : null;
                 const detail = door
-                  ? door.open
-                    ? 'Aperta'
-                    : door.type === 'secret'
-                      ? 'Passaggio segreto'
-                      : door.type === 'locked'
-                        ? 'Chiusa a chiave'
-                        : 'Chiusa'
+                  ? (!isDoor(door)
+                      ? trap
+                        ? 'Trappola'
+                        : 'Promemoria'
+                      : door.open
+                        ? 'Aperta'
+                        : door.type === 'secret'
+                          ? 'Passaggio segreto'
+                          : door.type === 'locked'
+                            ? 'Chiusa a chiave'
+                            : 'Chiusa') + (trap ? ' · Trappola' : '')
                   : creature
                     ? `${creature.defeated ? 'Bottino' : `CA ${creature.ac} · ${creature.hp}/${creature.maxHp} PF`} · Solo Master`
                     : trap
@@ -476,6 +486,8 @@ async function bootMaster() {
       polygon = [];
       areaTarget = null;
       stage.draftRegion = null;
+      stage.draftDoor = null;
+      doorAlignment = null;
     }
     tool = next;
     stage.cursor = null;
@@ -483,7 +495,10 @@ async function bootMaster() {
       node.classList.toggle('active', node.dataset.tool === tool);
       node.setAttribute('aria-pressed', String(node.dataset.tool === tool));
     });
-    $('#contextbar').innerHTML = brushContext(tool, brushSize, brushShape);
+    $('#contextbar').innerHTML =
+      tool === 'door'
+        ? '<span class="context-hint">Trascina dal primo stipite al secondo. Esc annulla.</span>'
+        : brushContext(tool, brushSize, brushShape);
     stage.canvas.style.cursor =
       tool === 'select' ? 'default' : tool === 'reveal' || tool === 'cover' ? 'none' : 'crosshair';
     stage.render();
@@ -534,6 +549,27 @@ async function bootMaster() {
   }
   function finishTrapArea(points: Point[]) {
     const target = areaTarget;
+    if (target?.kind === 'doors') {
+      const door = map().doors.find((d) => d.id === target.id);
+      const trap = door && attachedTrap(door);
+      if (!door || !trap) return;
+      const area: AreaGeometry = {
+        shape: 'polygon',
+        points: points.map((p) => ({ x: p.x - door.x, y: p.y - door.y })),
+      };
+      if (!validArea(area)) {
+        toast('Disegna un’area con dimensioni valide.');
+        return;
+      }
+      trap.area = area;
+      areaTarget = null;
+      polygon = [];
+      stage.draftRegion = null;
+      setTool('select');
+      changed({ label: 'Area della trappola' });
+      chooseEntity('doors', door);
+      return;
+    }
     const marker = map().markers.find((m) => m.id === target?.id);
     if (!target || !marker || marker.kind !== 'trap') return;
     const xs = points.map((p) => p.x),
@@ -574,14 +610,56 @@ async function bootMaster() {
     pop.innerHTML = `<div class="popover-heading"><h3>${e(creature.name)}</h3><button class="icon-button" data-action="close-popover" aria-label="Chiudi scheda">${icon('close')}</button></div><div class="popover-meta">CA ${creature.ac} · Solo Master · Statuetta fisica</div><div class="hp-track"><span style="width:${clamp((creature.hp / creature.maxHp) * 100, 0, 100)}%"></span></div><div class="hp-value"><span>Punti ferita</span><strong>${creature.hp} / ${creature.maxHp}</strong></div><div class="hp-actions">${[-5, -1, 1].map((n) => `<button class="button" data-hp="${n}">${n > 0 ? '+' : ''}${n} PF</button>`).join('')}</div>${creature.notes ? `<p class="popover-notes" data-user-text>${e(creature.notes)}</p>` : ''}${creature.loot ? `<p class="popover-notes"><strong>Bottino</strong> · <span data-user-text>${e(creature.loot)}</span></p>` : ''}<div class="popover-actions">${button('Modifica', 'edit-selected')}</div><div class="popover-actions">${button(creature.defeated ? 'Ripristina creatura' : 'Sconfitta → Bottino', 'creature-defeat')}</div>`;
   }
   function doorDialog(door: Door) {
-    dialog(
-      door.name || 'Porta',
-      `<p class="dialog-copy">${door.open ? 'Il passaggio è aperto. Puoi richiuderlo o bloccarlo.' : 'Hai superato la CD o ottenuto la chiave?'}${door.type === 'secret' ? '<br>Il passaggio resta invisibile ai giocatori finché non viene svelato.' : ''}</p>${door.requirement ? `<div class="requirement">${e(door.requirement)}</div>` : ''}`,
-      `${button('Modifica', 'edit-selected')}${button(door.open ? 'Chiudi / Blocca' : 'Sì, Apri / Svela', 'door-toggle', 'primary')}`,
-    );
-    $('#modal-title').dataset.userText = 'true';
+    editDoor(door);
+  }
+  function editDoor(door: Door, fresh = false) {
+    if (!fresh) selected = { kind: 'doors', item: door };
+    openDoorEditor(dialog, door, {
+      fresh,
+      save: (draft) => {
+        Object.assign(door, draft);
+        if (!draft.components) delete door.components;
+        if (fresh) map().doors.push(door);
+        changed({ label: fresh ? 'Aggiungi porta' : 'Modifica elemento' });
+        modal.close();
+        selected = { kind: 'doors', item: door };
+        stage.selected = door.id;
+        if (fresh) setTool('select');
+        stage.render();
+      },
+      align: () => {
+        modal.close();
+        setTool('door');
+        doorAlignment = door;
+        $('#contextbar').innerHTML =
+          '<span class="context-hint">Trascina dal primo stipite al secondo. Esc annulla.</span>';
+      },
+      area: (shape) => {
+        setTool(
+          shape === 'polygon' ? 'room-poly' : shape === 'circle' ? 'area-circle' : 'room-rect',
+        );
+        areaTarget = { id: door.id, kind: 'doors', shape };
+        polygon = [];
+      },
+    });
+    if (!fresh) $('#modal-title').dataset.userText = 'true';
   }
   function editEntity(kind: EntityKind, existing?: AnyEntity, point?: Point) {
+    if (kind === 'doors') {
+      editDoor(
+        (existing as Door) || {
+          id: uid(),
+          ...point!,
+          name: tr('Porta'),
+          type: 'normal',
+          open: false,
+          requirement: '',
+          geometry: { width: map().grid.pixels / stage.image!.width, angle: 0 },
+        },
+        !existing,
+      );
+      return;
+    }
     if (kind === 'effects' && existing) {
       editEffect(existing as AnimatedEffect);
       return;
@@ -589,23 +667,7 @@ async function bootMaster() {
     const item = (existing || { id: uid(), ...point }) as AnyEntity;
     let content = '',
       title = '';
-    if (kind === 'doors') {
-      const d = item as Door;
-      title = existing ? 'Modifica porta' : 'Una nuova soglia';
-      content =
-        field('Nome', 'name', d.name || tr('Porta'), 'text', 'required maxlength="100"') +
-        select(
-          'Tipo di passaggio',
-          'type',
-          [
-            ['normal', 'Porta normale'],
-            ['locked', 'Chiusa a chiave / CD'],
-            ['secret', 'Passaggio segreto'],
-          ],
-          d.type || 'normal',
-        ) +
-        area('Requisito / CD', 'requirement', d.requirement || '');
-    } else if (kind === 'creatures') {
+    if (kind === 'creatures') {
       const c = item as Creature;
       title = existing ? 'Modifica creatura' : 'Prepara un incontro';
       content =
@@ -673,13 +735,6 @@ async function bootMaster() {
       const data = new FormData(event.currentTarget as HTMLFormElement);
       const text = (name: string) => String(data.get(name) || '').trim();
       const number = (name: string) => Number(data.get(name));
-      if (kind === 'doors')
-        Object.assign(item, {
-          name: text('name'),
-          type: text('type'),
-          requirement: text('requirement'),
-          open: (item as Door).open || false,
-        });
       if (kind === 'creatures')
         Object.assign(item, {
           name: text('name'),
@@ -1667,7 +1722,16 @@ async function bootMaster() {
       void importMedia([...(event.dataTransfer?.files || [])], 'effects', position).catch(report);
   });
   interface Gesture {
-    kind: 'pan' | 'brush' | 'measure' | 'drag' | 'click' | 'rectangle' | 'resize' | 'area-circle';
+    kind:
+      | 'pan'
+      | 'brush'
+      | 'measure'
+      | 'drag'
+      | 'click'
+      | 'rectangle'
+      | 'resize'
+      | 'area-circle'
+      | 'door-span';
     start: Point;
     last: Point;
     client: Point;
@@ -1676,6 +1740,7 @@ async function bootMaster() {
     moved: boolean;
     original?: Point;
     originalSize?: { width: number; height: number; distance: number };
+    doorEnd?: 0 | 1;
   }
   let gesture: Gesture | null = null;
   const inside = (p: Point) => p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1;
@@ -1710,6 +1775,29 @@ async function bootMaster() {
       return;
     }
     if (event.button !== 0 || !inside(p)) return;
+    if (tool === 'door') {
+      gesture = { ...base, kind: 'door-span' };
+      stage.draftDoor = { from: p, to: p };
+      stage.render();
+      return;
+    }
+    const doorHandle = tool === 'select' ? stage.doorHandle(p) : undefined;
+    if (doorHandle) {
+      gesture = {
+        ...base,
+        kind: 'door-span',
+        entity: { kind: 'doors', item: doorHandle.door },
+        doorEnd: doorHandle.end,
+      };
+      const ends = doorEnds(
+        doorHandle.door,
+        stage.image.width,
+        stage.image.height,
+        map().grid.pixels,
+      );
+      stage.draftDoor = { from: ends[0], to: ends[1] };
+      return;
+    }
     const handle = tool === 'select' ? stage.effectHandle(p) : undefined;
     if (handle) {
       gesture = {
@@ -1801,7 +1889,22 @@ async function bootMaster() {
     }
     const g = gesture;
     if (Math.hypot(event.clientX - g.client.x, event.clientY - g.client.y) > 4) g.moved = true;
-    if (g.kind === 'pan') {
+    if (g.kind === 'door-span') {
+      const q = { x: clamp(p.x, 0, 1), y: clamp(p.y, 0, 1) };
+      if (g.entity && g.doorEnd !== undefined) {
+        const ends = doorEnds(
+          g.entity.item as Door,
+          stage.image.width,
+          stage.image.height,
+          map().grid.pixels,
+        );
+        stage.draftDoor = {
+          from: g.doorEnd === 0 ? q : ends[0],
+          to: g.doorEnd === 1 ? q : ends[1],
+        };
+      } else stage.draftDoor = { from: g.start, to: q };
+      stage.render();
+    } else if (g.kind === 'pan') {
       const scale = stage.transform.scale;
       map().viewport.x = g.viewport.x + (event.clientX - g.client.x) / scale / stage.image.width;
       map().viewport.y = g.viewport.y + (event.clientY - g.client.y) / scale / stage.image.height;
@@ -1857,6 +1960,37 @@ async function bootMaster() {
     stage.canvas.style.cursor =
       tool === 'select' ? 'default' : tool === 'reveal' || tool === 'cover' ? 'none' : 'crosshair';
     if (!g) return;
+    if (g.kind === 'door-span') {
+      const span = stage.draftDoor;
+      stage.draftDoor = null;
+      stage.render();
+      if (event.type === 'pointercancel' || !span) return;
+      const geometry = spanGeometry(span.from, span.to, stage.image!.width, stage.image!.height);
+      if (geometry.geometry.width * stage.image!.width < 3) {
+        if (!g.entity && !doorAlignment) editEntity('doors', undefined, g.start);
+        return;
+      }
+      const door = (g.entity?.item as Door | undefined) || doorAlignment;
+      if (door) {
+        Object.assign(door, geometry);
+        doorAlignment = null;
+        changed({ label: 'Allinea porta' });
+        setTool('select');
+        chooseEntity('doors', door);
+      } else
+        editDoor(
+          {
+            id: uid(),
+            name: tr('Porta'),
+            type: 'normal',
+            open: false,
+            requirement: '',
+            ...geometry,
+          },
+          true,
+        );
+      return;
+    }
     if (g.kind === 'brush') {
       send('FOG_STROKES', { strokes: brushStrokes });
       brushStrokes = [];
@@ -2027,6 +2161,12 @@ async function bootMaster() {
       return;
     }
     if (event.key === 'Escape') {
+      if (stage.draftDoor || doorAlignment) {
+        stage.draftDoor = null;
+        doorAlignment = null;
+        gesture = null;
+        setTool('select');
+      }
       if (areaTarget) {
         areaTarget = null;
         setTool('select');

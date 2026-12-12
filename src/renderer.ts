@@ -1,6 +1,16 @@
 import { areaPoints, markerDefinitions, trapDetails, trapStatuses } from './entities.ts';
 import { tr } from './i18n.ts';
 import { RenderScheduler } from './render-scheduler.ts';
+import {
+  attachedTrap,
+  isDoor,
+  doorDiscovered,
+  doorEnds,
+  doorGeometry,
+  doorLeaves,
+  segmentDistance,
+  spanGeometry,
+} from './doors.ts';
 import { visibleGridLines } from './grid-geometry.ts';
 import { clamp, distance, tableScale, pointInRoom } from './model.ts';
 import type {
@@ -13,6 +23,7 @@ import type {
   AnyEntity,
   Grid,
   AnimatedEffect,
+  Door,
 } from './types.ts';
 
 export const loadImage = (blob: Blob) =>
@@ -144,6 +155,7 @@ export class Stage {
   selected: string | null = null;
   gridPreview?: Grid;
   draftRegion: { points: Point[]; hover?: Point } | null = null;
+  draftDoor: { from: Point; to: Point } | null = null;
   calibration = false;
   constructor(
     element: HTMLElement,
@@ -300,10 +312,41 @@ export class Stage {
     )
       return effect;
   }
+  doorHandle(point: Point): { door: Door; end: 0 | 1 } | undefined {
+    const door = this.map?.doors.find((d) => d.id === this.selected);
+    if (!door || !isDoor(door) || !this.image) return;
+    const ends = doorEnds(door, this.image.width, this.image.height, this.map!.grid.pixels);
+    for (const end of [0, 1] as const)
+      if (
+        Math.hypot(
+          (point.x - ends[end].x) * this.image.width,
+          (point.y - ends[end].y) * this.image.height,
+        ) <
+        12 / this.transform.scale
+      )
+        return { door, end };
+  }
   hit(point: Point): { kind: EntityKind; item: AnyEntity } | null {
     if (!this.map) return null;
     const radius = 19 / this.transform.scale;
-    for (const kind of ['pins', 'creatures', 'doors', 'markers', 'spells'] as EntityKind[]) {
+    for (const door of [...this.map.doors].reverse()) {
+      const width = this.image!.naturalWidth,
+        height = this.image!.naturalHeight;
+      if (
+        (isDoor(door) &&
+          doorLeaves(door, width, height, this.map.grid.pixels).some(
+            ([a, b]) =>
+              segmentDistance(point, a, b, width, height) <
+              Math.max(
+                9 / this.transform.scale,
+                doorGeometry(door, width, this.map!.grid.pixels).width * width * 0.08,
+              ),
+          )) ||
+        Math.hypot((point.x - door.x) * width, (point.y - door.y) * height) < radius
+      )
+        return { kind: 'doors', item: door };
+    }
+    for (const kind of ['pins', 'creatures', 'markers', 'spells'] as EntityKind[]) {
       const item = [...this.map[kind]]
         .reverse()
         .find(
@@ -314,6 +357,11 @@ export class Stage {
             ) < radius,
         );
       if (item) return { kind, item };
+    }
+    for (const door of [...this.map.doors].reverse()) {
+      const area = attachedTrap(door)?.area;
+      if (area && pointInRoom(point, areaPoints(door, area, this.image!.width, this.image!.height)))
+        return { kind: 'doors', item: door };
     }
     for (const marker of [...this.map.markers].reverse()) {
       const area = marker.kind === 'trap' ? trapDetails(marker).area : null;
@@ -427,6 +475,17 @@ export class Stage {
     this.drawMarkerAreas(ctx, w, h, scale);
     this.drawSpells(ctx, w, h, scale);
     this.drawEntities(ctx, w, h, scale);
+    if (this.draftDoor && !this.player) {
+      const span = spanGeometry(this.draftDoor.from, this.draftDoor.to, w, h);
+      this.drawDoor(
+        ctx,
+        { id: 'draft', name: '', type: 'normal', requirement: '', open: false, ...span },
+        w,
+        h,
+        scale,
+        true,
+      );
+    }
     if (this.player) this.drawFog(ctx, w, h, 1);
     this.drawMeasure(ctx, w, h, scale);
     if (!this.player) {
@@ -557,14 +616,19 @@ export class Stage {
       ctx.restore();
     };
     for (const d of this.map!.doors) {
-      if (this.player && d.type === 'secret' && !d.open) continue;
-      token(
-        d,
-        d.open ? '↗' : d.type === 'secret' ? '?' : 'Ⅱ',
-        d.open ? '#8bbf9d' : '#d7957d',
-        d.type === 'secret' && !d.open,
-        this.selected === d.id,
-      );
+      if (!isDoor(d)) {
+        if (!this.player)
+          token(
+            d,
+            attachedTrap(d) ? '✕' : '◆',
+            attachedTrap(d) ? '#f06565' : '#cdbb8b',
+            true,
+            this.selected === d.id,
+          );
+        continue;
+      }
+      if (this.player && !doorDiscovered(d)) continue;
+      this.drawDoor(ctx, d, w, h, scale, this.selected === d.id);
     }
     for (const c of this.map!.creatures) {
       if (this.player) continue;
@@ -592,10 +656,62 @@ export class Stage {
       for (const p of this.map!.pins)
         token(p, String(p.number), '#b7c9d1', false, this.selected === p.id);
   }
+  drawDoor(
+    ctx: CanvasRenderingContext2D,
+    door: Door,
+    w: number,
+    h: number,
+    scale: number,
+    selected = false,
+  ) {
+    const geometry = doorGeometry(door, w, this.map!.grid.pixels);
+    const thickness = Math.max(4 / scale, geometry.width * w * 0.12);
+    const color = door.type === 'secret' ? '#e879f9' : door.open ? '#8bbf9d' : '#d6bd91';
+    ctx.save();
+    ctx.strokeStyle = selected ? '#e5ffbd' : color;
+    ctx.fillStyle = door.type === 'secret' ? '#a447b9aa' : '#6c5034';
+    ctx.lineWidth = (selected ? 2 : 1.5) / scale;
+    if (!doorDiscovered(door)) {
+      ctx.globalAlpha = 0.65;
+      ctx.setLineDash([4 / scale, 3 / scale]);
+    }
+    for (const [a, b] of doorLeaves(door, w, h, this.map!.grid.pixels)) {
+      ctx.save();
+      ctx.translate(a.x * w, a.y * h);
+      ctx.rotate(Math.atan2((b.y - a.y) * h, (b.x - a.x) * w));
+      const length = Math.hypot((b.x - a.x) * w, (b.y - a.y) * h);
+      ctx.fillRect(0, -thickness / 2, length, thickness);
+      ctx.strokeRect(0, -thickness / 2, length, thickness);
+      ctx.restore();
+    }
+    ctx.setLineDash([]);
+    if (selected && !this.player)
+      for (const p of doorEnds(door, w, h, this.map!.grid.pixels)) {
+        ctx.fillStyle = '#e5ffbd';
+        ctx.fillRect(p.x * w - 4 / scale, p.y * h - 4 / scale, 8 / scale, 8 / scale);
+      }
+    const trap = attachedTrap(door);
+    if (trap && (!this.player || trap.showPlayers)) {
+      ctx.globalAlpha = 1;
+      ctx.font = `bold ${12 / scale}px system-ui`;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = trapStatuses[trap.status].color;
+      ctx.fillText('✕', door.x * w, door.y * h - thickness / 2 - 7 / scale);
+    }
+    ctx.restore();
+  }
   drawMarkerAreas(ctx: CanvasRenderingContext2D, w: number, h: number, scale: number) {
-    for (const marker of this.map!.markers) {
-      if (marker.kind !== 'trap') continue;
-      const details = trapDetails(marker);
+    const areas = [
+      ...this.map!.markers.filter((m) => m.kind === 'trap').map((marker) => ({
+        marker,
+        details: trapDetails(marker),
+      })),
+      ...this.map!.doors.flatMap((marker) => {
+        const details = attachedTrap(marker);
+        return details ? [{ marker, details }] : [];
+      }),
+    ];
+    for (const { marker, details } of areas) {
       if (!details.area || (this.player && !details.showPlayers)) continue;
       const points = areaPoints(marker, details.area, w, h);
       ctx.save();
