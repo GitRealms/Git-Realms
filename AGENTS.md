@@ -20,3 +20,5 @@ Questa è una preferenza di progettazione, non un obbligo di convertire indiscri
 - Nebbia e schede aperte devono impedire spostamenti accidentali degli oggetti. Le modifiche geometriche dirette vengono salvate al rilascio e supportano annulla/ripristina.
 - Lo strumento Porta mantiene sempre una porta, con trappola facoltativa. Una trappola autonoma si crea con Trappola: prima si disegna il poligono, poi si apre la configurazione. Il salvataggio crea insieme elemento e area; Annulla non lascia residui.
 - Evitare titoli e comandi duplicati: una sola barra della mappa raccoglie selezione, conteggio, caricamento, annulla/ripristina, toggle sole/luna e controlli TV. Immagini e animazioni si apre dalla navigazione laterale. I pulsanti devono indicare l’azione tramite tooltip, anche quando mostrano soltanto un’icona.
+
+- Rivela/Copri nebbia condividono il toggle Poligono/Pennello nelle impostazioni sotto la mappa. I poligoni sono operazioni sulla nebbia, non elementi persistenti. La bozza resta privata e si applica alla conferma con un solo passo annullabile. Stanze legacy restano nei dati per compatibilità, senza strumenti, elenchi o contorni nella UI.

@@ -217,9 +217,6 @@ Strumenti mappa	Map tools
 Seleziona	Select
 Rivela nebbia	Reveal fog
 Copri nebbia	Cover fog
-Stanza rettangolare	Rectangular room
-Stanza poligonale	Polygonal room
-Stanza	Room
 Piazza porta	Place door
 Posiziona creatura	Place creature note
 Segnalino	Marker
@@ -246,7 +243,6 @@ Mostra/nascondi pannello Master	Show/hide GM panel
 Pannello del Master	GM panel
 Chiudi pannello	Close panel
 Clicca un elemento per gestirlo. Trascinalo per spostarlo.	Click an item to manage it. Drag it to move it.
-Trascina un rettangolo per definire una stanza.	Drag a rectangle to define a room.
 Clicca i vertici. Invio o doppio clic per completare; Esc annulla.	Click the vertices. Enter or double-click to finish; Esc to cancel.
 Clicca sulla mappa per aggiungere una porta.	Click the map to add a door.
 Clicca per preparare un incontro.	Click to prepare an encounter.
@@ -321,19 +317,8 @@ Un luogo da ricordare	A place to remember
 Aggiungi alla mappa	Add to map
 Salva modifiche	Save changes
 Elimina	Delete
-Nuova stanza	New room
-Nome della stanza	Room name
 Rinomina	Rename
-Rivela subito la stanza	Reveal this room now
-Salva stanza	Save room
-Copri stanza	Cover room
-Rivela stanza	Reveal room
-Rinomina stanza	Rename room
-Elimina contorno	Delete outline
 Salva nome	Save name
-Contorno riservato al Master	Outline private to the GM
-Il contorno è visibile solo al Master. Puoi rivelare o coprire questa stanza con un solo comando.	Only the GM sees this outline. Reveal or cover the room with one command.
-Servono almeno tre vertici per una stanza.	A room needs at least three vertices.
 Forma	Shape
 Cerchio / Sfera	Circle / Sphere
 Cono (60°)	Cone (60°)
@@ -424,8 +409,6 @@ Mappa non trovata.	Map not found.
 quadretti	squares
 Modifica mappa	Map change
 Sposta elemento	Move item
-Definisci stanza	Define room
-Elimina contorno stanza	Delete room outline
 Aggiungi animazione	Add animation
 Ridimensiona animazione	Resize animation
 Ruota animazione	Rotate animation
@@ -525,6 +508,12 @@ Chiudi la scheda per spostare o ridimensionare l’animazione sulla mappa.	Close
 Clicca per selezionare. Trascina per spostare. Doppio clic per configurare.	Click to select. Drag to move. Double-click to configure.
 Trascina per spostare. Usa le maniglie per ridimensionare. Doppio clic o Invio per modificare.	Drag to move. Use handles to resize. Double-click or press Enter to edit.
 Crea una porta trascinando tra gli stipiti. Per spostare una porta esistente usa Seleziona (V).	Create a door by dragging between jambs. To move an existing door use Select (V).
+Pennello	Brush
+Metodo nebbia	Fog method
+Disegna un poligono	Draw a polygon
+Usa il pennello	Use the brush
+Area della trappola	Trap area
+Clicca i vertici. Invio o doppio clic per applicare; Esc annulla.	Click vertices. Enter or double-click to apply; Esc cancels.
 `
     .trim()
     .split('\n')

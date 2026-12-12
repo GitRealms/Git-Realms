@@ -465,7 +465,7 @@ export class Stage {
       ctx.restore();
     }
     if (!this.player) this.drawFog(ctx, w, h, 0.55);
-    if (!this.player) this.drawRooms(ctx, w, h, scale);
+    if (!this.player) this.drawDraftRegion(ctx, w, h, scale);
     this.drawMarkerAreas(ctx, w, h, scale);
     this.drawSpells(ctx, w, h, scale);
     this.drawEntities(ctx, w, h, scale);
@@ -538,8 +538,8 @@ export class Stage {
     this.onFrame();
     if (this.laser && Date.now() < this.laser.until) this.render();
   }
-  drawRooms(ctx: CanvasRenderingContext2D, w: number, h: number, scale: number) {
-    const outline = (points: Point[], label?: string) => {
+  drawDraftRegion(ctx: CanvasRenderingContext2D, w: number, h: number, scale: number) {
+    const outline = (points: Point[]) => {
       if (!points.length) return;
       ctx.save();
       ctx.strokeStyle = '#c6f34a88';
@@ -552,15 +552,8 @@ export class Stage {
       });
       ctx.closePath();
       ctx.stroke();
-      if (label) {
-        ctx.font = `${10 / scale}px system-ui`;
-        ctx.textAlign = 'left';
-        ctx.fillStyle = '#e2f5be';
-        ctx.fillText(label, points[0].x * w + 5 / scale, points[0].y * h - 6 / scale);
-      }
       ctx.restore();
     };
-    for (const room of this.map!.rooms || []) outline(room.points, room.name);
     if (this.draftRegion)
       outline([
         ...this.draftRegion.points,

@@ -1017,6 +1017,21 @@
   .context-end .text-button {
     font-size: 10px;
   }
+  .contextbar:has(.fog-mode) {
+    height: auto;
+    min-height: 60px;
+    flex-wrap: wrap;
+    padding-block: 6px;
+  }
+  .fog-mode {
+    flex-shrink: 0;
+    padding: 2px;
+  }
+  .fog-mode button {
+    min-height: 26px;
+    padding: 0 8px;
+    font-size: 10px;
+  }
   .brush-size {
     display: flex;
     align-items: center;
@@ -1823,6 +1838,9 @@
     }
   }
   @media (max-width: 1000px) {
+    .contextbar:has(.fog-mode) {
+      min-height: 53px;
+    }
     .inspector {
       width: 255px;
     }
@@ -2351,6 +2369,9 @@
       height: 50px;
     }
 
+    .contextbar:has(.fog-mode) {
+      min-height: 44px;
+    }
     .contextbar {
       height: 44px;
     }

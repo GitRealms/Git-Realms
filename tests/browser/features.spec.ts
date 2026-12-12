@@ -53,7 +53,7 @@ async function menu(page: Page, action: string) {
   await page.locator(`[data-action=${action}]`).click();
 }
 
-test('rectangle and polygon rooms reveal pixels, stay private and undo/redo restore metadata and fog', async ({
+test('fog polygons reveal and cover pixels only on completion, create no rooms and support history and reload', async ({
   page,
   context,
 }) => {
@@ -62,44 +62,50 @@ test('rectangle and polygon rooms reveal pixels, stay private and undo/redo rest
   await player.goto('/index.html?view=player');
   await expect(player.locator('#curtain')).toBeHidden();
   expect(await pixel(player, 0.25, 0.27)).toBe('0,0,0');
-  await page.locator('[data-tool=room-rect]').click();
-  const a = await point(page, 0.21, 0.22),
-    b = await point(page, 0.35, 0.39);
-  await page.mouse.move(a.x, a.y);
-  await page.mouse.down();
-  await page.mouse.move(b.x, b.y, { steps: 5 });
-  await page.mouse.up();
-  await page.locator('input[name=name]').fill('Sala segreta');
-  await page.getByRole('button', { name: 'Salva stanza' }).click();
+  await expect(page.locator('[data-tool=room-rect], [data-tool=room-poly]')).toHaveCount(0);
+  await page.locator('[data-tool=reveal]').click();
+  await page.locator('[data-fog-mode=polygon]').click();
+  await expect(page.locator('#brush-size')).toHaveCount(0);
+  const vertices = [
+    [0.21, 0.22],
+    [0.35, 0.22],
+    [0.35, 0.39],
+    [0.21, 0.39],
+  ];
+  const draw = async (points: number[][]) => {
+    for (const [x, y] of points) {
+      const p = await point(page, x, y);
+      await page.mouse.click(p.x, p.y);
+    }
+  };
+  await draw(vertices);
+  expect(await pixel(player, 0.25, 0.27)).toBe('0,0,0');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#modal')).not.toBeVisible();
   await expect.poll(() => pixel(player, 0.25, 0.27)).not.toBe('0,0,0');
-  expect((await cachedMap(page)).rooms[0].name).toBe('Sala segreta');
+  expect((await cachedMap(page)).rooms).toHaveLength(0);
   await page.locator('[data-action=undo]').click();
   await expect.poll(() => pixel(player, 0.25, 0.27)).toBe('0,0,0');
-  expect((await cachedMap(page)).rooms).toHaveLength(0);
   await page.locator('[data-action=redo]').click();
   await expect.poll(() => pixel(player, 0.25, 0.27)).not.toBe('0,0,0');
-  expect((await cachedMap(page)).rooms).toHaveLength(1);
-  await page.locator('[data-tool=select]').click();
-  const c = await point(page, 0.25, 0.27);
-  await page.mouse.dblclick(c.x, c.y);
-  await page.locator('[data-action=room-cover]').click();
+  await page.locator('[data-tool=cover]').click();
+  await expect(page.locator('[data-fog-mode=polygon]')).toHaveAttribute('aria-pressed', 'true');
+  await draw(vertices);
+  expect(await pixel(player, 0.25, 0.27)).not.toBe('0,0,0');
+  await page.locator('[data-action=finish-polygon]').click();
   await expect.poll(() => pixel(player, 0.25, 0.27)).toBe('0,0,0');
   await page.keyboard.press('ControlOrMeta+z');
   await expect.poll(() => pixel(player, 0.25, 0.27)).not.toBe('0,0,0');
-  await page.locator('[data-tool=room-poly]').click();
-  for (const [x, y] of [
+  await page.locator('[data-tool=reveal]').click();
+  await draw([
     [0.65, 0.24],
     [0.79, 0.24],
     [0.76, 0.39],
-    [0.65, 0.36],
-  ]) {
-    const p = await point(page, x, y);
-    await page.mouse.click(p.x, p.y);
-  }
-  await page.keyboard.press('Enter');
-  await page.locator('input[name=name]').fill('Cripta');
-  await page.getByRole('button', { name: 'Salva stanza' }).click();
-  expect((await cachedMap(page)).rooms).toHaveLength(2);
+  ]);
+  const last = await point(page, 0.65, 0.36);
+  await page.mouse.dblclick(last.x, last.y);
+  await expect.poll(() => pixel(player, 0.7, 0.3)).not.toBe('0,0,0');
+  expect((await cachedMap(page)).rooms).toHaveLength(0);
   await page.locator('[data-tab=entities]').click();
   await page.locator('[data-entity=creatures][data-id=creature-1]').click();
   await page.locator('[data-hp="-5"]').click();
@@ -131,7 +137,115 @@ test('rectangle and polygon rooms reveal pixels, stay private and undo/redo rest
   await expect.poll(() => pixel(player, 0.25, 0.27)).not.toBe('0,0,0');
   await page.reload();
   await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
-  expect((await cachedMap(page)).rooms).toHaveLength(2);
+  expect((await cachedMap(page)).rooms).toHaveLength(0);
+});
+
+test('fog method cancels drafts, validates polygons, retains brush settings and reads legacy rooms without exposing room controls', async ({
+  page,
+  context,
+}) => {
+  await ready(page);
+  await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve) => {
+      const r = indexedDB.open('gitrealms-local');
+      r.onsuccess = () => resolve(r.result);
+    });
+    const tx = db.transaction('session', 'readwrite');
+    const request = tx.objectStore('session').get('current');
+    request.onsuccess = () => {
+      const session = request.result;
+      session.campaign.maps[session.campaign.activeMap].rooms.push({
+        id: 'legacy-room',
+        name: 'Stanza precedente',
+        x: 0.25,
+        y: 0.3,
+        points: [
+          { x: 0.2, y: 0.2 },
+          { x: 0.35, y: 0.2 },
+          { x: 0.35, y: 0.4 },
+        ],
+        revealed: true,
+      });
+      tx.objectStore('session').put(session, 'current');
+    };
+    await new Promise((resolve) => {
+      tx.oncomplete = resolve;
+    });
+    db.close();
+  });
+  await page.reload();
+  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await page.locator('[data-tab=entities]').click();
+  await expect(page.locator('[data-room-id]')).toHaveCount(0);
+  const p = await point(page, 0.25, 0.27);
+  await page.mouse.dblclick(p.x, p.y);
+  await expect(page.locator('#modal')).not.toBeVisible();
+  const player = await context.newPage();
+  await player.goto('/?view=player');
+  await expect(player.locator('#curtain')).toBeHidden();
+  // Legacy revealed flags never overwrite the existing fog PNG.
+  expect(await pixel(player, 0.25, 0.27)).toBe('0,0,0');
+  await page.locator('[data-tool=reveal]').click();
+  await page.locator('#brush-size').evaluate((input: HTMLInputElement) => {
+    input.value = '240';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.locator('[data-shape=square]').click();
+  await page.locator('[data-fog-mode=polygon]').click();
+  const click = async (x: number, y: number) => {
+    const p = await point(page, x, y);
+    await page.mouse.click(p.x, p.y);
+  };
+  await click(0.21, 0.22);
+  await click(0.35, 0.22);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#toast')).toContainText('Servono almeno tre vertici');
+  await click(0.4, 0.22);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#toast')).toContainText('dimensioni valide');
+  expect(await pixel(player, 0.25, 0.27)).toBe('0,0,0');
+  await page.keyboard.press('Escape');
+  await click(0.21, 0.22);
+  await click(0.35, 0.22);
+  await click(0.35, 0.39);
+  await page.locator('[data-fog-mode=brush]').click();
+  await expect(page.locator('#brush-size')).toHaveValue('240');
+  await expect(page.locator('[data-shape=square]')).toHaveClass('active');
+  await page.locator('[data-fog-mode=polygon]').click();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#toast')).toContainText('Servono almeno tre vertici');
+  await click(0.21, 0.22);
+  await click(0.35, 0.22);
+  await click(0.35, 0.39);
+  await page.locator('[data-tool=cover]').click();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#toast')).toContainText('Servono almeno tre vertici');
+  await page.locator('[data-tool=reveal]').click();
+  for (const [x, y] of [
+    [0.21, 0.22],
+    [0.35, 0.22],
+    [0.35, 0.39],
+    [0.21, 0.39],
+    [0.6, 0.6],
+  ])
+    await click(x, y);
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => pixel(player, 0.25, 0.27)).not.toBe('0,0,0');
+  expect((await cachedMap(page)).rooms.map((r: any) => r.id)).toEqual(['legacy-room']);
+  await page.locator('#language-select').selectOption('en');
+  await expect(page.locator('[data-fog-mode=polygon]')).toHaveText('Polygon');
+  await expect(page.locator('[data-fog-mode=brush]')).toHaveText('Brush');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('#inspector [data-action=sidebar]').click();
+  await page.screenshot({ path: 'test-results/fog-polygon-mobile.png' });
+  for (const mode of ['polygon', 'brush']) {
+    const box = (await page.locator(`[data-fog-mode=${mode}]`).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(844);
+  }
 });
 
 test('grid preview is cancellable, settings persist, camera freeze and physical calibration work together', async ({

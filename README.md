@@ -120,7 +120,7 @@ Lo ZIP è creato localmente senza librerie e conserva i byte PNG originali. La p
 
 Personaggi, nemici e PNG sono statuette fisiche appoggiate sullo schermo. Le schede delle creature e i promemoria di NPC, tesori e pericoli sono strumenti riservati al Master per PF, CA, bottino e appunti. Le trappole condividono simbolo e area soltanto con un comando esplicito; i vecchi flag di visibilità non le rendono pubbliche.
 
-La visibilità è controllata interamente dal Master: nebbia a pennello, rivelazione per stanze e comandi sulle porte. I token non hanno coni visivi e non rivelano automaticamente stanze, luci o passaggi quando vengono spostati.
+La visibilità è controllata interamente dal Master: nebbia a pennello o per poligono e comandi sulle porte. I token non hanno coni visivi e non rivelano automaticamente stanze, luci o passaggi quando vengono spostati.
 
 Il pulsante **Manuale d’uso** in fondo alla schermata (oppure l’icona **?** nella barra laterale) apre il manuale interno. È consultabile anche prima di collegare una campagna e funziona offline nella build installata. Contiene sei capitoli brevi e le scorciatoie da tastiera.
 
@@ -138,7 +138,6 @@ Il messaggio Player contiene solo una lista esplicita di campi pubblici: mai PF,
 | R / C                                        | Rivela / copri nebbia                          |
 | D / N / T / P                                | Porta / creatura / segnalino / pin             |
 | H                                            | Trappola: poligono, poi configurazione         |
-| B / G                                        | Stanza rettangolare / stanza poligonale        |
 | M / A                                        | Righello / area incantesimo                    |
 | F                                            | Adatta allo schermo                            |
 | Shift + clic                                 | Puntatore laser per due secondi                |
@@ -154,11 +153,11 @@ Con **Seleziona (V)** un clic seleziona senza aprire schede: trascina per sposta
 
 **Menu ⋯ → Calibra griglia**: trascina una linea sul lato di un quadretto e assegna il valore in metri (default 1,5 m). Il righello mostra metri e quadretti. Le aree circolari o a cono usano questa calibrazione; un clic sul centro rimuove un’area. Il pulsante di rotazione agisce solo sulla vista Player, a passi di 90°.
 
-### Griglia, stanze e ricerca mappe
+### Griglia, nebbia e ricerca mappe
 
 **Menu ⋯ → Regola griglia** permette di impostare pixel e metri per quadretto, allineamento X/Y, colore e opacità. L’anteprima riguarda solo il Master finché premi **Applica**; **Annulla** scarta la modifica. Per una mappa già quadrettata puoi nascondere la griglia sovrapposta conservando le misure.
 
-Con **Stanza rettangolare (B)** trascina un rettangolo; con **Stanza poligonale (G)** clicca i vertici e premi **Invio**, il pulsante **Completa**, oppure fai doppio clic. Backspace elimina l’ultimo vertice, Esc annulla il disegno. Assegna un nome e scegli se rivelare subito. Con **Seleziona**, fai doppio clic dentro una stanza o aprila dall’elenco Elementi per rivelarla, coprirla, rinominarla o eliminare il contorno. Eliminare il contorno non ricopre automaticamente la nebbia. Contorni e nomi sono privati, mentre il risultato della nebbia viene inviato alla TV e salvato come PNG.
+Con **Rivela nebbia (R)** e **Copri nebbia (C)** scegli **Poligono / Pennello** nella barra delle impostazioni sotto la mappa. Il pennello mantiene diametro e forma circolare/quadrata. Con Poligono clicca i vertici, poi premi **Invio**, **Completa** o fai doppio clic: l’area viene applicata alla nebbia e inviata ai giocatori con una sola operazione annullabile. Backspace elimina l’ultimo vertice; Esc, un cambio di metodo o di strumento annulla il disegno. Non vengono creati elementi stanza. Le campagne precedenti restano leggibili e conservano i dati delle stanze, senza visualizzarne più i contorni. La nebbia già salvata resta invariata.
 
 L’icona accanto al selettore mappa e il pulsante Mappe nella barra laterale aprono il catalogo con miniature e ricerca per nome/file. Le anteprime vengono ridimensionate localmente, decodificando al massimo due originali alla volta.
 
@@ -208,7 +207,7 @@ La scala fisica mantiene costante il quadretto quando cambi zoom nel Master. **I
 
 ### Annulla e ripristina
 
-Le frecce sopra la mappa, **Ctrl/⌘ + Z** e **Ctrl/⌘ + Shift + Z** (anche Ctrl/⌘ + Y) annullano e ripristinano nebbia, stanze, animazioni, inserimenti, spostamenti, eliminazioni, PF, note, giorno/notte e impostazioni della griglia. Un trascinamento o una pennellata sono un unico passo; le battute consecutive degli appunti vengono raggruppate. Nei campi di testo resta disponibile l’annullamento nativo del browser.
+Le frecce sopra la mappa, **Ctrl/⌘ + Z** e **Ctrl/⌘ + Shift + Z** (anche Ctrl/⌘ + Y) annullano e ripristinano nebbia a pennello o per poligono, animazioni, inserimenti, spostamenti, eliminazioni, PF, note, giorno/notte e impostazioni della griglia. Un trascinamento o una pennellata sono un unico passo; le battute consecutive degli appunti vengono raggruppate. Nei campi di testo resta disponibile l’annullamento nativo del browser.
 
 La cronologia è separata per mappa, dura per la sessione aperta e conserva fino a 40 operazioni, con budget di 64 MiB per i PNG. Non viene scritta nel repository. Inquadratura, sipario e calibrazione fisica sono controlli di proiezione e non entrano nella cronologia. Una nuova modifica dopo un annullamento azzera i passi ripristinabili.
 
@@ -266,7 +265,7 @@ npm run test:e2e
 
 I test browser usano Google Chrome installato. Per usare Chromium distribuito da Playwright, installalo con `npx playwright install chromium` ed esegui con `PLAYWRIGHT_CHANNEL=chromium npm run test:e2e` (su PowerShell: `$env:PLAYWRIGHT_CHANNEL='chromium'`).
 
-I test coprono migrazione dei vecchi metadati, griglia e scala fisica, camera indipendente, geometria delle stanze, annulla/ripristina, raggruppamento e ripristino, validazione, riservatezza del payload Player, distanze, Markdown, integrità ZIP; inoltre due finestre reali, presentazione privata delle immagini, SVG animate realmente coperte dalla nebbia, salvataggio ed esportazione dei media originali, PNG binari e JSON su directory handle Chromium, errori di scrittura, responsive ed effettiva riapertura offline. La selezione di una cartella del sistema operativo e il posizionamento su un monitor fisico richiedono una verifica manuale su macOS/Windows/Linux: i test automatizzati esercitano i directory handle nativi su OPFS e non il dialogo di sistema.
+I test coprono migrazione dei vecchi metadati, griglia e scala fisica, camera indipendente, poligoni di nebbia e compatibilità delle stanze precedenti, annulla/ripristina, raggruppamento e ripristino, validazione, riservatezza del payload Player, distanze, Markdown, integrità ZIP; inoltre due finestre reali, presentazione privata delle immagini, SVG animate realmente coperte dalla nebbia, salvataggio ed esportazione dei media originali, PNG binari e JSON su directory handle Chromium, errori di scrittura, responsive ed effettiva riapertura offline. La selezione di una cartella del sistema operativo e il posizionamento su un monitor fisico richiedono una verifica manuale su macOS/Windows/Linux: i test automatizzati esercitano i directory handle nativi su OPFS e non il dialogo di sistema.
 
 La directory `dist/` è distribuibile su hosting statico HTTPS. Il progetto non include backend, multiplayer su rete o line of sight automatica: la nebbia è gestita dal Master.
 
