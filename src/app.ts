@@ -36,7 +36,6 @@ import type {
   Session,
   Spell,
   Tool,
-  Room,
   AnimatedEffect,
   AreaGeometry,
   TrapDetails,
@@ -48,7 +47,6 @@ import {
   markdown,
   playerState,
   uid,
-  pointInRoom,
   reconcileCampaign,
 } from './model.ts';
 import {
@@ -157,6 +155,7 @@ async function bootMaster() {
   let source: DirectoryHandle | undefined;
   let libraryChoices: { name: string; path: string; load: () => Promise<Session> }[] = [];
   let tool: Tool = 'select';
+  let fogMode: 'polygon' | 'brush' = 'brush';
   let brushSize = 140;
   let brushShape: 'circle' | 'square' = 'circle';
   let notesEditing = false;
@@ -171,7 +170,6 @@ async function bootMaster() {
   let mediaMode: MediaMode = 'handouts';
   let effectSignature = '';
   let mapOptionsSignature = '';
-  let selectedRoom: Room | null = null;
   let polygon: Point[] = [];
   let areaTarget: { id: string; kind?: 'doors' } | null = null;
   let doorAlignment: Door | null = null;
@@ -470,9 +468,7 @@ async function bootMaster() {
       ...entityDefinitions[kind],
     }));
     $('#entity-count').textContent = String(
-      groups.reduce((sum, group) => sum + scene[group.kind].length, 0) +
-        scene.rooms.length +
-        scene.effects.length,
+      groups.reduce((sum, group) => sum + scene[group.kind].length, 0) + scene.effects.length,
     );
     $('#entity-list').innerHTML = groups
       .map(
@@ -514,10 +510,6 @@ async function bootMaster() {
           }`,
       )
       .join('');
-    if (scene.rooms.length) {
-      $('#entity-list').innerHTML +=
-        `<h3 class="entity-section-title">${icon('grid')} Stanze (${scene.rooms.length})</h3>${scene.rooms.map((room) => `<div class="entity-row">${icon('grid')}<button class="entity-select" data-room-id="${e(room.id)}"><span>${e(room.name)}<small>Contorno riservato al Master</small></span></button></div>`).join('')}`;
-    }
     if (scene.effects.length)
       $('#entity-list').innerHTML +=
         `<h3 class="entity-section-title">${icon('flame')} Animazioni (${scene.effects.length})</h3>${scene.effects.map((effect) => `<div class="entity-row">${icon('flame')}<button class="entity-select" data-entity="effects" data-id="${e(effect.id)}"><span>${e(effect.name)}<small>${effect.visible ? 'Sotto la nebbia' : 'Solo Master'}</small></span></button></div>`).join('')}`;
@@ -552,9 +544,13 @@ async function bootMaster() {
     $('#contextbar').innerHTML =
       tool === 'door'
         ? '<span class="context-hint">Crea una porta trascinando tra gli stipiti. Per spostare una porta esistente usa Seleziona (V).</span>'
-        : brushContext(tool, brushSize, brushShape);
+        : brushContext(tool, brushSize, brushShape, fogMode);
     stage.canvas.style.cursor =
-      tool === 'select' ? 'default' : tool === 'reveal' || tool === 'cover' ? 'none' : 'crosshair';
+      tool === 'select'
+        ? 'default'
+        : (tool === 'reveal' || tool === 'cover') && fogMode === 'brush'
+          ? 'none'
+          : 'crosshair';
     stage.render();
   }
 
@@ -565,7 +561,7 @@ async function bootMaster() {
     if (tool === 'select')
       $('#contextbar').innerHTML = actions
         ? `<span class="context-hint">Trascina per spostare. Usa le maniglie per ridimensionare. Doppio clic o Invio per modificare.</span>${button('Modifica', 'edit-selected')}`
-        : brushContext(tool, brushSize, brushShape);
+        : brushContext(tool, brushSize, brushShape, fogMode);
     stage.render();
   }
   function chooseEntity(kind: EntityKind, item: AnyEntity) {
@@ -605,7 +601,7 @@ async function bootMaster() {
     const marker = selectedTrap();
     if (!marker) return;
     $('#entity-popover').hidden = true;
-    setTool('room-poly');
+    setTool('area-poly');
     areaTarget = { id: marker.id };
     polygon = [];
   }
@@ -704,7 +700,7 @@ async function bootMaster() {
             '<span class="context-hint">Trascina dal primo stipite al secondo. Esc annulla.</span>';
         },
         area: () => {
-          setTool('room-poly');
+          setTool('area-poly');
           areaTarget = { id: door.id, kind: 'doors' };
           polygon = [];
         },
@@ -1018,6 +1014,7 @@ async function bootMaster() {
   async function stepHistory(direction: 'undo' | 'redo') {
     if (!history() || loading) return;
     if (areaTarget) setTool('select');
+    clearPolygon();
     loading = true;
     renderHistory();
     try {
@@ -1030,7 +1027,6 @@ async function bootMaster() {
         Object.assign(map(), state);
         stage.image = currentRuntime.images[map().phase];
         selected = null;
-        selectedRoom = null;
         stage.selected = null;
         $('#entity-popover').hidden = true;
         renderHeader();
@@ -1273,48 +1269,17 @@ async function bootMaster() {
       report,
     );
   }
-  function roomDialog(room: Room) {
-    selectedRoom = room;
-    dialog(
-      room.name,
-      '<p class="dialog-copy">Il contorno è visibile solo al Master. Puoi rivelare o coprire questa stanza con un solo comando.</p>',
-      `${button('Elimina contorno', 'room-delete', 'danger')}${button('Rinomina', 'room-rename')}${button('Copri stanza', 'room-cover')}${button('Rivela stanza', 'room-reveal', 'primary')}`,
+  function drawingPolygon() {
+    return (
+      tool === 'area-poly' ||
+      tool === 'trap' ||
+      ((tool === 'reveal' || tool === 'cover') && fogMode === 'polygon')
     );
-    $('#modal-title').dataset.userText = 'true';
   }
-  function applyRoom(room: Room, covered: boolean) {
-    const before = currentRuntime.fog.blob();
-    room.revealed = !covered;
-    currentRuntime.fog.region(room.points, covered);
-    recordFog(before, covered ? 'Copri stanza' : 'Rivela stanza');
-    send('FOG_REGION', { points: room.points, covered });
-    changed({ fog: true, record: false });
-  }
-  function createRoom(points: Point[]) {
-    stage.draftRegion = null;
+  function clearPolygon() {
     polygon = [];
+    stage.draftRegion = null;
     stage.render();
-    dialog(
-      'Nuova stanza',
-      `${field('Nome della stanza', 'name', `${tr('Stanza')} ${map().rooms.length + 1}`, 'text', 'required maxlength="100"')}<label class="form-field checkbox"><input type="checkbox" name="reveal" checked>Rivela subito la stanza</label>`,
-      `${button('Annulla', 'close-modal')}<button type="submit" class="button primary">Salva stanza</button>`,
-    );
-    $('#dialog-form').addEventListener('submit', (event) => {
-      event.preventDefault();
-      const data = new FormData(event.currentTarget as HTMLFormElement);
-      const room: Room = {
-        id: uid(),
-        name: String(data.get('name')).trim(),
-        x: points.reduce((n, p) => n + p.x, 0) / points.length,
-        y: points.reduce((n, p) => n + p.y, 0) / points.length,
-        points,
-        revealed: data.has('reveal'),
-      };
-      map().rooms.push(room);
-      if (room.revealed) applyRoom(room, false);
-      else changed({ label: 'Definisci stanza' });
-      modal.close();
-    });
   }
   function finishPolygon() {
     if (polygon.length < 3) {
@@ -1355,7 +1320,20 @@ async function bootMaster() {
         stage.draftRegion = null;
         stage.render();
       });
-    } else createRoom([...polygon]);
+    } else if (tool === 'reveal' || tool === 'cover') {
+      const points = [...polygon];
+      if (!validArea({ shape: 'polygon', points })) {
+        toast('Disegna un’area con dimensioni valide.');
+        return;
+      }
+      const covered = tool === 'cover';
+      const before = currentRuntime.fog.blob();
+      currentRuntime.fog.region(points, covered);
+      clearPolygon();
+      recordFog(before, covered ? 'Copri nebbia' : 'Rivela nebbia');
+      send('FOG_REGION', { points, covered });
+      changed({ fog: true, record: false });
+    }
   }
   function help() {
     dialog(
@@ -1473,36 +1451,7 @@ async function bootMaster() {
       changed({ record: false });
       toast('Inquadratura inviata alla TV.');
     },
-    'finish-room': finishPolygon,
-    'room-reveal': () => {
-      if (selectedRoom) applyRoom(selectedRoom, false);
-      modal.close();
-    },
-    'room-cover': () => {
-      if (selectedRoom) applyRoom(selectedRoom, true);
-      modal.close();
-    },
-    'room-delete': () => {
-      if (selectedRoom) map().rooms = map().rooms.filter((r) => r.id !== selectedRoom!.id);
-      selectedRoom = null;
-      modal.close();
-      changed({ label: 'Elimina contorno stanza' });
-    },
-    'room-rename': () => {
-      if (!selectedRoom) return;
-      const room = selectedRoom;
-      dialog(
-        'Rinomina stanza',
-        field('Nome', 'name', room.name, 'text', 'required maxlength="100"'),
-        '<button type="submit" class="button primary">Salva nome</button>',
-      );
-      $('#dialog-form').addEventListener('submit', (event) => {
-        event.preventDefault();
-        room.name = String(new FormData(event.currentTarget as HTMLFormElement).get('name')).trim();
-        modal.close();
-        changed({ label: 'Rinomina stanza' });
-      });
-    },
+    'finish-polygon': finishPolygon,
     'pick-source': pickSource,
     library: showLibrary,
     save: async () => {
@@ -1717,12 +1666,13 @@ async function bootMaster() {
       const action = actions[node.dataset.action];
       if (action) Promise.resolve().then(action).catch(report);
     }
-    if (node.dataset.roomId) {
-      const room = map().rooms.find((room) => room.id === node.dataset.roomId);
-      if (room) roomDialog(room);
-    }
     if (node.dataset.tool) setTool(node.dataset.tool as Tool);
     if (node.dataset.tab) setTab(node.dataset.tab);
+    if (node.dataset.fogMode === 'polygon' || node.dataset.fogMode === 'brush') {
+      fogMode = node.dataset.fogMode;
+      clearPolygon();
+      setTool(tool);
+    }
     if (node.dataset.shape) {
       brushShape = node.dataset.shape as 'circle' | 'square';
       setTool(tool);
@@ -1826,7 +1776,7 @@ async function bootMaster() {
       void importMedia([...(event.dataTransfer?.files || [])], 'effects', position).catch(report);
   });
   interface Gesture {
-    kind: 'pan' | 'brush' | 'measure' | 'drag' | 'click' | 'rectangle' | 'resize' | 'door-span';
+    kind: 'pan' | 'brush' | 'measure' | 'drag' | 'click' | 'resize' | 'door-span';
     start: Point;
     last: Point;
     client: Point;
@@ -1912,7 +1862,7 @@ async function bootMaster() {
       };
       return;
     }
-    if (tool === 'room-poly' || tool === 'trap') {
+    if (drawingPolygon()) {
       if (event.detail > 1) return;
       if (
         !polygon.length ||
@@ -1924,11 +1874,6 @@ async function bootMaster() {
         polygon.push(p);
       stage.draftRegion = { points: [...polygon] };
       stage.render();
-      return;
-    }
-    if (tool === 'room-rect') {
-      gesture = { ...base, kind: 'rectangle' };
-      stage.draftRegion = { points: [p] };
       return;
     }
     if (tool === 'reveal' || tool === 'cover') {
@@ -1969,10 +1914,10 @@ async function bootMaster() {
   stage.canvas.addEventListener('pointermove', (event) => {
     if (loading || !stage.image) return;
     const p = stage.point(event);
-    if (tool === 'reveal' || tool === 'cover')
+    if ((tool === 'reveal' || tool === 'cover') && fogMode === 'brush')
       stage.cursor = inside(p) ? { ...p, size: brushSize, shape: brushShape, mode: tool } : null;
     if (!gesture) {
-      if ((tool === 'room-poly' || tool === 'trap') && polygon.length)
+      if (drawingPolygon() && polygon.length)
         stage.draftRegion = {
           points: [...polygon],
           hover: { x: clamp(p.x, 0, 1), y: clamp(p.y, 0, 1) },
@@ -2014,12 +1959,6 @@ async function bootMaster() {
       effect.width = original.width * factor;
       effect.height = original.height * factor;
       changed({ record: false, sidebar: false });
-    } else if (g.kind === 'rectangle') {
-      const q = { x: clamp(p.x, 0, 1), y: clamp(p.y, 0, 1) };
-      stage.draftRegion = {
-        points: [g.start, { x: q.x, y: g.start.y }, q, { x: g.start.x, y: q.y }],
-      };
-      stage.render();
     } else if (g.kind === 'brush') {
       stroke(g.last, p);
     } else if (g.kind === 'measure') {
@@ -2037,7 +1976,11 @@ async function bootMaster() {
     const g = gesture;
     gesture = null;
     stage.canvas.style.cursor =
-      tool === 'select' ? 'default' : tool === 'reveal' || tool === 'cover' ? 'none' : 'crosshair';
+      tool === 'select'
+        ? 'default'
+        : (tool === 'reveal' || tool === 'cover') && fogMode === 'brush'
+          ? 'none'
+          : 'crosshair';
     if (!g) return;
     if (g.kind === 'door-span') {
       const span = stage.draftDoor;
@@ -2096,21 +2039,6 @@ async function bootMaster() {
     }
     if (g.kind === 'resize') {
       changed({ label: 'Ridimensiona animazione' });
-      return;
-    }
-    if (g.kind === 'rectangle') {
-      const points = stage.draftRegion?.points;
-      if (
-        points?.length === 4 &&
-        Math.abs(points[2].x - points[0].x) * stage.image!.width >= 3 &&
-        Math.abs(points[2].y - points[0].y) * stage.image!.height >= 3
-      ) {
-        if (areaTarget) finishTrapArea(points);
-        else createRoom(points);
-      } else {
-        stage.draftRegion = null;
-        stage.render();
-      }
       return;
     }
     if (g.kind === 'pan' && !g.moved && g.entity && event.button === 2) {
@@ -2176,15 +2104,11 @@ async function bootMaster() {
     }
   };
   stage.canvas.addEventListener('dblclick', (event) => {
-    if ((tool === 'room-poly' || tool === 'trap') && !modal.open) finishPolygon();
+    if (drawingPolygon() && !modal.open) finishPolygon();
     else if (tool === 'select' && !modal.open && !loading && stage.image) {
       const point = stage.point(event);
       const hit = stage.hit(point);
       if (hit) chooseEntity(hit.kind, hit.item);
-      else {
-        const room = [...map().rooms].reverse().find((room) => pointInRoom(point, room.points));
-        if (room) roomDialog(room);
-      }
     }
   });
   stage.canvas.addEventListener('pointerup', finishGesture);
@@ -2222,12 +2146,12 @@ async function bootMaster() {
       event.preventDefault();
       space = true;
     }
-    if (event.key === 'Enter' && (tool === 'room-poly' || tool === 'trap') && !modal.open) {
+    if (event.key === 'Enter' && drawingPolygon() && !modal.open) {
       event.preventDefault();
       finishPolygon();
       return;
     }
-    if (event.key === 'Backspace' && (tool === 'room-poly' || tool === 'trap') && !modal.open) {
+    if (event.key === 'Backspace' && drawingPolygon() && !modal.open) {
       event.preventDefault();
       polygon.pop();
       stage.draftRegion = polygon.length ? { points: [...polygon] } : null;

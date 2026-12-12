@@ -93,6 +93,7 @@ export interface EntityExtensions {
     opacity: number;
     visible: boolean;
   };
+  // Legacy campaign data, retained for round trips; fog polygons create no entities.
   rooms: { name: string; points: Point[]; revealed: boolean };
 }
 export type MapEntity<K extends keyof EntityExtensions> = Entity & EntityExtensions[K];
@@ -175,8 +176,7 @@ export type Tool =
   | 'ruler'
   | 'calibrate'
   | 'spell'
-  | 'room-rect'
-  | 'room-poly';
+  | 'area-poly';
 export type EntityKind = Exclude<keyof EntityExtensions, 'rooms'>;
 export type AnyEntity = MapEntity<EntityKind>;
 export interface BrushStroke {

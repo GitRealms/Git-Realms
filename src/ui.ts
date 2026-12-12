@@ -85,8 +85,6 @@ export const tools: { id: Tool; icon: string; name: string; key: string }[] = [
   { id: 'select', icon: 'cursor', name: 'Seleziona', key: 'V' },
   { id: 'reveal', icon: 'brush', name: 'Rivela nebbia', key: 'R' },
   { id: 'cover', icon: 'fog', name: 'Copri nebbia', key: 'C' },
-  { id: 'room-rect', icon: 'grid', name: 'Stanza rettangolare', key: 'B' },
-  { id: 'room-poly', icon: 'pin', name: 'Stanza poligonale', key: 'G' },
   { id: 'door', icon: 'door', name: 'Piazza porta', key: 'D' },
   { id: 'creature', icon: 'creature', name: 'Posiziona creatura', key: 'N' },
   { id: 'trap', icon: 'trap', name: 'Trappola', key: 'H' },
@@ -156,16 +154,23 @@ export function masterShell() {
   </div>`;
 }
 
-export function brushContext(tool: Tool, size: number, shape: string) {
-  const active = tools.find((t) => t.id === tool);
+export function brushContext(
+  tool: Tool,
+  size: number,
+  shape: string,
+  fogMode: 'polygon' | 'brush' = 'brush',
+) {
+  const active =
+    tool === 'area-poly'
+      ? { icon: 'trap', name: 'Area della trappola' }
+      : tools.find((t) => t.id === tool);
   return `<div class="context-tool">${icon(active?.icon || 'grid')}<strong>${e(active?.name || 'Calibra griglia')}</strong></div><span class="context-separator"></span>${
     tool === 'reveal' || tool === 'cover'
-      ? `<label class="brush-size">Diametro <input id="brush-size" type="range" min="12" max="450" step="2" value="${size}"><output id="brush-output">${size} px</output></label><div class="segmented brush-shape"><button data-shape="circle" class="${shape === 'circle' ? 'active' : ''}" title="Pennello circolare" aria-label="Pennello circolare">○</button><button data-shape="square" class="${shape === 'square' ? 'active' : ''}" title="Pennello quadrato" aria-label="Pennello quadrato">□</button></div>`
+      ? `<div class="segmented fog-mode" role="group" aria-label="Metodo nebbia"><button type="button" data-fog-mode="polygon" aria-pressed="${fogMode === 'polygon'}" class="${fogMode === 'polygon' ? 'active' : ''}" title="Disegna un poligono">Poligono</button><button type="button" data-fog-mode="brush" aria-pressed="${fogMode === 'brush'}" class="${fogMode === 'brush' ? 'active' : ''}" title="Usa il pennello">Pennello</button></div>${fogMode === 'brush' ? `<label class="brush-size">Diametro <input id="brush-size" type="range" min="12" max="450" step="2" value="${size}"><output id="brush-output">${size} px</output></label><div class="segmented brush-shape"><button data-shape="circle" class="${shape === 'circle' ? 'active' : ''}" title="Pennello circolare" aria-label="Pennello circolare">○</button><button data-shape="square" class="${shape === 'square' ? 'active' : ''}" title="Pennello quadrato" aria-label="Pennello quadrato">□</button></div>` : '<span class="context-hint">Clicca i vertici. Invio o doppio clic per applicare; Esc annulla.</span>'}`
       : `<span class="context-hint">${
           (
             {
-              'room-rect': 'Trascina un rettangolo per definire una stanza.',
-              'room-poly': 'Clicca i vertici. Invio o doppio clic per completare; Esc annulla.',
+              'area-poly': 'Clicca i vertici. Invio o doppio clic per completare; Esc annulla.',
               select: 'Clicca per selezionare. Trascina per spostare. Doppio clic per configurare.',
               door: 'Clicca sulla mappa per aggiungere una porta.',
               creature: 'Clicca per preparare un incontro.',
@@ -178,5 +183,5 @@ export function brushContext(tool: Tool, size: number, shape: string) {
             } as Record<string, string>
           )[tool]
         }</span>`
-  }${tool === 'room-poly' || tool === 'trap' ? '<button class="button compact" data-action="finish-room">Completa</button>' : ''}<div class="context-end"><button class="text-button" data-action="reveal-all">Rivela tutto</button><span>·</span><button class="text-button" data-action="cover-all">Copri tutto</button></div>`;
+  }${tool === 'area-poly' || tool === 'trap' || ((tool === 'reveal' || tool === 'cover') && fogMode === 'polygon') ? '<button class="button compact" data-action="finish-polygon">Completa</button>' : ''}<div class="context-end"><button class="text-button" data-action="reveal-all">Rivela tutto</button><span>·</span><button class="text-button" data-action="cover-all">Copri tutto</button></div>`;
 }
