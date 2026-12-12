@@ -33,7 +33,7 @@ test('dialog backdrop remains dismissible after form interactions and dialog rep
 }) => {
   await ready(page);
   for (let i = 0; i < 2; i++) {
-    await page.locator('.campaign-status [data-action=media]').click();
+    await page.locator('.rail [data-action=media]').click();
     await page.locator('#media-search').fill('Nothing');
     await page.locator('[data-media-mode=effects]').click();
     await page.locator('#media-search').fill('Portal');
@@ -351,16 +351,16 @@ test('native fog files remain readable after the first save and a map switch', a
   await page.locator('[data-action=save]').click();
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   await page.locator('#map-select').selectOption('02_second');
-  await expect(page.locator('#map-title')).toHaveText('Second map');
+  await expect(page.locator('#map-select option:checked')).toHaveText('Second map');
   await page.locator('[data-action=save]').click();
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   await page.reload();
-  await expect(page.locator('#map-title')).toHaveText('Second map');
+  await expect(page.locator('#map-select option:checked')).toHaveText('Second map');
   await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
   await page.locator('header [data-action=open]').click();
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   await page.locator('#map-select').selectOption('01_first');
-  await expect(page.locator('#map-title')).toHaveText('Map');
+  await expect(page.locator('#map-select option:checked')).toHaveText('Map');
   await page.locator('[data-action=save]').click();
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
 });

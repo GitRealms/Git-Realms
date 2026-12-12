@@ -322,7 +322,7 @@ export function playerState(campaign: Campaign): PlayerState {
       color: m.grid.color,
       opacity: m.grid.opacity,
     },
-    atmosphere: !!m.atmosphere,
+    atmosphere: false,
     doors: m.doors
       .filter((d) => isDoor(d) && doorDiscovered(d))
       .map((d) => ({
@@ -335,6 +335,7 @@ export function playerState(campaign: Campaign): PlayerState {
         ...(d.leaves ? { leaves: d.leaves } : {}),
         ...(d.swing ? { swing: d.swing } : {}),
         ...(d.hinge ? { hinge: d.hinge } : {}),
+        ...(d.style ? { style: { fill: d.style.fill, border: d.style.border } } : {}),
         ...(attachedTrap(d)?.showPlayers
           ? {
               trap: {

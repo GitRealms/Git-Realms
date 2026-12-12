@@ -4,7 +4,7 @@
 
 Preferire, dove possibile, meno pulsanti d’azione e più controlli che descrivono lo stato dell’elemento.
 
-- Usare checkbox per caratteristiche indipendenti e combinabili (es. porta e trappola) e radio/select per stati alternativi (es. aperta, chiusa, bloccata).
+- Usare checkbox per caratteristiche facoltative (es. trappola associata a una porta) e radio/select per stati alternativi (es. aperta, chiusa, bloccata).
 - Raccogliere la configurazione dello stesso elemento in un unico pop-up, con un solo **Salva**. I controlli modificano una bozza; **Annulla** ed Esc la scartano.
 - Applicare e sincronizzare lo stato ai giocatori soltanto dopo Salva, con una sola modifica annullabile. Non aggiungere pulsanti separati per ogni cambio di stato quando basta un controllo nel modulo.
 - Tenere indipendenti meccanica e visibilità: aprire una porta non fa scattare una trappola; rivelare la porta non rivela la trappola. Indicare chiaramente cosa vedono i giocatori.
@@ -12,3 +12,11 @@ Preferire, dove possibile, meno pulsanti d’azione e più controlli che descriv
 - Riservare i pulsanti alle operazioni che richiedono un’azione distinta: disegnare, allineare, importare, esportare, eliminare o navigare. Se un’operazione applica prima la bozza, dirlo nel testo (es. **Salva e disegna area**).
 
 Questa è una preferenza di progettazione, non un obbligo di convertire indiscriminatamente ogni strumento esistente: interazioni dirette con la mappa, pennello e navigazione devono restare pratiche.
+
+## Interazioni dirette sulla mappa
+
+- Con Seleziona, un clic seleziona senza aprire schede; trascinare sposta l’elemento e le maniglie ne regolano la geometria. Lo strumento Porta crea nuovi elementi.
+- Configurazione e consultazione si aprono con un comando esplicito (doppio clic, Modifica, Invio o elenco laterale).
+- Nebbia e schede aperte devono impedire spostamenti accidentali degli oggetti. Le modifiche geometriche dirette vengono salvate al rilascio e supportano annulla/ripristina.
+- Lo strumento Porta mantiene sempre una porta, con trappola facoltativa. Una trappola autonoma si crea con Trappola: prima si disegna il poligono, poi si apre la configurazione. Il salvataggio crea insieme elemento e area; Annulla non lascia residui.
+- Evitare titoli e comandi duplicati: una sola barra della mappa raccoglie selezione, conteggio, caricamento, annulla/ripristina, toggle sole/luna e controlli TV. Immagini e animazioni si apre dalla navigazione laterale. I pulsanti devono indicare l’azione tramite tooltip, anche quando mostrano soltanto un’icona.

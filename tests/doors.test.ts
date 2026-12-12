@@ -1,6 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { doorDiscovered, doorEnds, doorLeaves, doorLocked, spanGeometry } from '../src/doors.ts';
+import {
+  doorDiscovered,
+  doorEnds,
+  doorLeaves,
+  doorLocked,
+  doorPaint,
+  spanGeometry,
+} from '../src/doors.ts';
 import { defaultTrap } from '../src/entities.ts';
 import { parseCampaign, playerState } from '../src/model.ts';
 import { History } from '../src/history.ts';
@@ -117,4 +124,32 @@ test('history restores attached trap and door together without creating another 
   assert.equal(map.doors.length, 1);
   assert.equal(map.markers.length, 0);
   assert.equal((map.doors[0] as Door).components?.trap?.status, 'armed');
+});
+
+test('door paint validates hex colors, preserves automatic colors and projects only public appearance', () => {
+  assert.deepEqual(doorPaint({ type: 'normal', open: false }), {
+    fill: '#6c5034',
+    border: '#d6bd91',
+  });
+  assert.equal(doorPaint({ type: 'normal', open: true }).border, '#8bbf9d');
+  assert.equal(doorPaint({ type: 'secret', open: false }).border, '#e879f9');
+  const campaign = testSession().campaign;
+  const d = {
+    ...door(),
+    type: 'normal' as const,
+    style: { fill: '#1255aa', border: '#c6f34a', privateNotes: 'SPOILER' },
+  };
+  campaign.maps.m.doors = [d];
+  assert.ok(parseCampaign(JSON.stringify(campaign)));
+  assert.deepEqual(playerState(campaign).doors[0].style, { fill: '#1255aa', border: '#c6f34a' });
+  assert.equal(JSON.stringify(playerState(campaign)).includes('SPOILER'), false);
+  for (const style of [
+    null,
+    {},
+    { fill: 'red', border: '#ffffff' },
+    { fill: '#000000', border: 'url(secret)' },
+  ]) {
+    Object.assign(d, { style });
+    assert.throws(() => parseCampaign(JSON.stringify(campaign)));
+  }
 });

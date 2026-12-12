@@ -26,7 +26,7 @@ async function drag(page: Page, from: [number, number], to: [number, number]) {
   await page.mouse.up();
 }
 async function cached(page: Page) {
-  await page.locator('[data-action=save]').click();
+  await page.locator('[data-action=save]').dispatchEvent('click');
   await expect(page.locator('#save-status')).toHaveAttribute('data-status', 'local');
   return page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve) => {
@@ -43,19 +43,26 @@ async function cached(page: Page) {
 }
 async function addTrap(page: Page, name: string, x = 0.8, y = 0.72) {
   await page.locator('[data-tool=trap]').click();
-  await clickMap(page, x, y);
+  for (const [px, py] of [
+    [x - 0.04, y - 0.04],
+    [x + 0.04, y - 0.04],
+    [x, y + 0.04],
+  ])
+    await clickMap(page, px, py);
+  await page.keyboard.press('Enter');
   await page.locator('[name=name]').fill(name);
 }
 async function saveTrap(page: Page) {
   await page.locator('#modal button[type=submit]').click();
   await expect(page.locator('#trap-status')).toBeVisible();
 }
-async function draw(page: Page, shape: string, from: [number, number], to: [number, number]) {
-  await page.locator('#trap-area-shape').selectOption(shape);
+async function draw(page: Page, from: [number, number], to: [number, number]) {
   await page.locator('[data-action=trap-area]').click();
-  await drag(page, from, to);
+  for (const [x, y] of [from, [to[0], from[1]], to, [from[0], to[1]]]) await clickMap(page, x, y);
+  await page.keyboard.press('Enter');
   await expect(page.locator('#trap-status')).toBeVisible();
 }
+
 async function fog(page: Page, covered: boolean) {
   await page.locator(`#contextbar [data-action=${covered ? 'cover-all' : 'reveal-all'}]`).click();
   await page.locator(`[data-action=${covered ? 'confirm-cover' : 'confirm-reveal'}]`).click();
@@ -84,7 +91,7 @@ test('trap states stay private until explicitly shared; areas respect fog and al
   await page.locator('[name=markerDetail-disarm]').fill('METODO SEGRETO');
   await page.locator('[name=markerDetail-effect]').fill('DANNO SEGRETO');
   await saveTrap(page);
-  await draw(page, 'rectangle', [0.7, 0.64], [0.9, 0.8]);
+  await draw(page, [0.7, 0.64], [0.9, 0.8]);
   await page.locator('#trap-status').selectOption('discovered');
   await cached(page);
   expect((await player.locator('#stage').screenshot()).equals(baseline)).toBe(true);
@@ -108,7 +115,7 @@ test('trap states stay private until explicitly shared; areas respect fog and al
     status: 'disarmed',
     showPlayers: true,
     trigger: 'INNESCO SEGRETO',
-    area: { shape: 'rectangle' },
+    area: { shape: 'polygon' },
   });
   await page.locator('[data-action=close-popover]').click();
   await fog(page, true);
@@ -149,13 +156,14 @@ test('trap states stay private until explicitly shared; areas respect fog and al
   );
 });
 
-test('circle/polygon areas, area selection, shared dragging, cancel and undo/redo reuse the marker model', async ({
+test('polygon areas, area selection, shared dragging, cancel and undo/redo reuse the marker model', async ({
   page,
 }) => {
   await ready(page);
   await addTrap(page, 'Geometria', 0.3, 0.5);
   await saveTrap(page);
-  await page.locator('#trap-area-shape').selectOption('polygon');
+  const original = (await cached(page)).markers.find((m: any) => m.name === 'Geometria').details
+    .area;
   await page.locator('[data-action=trap-area]').click();
   for (const [x, y] of [
     [0.5, 0.5],
@@ -167,15 +175,14 @@ test('circle/polygon areas, area selection, shared dragging, cancel and undo/red
   await expect(page.locator('#toast')).toContainText('dimensioni valide');
   expect(
     (await cached(page)).markers.find((m: any) => m.name === 'Geometria').details.area,
-  ).toBeNull();
+  ).toEqual(original);
   await page.keyboard.press('Escape');
   await page.locator('[data-tab=entities]').click();
   await page.locator('[data-entity=markers]').filter({ hasText: 'Geometria' }).click();
-  await draw(page, 'circle', [0.3, 0.5], [0.4, 0.5]);
+  await draw(page, [0.25, 0.45], [0.4, 0.6]);
   let trap = (await cached(page)).markers.find((m: any) => m.name === 'Geometria');
-  expect(trap.details.area.shape).toBe('circle');
-  expect(trap.details.area.radius).toBeCloseTo(0.1, 2);
-  await page.locator('#trap-area-shape').selectOption('polygon');
+  expect(trap.details.area.shape).toBe('polygon');
+  const previousArea = trap.details.area;
   await page.locator('[data-action=trap-area]').click();
   for (const [x, y] of [
     [0.67, 0.67],
@@ -190,8 +197,8 @@ test('circle/polygon areas, area selection, shared dragging, cancel and undo/red
   expect(trap.details.area.points).toHaveLength(3);
   await page.keyboard.press('ControlOrMeta+z');
   expect(
-    (await cached(page)).markers.find((m: any) => m.name === 'Geometria').details.area.shape,
-  ).toBe('circle');
+    (await cached(page)).markers.find((m: any) => m.name === 'Geometria').details.area,
+  ).toEqual(previousArea);
   await page.keyboard.press('ControlOrMeta+Shift+z');
   expect(
     (await cached(page)).markers.find((m: any) => m.name === 'Geometria').details.area.shape,
@@ -203,7 +210,6 @@ test('circle/polygon areas, area selection, shared dragging, cancel and undo/red
   expect(moved.details.area).toEqual(trap.details.area);
   await page.locator('[data-tab=entities]').click();
   await page.locator(`[data-entity=markers][data-id="${trap.id}"]`).click();
-  await page.locator('#trap-area-shape').selectOption('polygon');
   await page.locator('[data-action=trap-area]').click();
   await clickMap(page, 0.1, 0.1);
   await clickMap(page, 0.2, 0.1);
@@ -251,4 +257,39 @@ test('registered fields retain drafts across marker variants, English UI protect
   expect(restored.details.showPlayers).toBe(true);
   await page.locator('[data-action=help]').first().click();
   await expect(page.locator('.manual')).toContainText('Trap');
+});
+
+test('new trap draws a polygon before configuration and cancellation never creates a ghost or shares a draft', async ({
+  page,
+}) => {
+  await ready(page);
+  const before = (await cached(page)).markers;
+  await page.locator('[data-tool=trap]').click();
+  await clickMap(page, 0.7, 0.6);
+  await clickMap(page, 0.9, 0.6);
+  await expect(page.locator('#modal')).not.toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#toast')).toContainText('almeno tre vertici');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Escape');
+  expect((await cached(page)).markers).toEqual(before);
+  await addTrap(page, 'Da annullare');
+  expect((await cached(page)).markers).toEqual(before);
+  await page.locator('#modal').getByRole('button', { name: 'Annulla', exact: true }).click();
+  expect((await cached(page)).markers).toEqual(before);
+  await page.locator('[data-tool=trap]').click();
+  await clickMap(page, 0.7, 0.6);
+  await clickMap(page, 0.9, 0.6);
+  const p = await point(page, 0.8, 0.8);
+  await page.mouse.dblclick(p.x, p.y);
+  await expect(page.locator('[name=markerDetail-trigger]')).toBeVisible();
+  await page.locator('[name=name]').fill('Poligono prima');
+  await saveTrap(page);
+  await expect(page.locator('#trap-area-shape')).toHaveCount(0);
+  const trap = (await cached(page)).markers.find((m: any) => m.name === 'Poligono prima');
+  expect(trap.details.area.shape).toBe('polygon');
+  expect(trap.details.area.points).toHaveLength(3);
+  await page.locator('[data-action=close-popover]').click();
+  await page.locator('[data-action=undo]').click();
+  expect((await cached(page)).markers).toEqual(before);
 });

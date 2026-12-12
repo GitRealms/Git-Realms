@@ -1,8 +1,8 @@
 import { defaultTrap } from './entities.ts';
-import { attachedTrap, doorDiscovered, doorLocked } from './doors.ts';
+import { attachedTrap, doorDiscovered, doorLocked, doorPaint, validDoorColor } from './doors.ts';
 import { escapeHTML as e } from './model.ts';
 import type { ShowDialog } from './dialog.ts';
-import type { AreaGeometry, Door, TrapDetails } from './types.ts';
+import type { Door, TrapDetails } from './types.ts';
 
 const check = (name: string, label: string, value: boolean) =>
   `<label class="form-field checkbox"><input type="checkbox" name="${name}" ${value ? 'checked' : ''}>${label}</label>`;
@@ -22,15 +22,18 @@ export function openDoorEditor(
     save,
     align,
     area,
+    colors = [],
   }: {
     fresh: boolean;
     save: (draft: Door) => void;
     align: () => void;
-    area: (shape: AreaGeometry['shape']) => void;
+    area: () => void;
+    colors?: string[];
   },
 ) {
   const draft = structuredClone(door);
   const trap = structuredClone(attachedTrap(draft) || defaultTrap());
+  const paint = doorPaint(draft);
   let trapArea = trap.area;
   const hasDoor = draft.enabled !== false,
     hasTrap = !!attachedTrap(draft);
@@ -38,7 +41,7 @@ export function openDoorEditor(
     fresh ? 'Nuovo elemento' : door.name || 'Elemento',
     `
   <label class="form-field">Nome<input name="name" required maxlength="100" value="${e(draft.name)}" data-user-text></label>
-  <fieldset class="element-feature"><legend>${check('has-door', 'Porta', hasDoor)}</legend>
+  <fieldset class="element-feature"><legend>${hasDoor ? 'Porta' : 'Oggetto esistente'}</legend>
    <div data-door-controls ${hasDoor ? '' : 'hidden'}>
     ${radios(
       'door-state',
@@ -56,8 +59,16 @@ export function openDoorEditor(
      <label class="form-field">Ante<select name="leaves">${option(1, 'Anta singola', draft.leaves || 1)}${option(2, 'Doppia anta', draft.leaves || 1)}</select></label>
      <label class="form-field">Verso di apertura<select name="swing">${option(1, 'Primo lato', draft.swing || 1)}${option(-1, 'Lato opposto', draft.swing || 1)}</select></label>
      <label class="form-field">Cerniera anta singola<select name="hinge">${option('start', 'Primo stipite', draft.hinge || 'start')}${option('end', 'Secondo stipite', draft.hinge || 'start')}</select></label>
-    </div>${memo('requirement', 'Requisito / CD', draft.requirement)}
-     <p class="dialog-copy">La porta occupa il varco tra i due stipiti. Il contorno magenta indica un passaggio segreto scoperto.</p>
+    </div>
+    ${check('custom-colors', 'Colori personalizzati', !!draft.style)}
+    <div data-door-colors class="form-grid" ${draft.style ? '' : 'hidden'}>
+     <label class="form-field">Colore porta<input name="door-fill" type="color" value="${paint.fill}" list="door-palette"></label>
+     <label class="form-field">Colore bordo<input name="door-border" type="color" value="${paint.border}" list="door-palette"></label>
+    </div>
+    <datalist id="door-palette">${[...new Set(colors.filter(validDoorColor))].map((color) => `<option value="${color}"></option>`).join('')}</datalist>
+    <p class="source-description">Le nuove porte usano gli ultimi colori salvati. Il selettore propone i colori già usati nella campagna. Disattiva Colori personalizzati per tornare ai colori automatici.</p>
+    ${memo('requirement', 'Requisito / CD', draft.requirement)}
+     <p class="dialog-copy">La porta occupa il varco tra i due stipiti. I colori personalizzati non cambiano la visibilità ai giocatori.</p>
      <button class="button" type="button" data-door-align ${fresh ? 'hidden' : ''}>Salva e allinea agli stipiti</button>
     </details>
    </div>
@@ -78,7 +89,7 @@ export function openDoorEditor(
     <details class="element-details"><summary>Configurazione della trappola</summary><div class="form-grid">
      ${memo('trap-trigger', 'Innesco', trap.trigger)}${memo('trap-detection', 'Individuazione / CD', trap.detection)}
      ${memo('trap-disarm', 'Disinnesco / CD', trap.disarm)}${memo('trap-effect', 'Effetto / Danni', trap.effect)}
-    </div><label class="form-field">Forma dell’area<select name="trap-area-shape"><option value="rectangle">Rettangolo</option><option value="circle">Cerchio</option><option value="polygon">Poligono</option></select></label>
+    </div>
     <div class="flex flex-wrap gap-2"><button class="button" type="button" data-door-area>Salva e disegna area</button><button class="button" type="button" data-door-remove-area ${trapArea ? '' : 'hidden'}>Rimuovi area</button></div>
     <p class="file-warning">Nome, CD, effetti e note restano privati. La trappola è visibile solo se anche la porta è stata rivelata.</p>
     </details>
@@ -93,12 +104,13 @@ export function openDoorEditor(
   const form = document.querySelector<HTMLFormElement>('#dialog-form')!;
   const checked = (name: string) => (form.elements.namedItem(name) as HTMLInputElement).checked;
   const update = () => {
-    const isDoor = checked('has-door'),
+    const isDoor = hasDoor,
       isTrap = checked('has-trap'),
       secret = checked('secret');
     form.querySelector<HTMLElement>('[data-door-controls]')!.hidden = !isDoor;
     form.querySelector<HTMLElement>('[data-trap-controls]')!.hidden = !isTrap;
     form.querySelector<HTMLElement>('[data-secret-controls]')!.hidden = !secret;
+    form.querySelector<HTMLElement>('[data-door-colors]')!.hidden = !checked('custom-colors');
     const data = new FormData(form);
     const visible =
       !isDoor || !secret || checked('discovered') || data.get('door-state') === 'open';
@@ -128,7 +140,7 @@ export function openDoorEditor(
     Object.assign(draft, {
       name: text('name'),
       notes: text('notes'),
-      enabled: checked('has-door'),
+      enabled: hasDoor,
       open: state === 'open',
       locked: state === 'locked',
       requirement: text('requirement'),
@@ -138,6 +150,9 @@ export function openDoorEditor(
       swing: Number(data.get('swing')),
       hinge: text('hinge'),
     });
+    if (checked('custom-colors'))
+      draft.style = { fill: text('door-fill'), border: text('door-border') };
+    else delete draft.style;
     if (checked('has-trap'))
       draft.components = {
         ...draft.components,
@@ -169,10 +184,8 @@ export function openDoorEditor(
   });
   form.querySelector('[data-door-area]')!.addEventListener('click', () => {
     if (!form.reportValidity()) return;
-    const shape = (form.elements.namedItem('trap-area-shape') as HTMLSelectElement)
-      .value as AreaGeometry['shape'];
     apply();
-    area(shape);
+    area();
   });
   form.querySelector('[data-door-remove-area]')!.addEventListener('click', (event) => {
     trapArea = null;

@@ -69,6 +69,7 @@ export interface EntityExtensions {
     locked?: boolean;
     notes?: string;
     enabled?: boolean;
+    style?: { fill: string; border: string };
   };
   creatures: {
     name: string;
@@ -125,6 +126,7 @@ export interface MapState extends EntityCollections {
   fogFile: string;
   fogInitialized: boolean;
   notes: string;
+  /** Legacy campaign field; retained for compatibility, no longer rendered. */
   atmosphere: boolean;
 }
 export interface Campaign {
@@ -169,7 +171,6 @@ export type Tool =
   | 'creature'
   | 'marker'
   | 'trap'
-  | 'area-circle'
   | 'pin'
   | 'ruler'
   | 'calibrate'
@@ -201,7 +202,7 @@ export interface PlayerState {
   atmosphere: boolean;
   doors: (Pick<
     Door,
-    'id' | 'x' | 'y' | 'open' | 'type' | 'geometry' | 'leaves' | 'swing' | 'hinge'
+    'id' | 'x' | 'y' | 'open' | 'type' | 'geometry' | 'leaves' | 'swing' | 'hinge' | 'style'
   > & {
     trap?: { status: TrapDetails['status']; area: AreaGeometry | null };
   })[];

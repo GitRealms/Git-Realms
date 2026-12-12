@@ -6,6 +6,18 @@ export const doorDiscovered = (door: Door) =>
 export const doorLocked = (door: Door) => door.locked ?? door.type === 'locked';
 export const attachedTrap = (entity: Entity): TrapDetails | undefined => entity.components?.trap;
 export const isDoor = (door: Door) => door.enabled !== false;
+export const validDoorColor = (value: unknown): value is string =>
+  typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+export function validDoorStyle(value: unknown): value is NonNullable<Door['style']> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const style = value as NonNullable<Door['style']>;
+  return validDoorColor(style.fill) && validDoorColor(style.border);
+}
+export const doorPaint = (door: Pick<Door, 'style' | 'type' | 'open'>) =>
+  door.style || {
+    fill: door.type === 'secret' ? '#a447b9' : '#6c5034',
+    border: door.type === 'secret' ? '#e879f9' : door.open ? '#8bbf9d' : '#d6bd91',
+  };
 export const doorGeometry = (door: Door, mapWidth: number, gridPixels = 60): DoorGeometry =>
   door.geometry || { width: gridPixels / mapWidth, angle: 0 };
 
@@ -51,7 +63,8 @@ export function validDoor(door: Door) {
     (door.discovered === undefined || typeof door.discovered === 'boolean') &&
     (door.locked === undefined || typeof door.locked === 'boolean') &&
     (door.notes === undefined || typeof door.notes === 'string') &&
-    (door.enabled === undefined || typeof door.enabled === 'boolean')
+    (door.enabled === undefined || typeof door.enabled === 'boolean') &&
+    (door.style === undefined || validDoorStyle(door.style))
   );
 }
 export function validComponents(components: unknown) {

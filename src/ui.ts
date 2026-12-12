@@ -62,6 +62,25 @@ export const icon = (name: string, cls = '') =>
   name === 'brand'
     ? `<img class="icon brand-mark ${cls}" src="./assets/brand-fantasy.png" width="20" height="20" alt="" aria-hidden="true">`
     : `<svg class="icon ${cls}" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.map}</svg>`;
+const iconButton = (action: string, label: string, glyph: string, attributes = '') =>
+  `<button type="button" class="icon-button" data-action="${e(action)}" title="${e(label)}" aria-label="${e(label)}" ${attributes}>${icon(glyph)}</button>`;
+
+/** Native tooltips for dynamic buttons, without watching or rescanning campaign notes. */
+export function installButtonTooltips(root: Document = document) {
+  const automatic = new WeakSet<HTMLButtonElement>();
+  const update = (event: Event) => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest('button');
+    if (!button || (button.hasAttribute('title') && !automatic.has(button))) return;
+    const label =
+      button.getAttribute('aria-label') || button.textContent?.trim().replace(/\s+/g, ' ');
+    if (label && button.title !== label) button.title = label;
+    automatic.add(button);
+  };
+  root.addEventListener('pointerover', update);
+  root.addEventListener('focusin', update);
+}
+
 export const tools: { id: Tool; icon: string; name: string; key: string }[] = [
   { id: 'select', icon: 'cursor', name: 'Seleziona', key: 'V' },
   { id: 'reveal', icon: 'brush', name: 'Rivela nebbia', key: 'R' },
@@ -89,34 +108,34 @@ export function masterShell() {
   <div class="workspace flex h-dvh flex-col">
     <header class="topbar">
       <div class="brand-word">Git<span>Realms</span><span class="brand-tag">IL TUO TAVOLO. IL TUO MONDO.</span></div>
-      <div class="header-actions flex items-center"><label class="language-switch"><span class="sr-only">Lingua</span><select id="language-select" aria-label="Lingua"><option value="it">IT</option><option value="en">EN</option></select></label><button class="button" data-action="new-campaign">${icon('plus')}<span>Nuova campagna</span></button><span class="local-badge"><span class="status-dot"></span> LOCAL FIRST</span><button class="button" data-action="open">${icon('folder')}<span>Apri campagna</span></button><button class="button primary bg-acid text-shell hover:bg-lime-200 focus-visible:outline-acid" data-action="player">${icon('screen')}<span>Apri Schermo Player</span><span class="external-arrow">↗</span></button></div>
+      <div class="header-actions flex items-center"><label class="language-switch"><span class="sr-only">Lingua</span><select id="language-select" aria-label="Lingua"><option value="it">IT</option><option value="en">EN</option></select></label><button class="button" data-action="new-campaign" aria-label="Nuova campagna" title="Nuova campagna">${icon('plus')}<span>Nuova campagna</span></button><span class="local-badge"><span class="status-dot"></span> LOCAL FIRST</span><button class="button" data-action="open" aria-label="Apri campagna" title="Apri campagna">${icon('folder')}<span>Apri campagna</span></button><button class="button primary bg-acid text-shell hover:bg-lime-200 focus-visible:outline-acid" data-action="player" aria-label="Apri Schermo Player" title="Apri Schermo Player">${icon('screen')}<span>Apri Schermo Player</span><span class="external-arrow">↗</span></button></div>
     </header>
     <section class="campaignbar">
       <div class="breadcrumb"><span class="campaign-emblem">${icon('brand')}</span><div><span class="eyebrow" id="source-label">IL TAVOLO DEL MASTER</span> <span id="demo-badge" class="tiny-tag" hidden>DEMO</span><h1 id="campaign-name" data-i18n>Nessuna campagna collegata</h1></div></div>
-      <div class="campaign-status flex items-center"><button class="button compact" data-action="media">${icon('image')} Immagini e animazioni</button><span id="save-status" role="status" aria-live="polite"></span><button class="button compact" data-action="save">${icon('save')} Salva ora</button><button class="icon-button" data-action="campaign-menu" aria-label="Esporta e opzioni campagna" title="Esporta e opzioni">${icon('more')}</button></div>
+      <div class="campaign-status flex items-center"><span id="save-status" role="status" aria-live="polite"></span><button class="button compact" data-action="save">${icon('save')} Salva ora</button><button class="icon-button" data-action="campaign-menu" aria-label="Esporta e opzioni campagna" title="Esporta e opzioni">${icon('more')}</button></div>
     </section>
     <section class="mapbar" aria-label="Controlli mappa">
-      <div class="map-select-wrap">${icon('map')}<select id="map-select" aria-label="Mappa attiva"></select>${icon('down')}</div>
-      <button class="icon-button" data-action="map-browser" title="Ricerca e miniature mappe" aria-label="Ricerca e miniature mappe">${icon('grid')}</button><div class="toolbar-divider"></div>
-      <div class="segmented phase-switch" aria-label="Illuminazione"><button data-phase="day" title="Versione giorno">${icon('sun')}<span>Giorno</span></button><button data-phase="night" title="Versione notte">${icon('moon')}<span>Notte</span></button></div>
-      <button class="button compact subtle" data-action="atmosphere" aria-pressed="false" title="Effetto luce animato">${icon('flame')}<span>Atmosfera</span></button>
-      <div class="projection-controls flex items-center gap-1"><button class="icon-button" data-action="player-lock" aria-label="Blocca vista Player" title="Blocca vista Player" aria-pressed="false">${icon('lock')}</button><button class="icon-button" data-action="player-send" aria-label="Invia inquadratura alla TV" title="Invia inquadratura alla TV">${icon('screen')}</button></div><div class="mapbar-right"><span id="player-status" class="player-status"><span class="status-dot muted"></span> Player non collegato</span><button class="button curtain-button" data-action="curtain" aria-pressed="false">${icon('eyeoff')}<span>Oscura TV</span></button></div>
+      <div class="map-picker"><div class="map-select-wrap">${icon('map')}<select id="map-select" aria-label="Mappa attiva" title="Scegli mappa"></select>${icon('down')}</div><span id="map-count" class="map-count" title="Mappe nella campagna" aria-label="Mappe nella campagna">0</span></div>
+      <div class="map-actions">${iconButton('map-browser', 'Ricerca e miniature mappe', 'grid')}${iconButton('import-maps', 'Carica mappe', 'plus')}${iconButton('undo', 'Annulla', 'undo', 'disabled')}${iconButton('redo', 'Ripristina', 'undo', 'disabled data-redo')}</div>
+      ${iconButton('phase-toggle', 'Modalità notte', 'sun', 'role="switch" aria-checked="false" data-phase="day" disabled')}
+
+      <div class="projection-controls flex items-center gap-1"><button class="icon-button" data-action="player-lock" aria-label="Blocca vista Player" title="Blocca vista Player" aria-pressed="false">${icon('lock')}</button><button class="icon-button" data-action="player-send" aria-label="Invia inquadratura alla TV" title="Invia inquadratura alla TV">${icon('screen')}</button></div><div class="mapbar-right"><span id="player-status" class="player-status"><span class="status-dot muted"></span> Player non collegato</span><button class="button curtain-button" data-action="curtain" title="Oscura lo schermo dei giocatori" aria-label="Oscura TV" aria-pressed="false">${icon('eyeoff')}<span>Oscura TV</span></button></div>
     </section>
     <div class="editor flex min-h-0 flex-1 overflow-hidden">
       <main class="map-region flex min-w-0 flex-1 flex-col">
-        <div class="map-heading"><div><span class="eyebrow">IL PROSSIMO CAPITOLO</span><h2 id="map-title" data-i18n>Il tuo mondo ti aspetta</h2></div><div class="map-heading-actions flex items-center gap-1"><button class="button compact" data-action="import-maps">${icon('plus')} Carica mappe</button><button class="icon-button" data-action="undo" title="Annulla" aria-label="Annulla" disabled>${icon('undo')}</button><button class="icon-button redo-button" data-action="redo" title="Ripristina" aria-label="Ripristina" disabled>${icon('undo')}</button><span class="master-badge">${icon('eye')} VISTA MASTER</span></div></div>
+
         <div id="handout-status" class="handout-status" hidden><div class="handout-status-copy" role="status" aria-live="polite"><span>Immagine ai giocatori</span><strong id="handout-title" data-user-text></strong></div><button class="button handout-dismiss" type="button" data-action="stop-handout">${icon('close')}<span>Chiudi immagine</span></button></div>
-        <div class="stage relative isolate min-h-[220px] flex-1 overflow-hidden" id="stage"><div id="loading" class="stage-loading" hidden>Caricamento mappa…</div>
-          <div id="welcome" class="welcome"><div class="welcome-emblem">${icon('brand')}</div><span class="eyebrow">LE TUE STORIE. I TUOI FILE.</span><h2>Un mondo fuori da qui.<br>Un tavolo pronto per viverlo.</h2><p>Crea una nuova campagna oppure scegli dove si trovano le tue campagne o aree. Mappe e progressi resteranno nella loro cartella, separati dal software.</p><div class="welcome-actions"><button class="button primary bg-acid text-shell hover:bg-lime-200 focus-visible:outline-acid" data-action="new-campaign">${icon('plus')} Nuova campagna</button><button class="button" data-action="open">${icon('folder')} Scegli cartella sorgente</button></div><button class="text-button" data-action="local-campaigns">Campagne nel browser</button><button class="text-button" data-action="demo">Oppure prova gli strumenti con una demo ${icon('chevron')}</button><span class="welcome-footnote">Locale · Offline · Pronto per Git</span></div>
+        <div class="stage relative isolate min-h-0 flex-1 overflow-hidden" id="stage"><div id="loading" class="stage-loading" hidden>Caricamento mappa…</div>
+          <div id="welcome" class="welcome"><div class="welcome-emblem">${icon('brand')}</div><span class="eyebrow">LE TUE STORIE. I TUOI FILE.</span><h2>Un mondo fuori da qui.<br>Un tavolo pronto per viverlo.</h2><p>Crea una nuova campagna oppure scegli dove si trovano le tue campagne o aree. Mappe e progressi resteranno nella loro cartella, separati dal software.</p><div class="welcome-actions"><button class="button primary bg-acid text-shell hover:bg-lime-200 focus-visible:outline-acid" data-action="new-campaign">${icon('plus')} Nuova campagna</button><button class="button" data-action="open" aria-label="Apri campagna" title="Apri campagna">${icon('folder')} Scegli cartella sorgente</button></div><button class="text-button" data-action="local-campaigns">Campagne nel browser</button><button class="text-button" data-action="demo">Oppure prova gli strumenti con una demo ${icon('chevron')}</button><span class="welcome-footnote">Locale · Offline · Pronto per Git</span></div>
           <div class="map-tools" role="toolbar" aria-label="Strumenti mappa">${tools.map((t, i) => `${i === 3 || i === 5 || i === 9 ? '<span class="tool-divider"></span>' : ''}<button class="tool-button ${i === 0 ? 'active' : ''}" data-tool="${t.id}" title="${t.name} (${t.key})" aria-label="${t.name}" aria-pressed="${i === 0}">${icon(t.icon)}</button>`).join('')}</div>
           <div class="map-corner top-right"><button class="icon-button" data-action="sidebar" title="Mostra/nascondi pannello Master" aria-label="Mostra/nascondi pannello Master">${icon('book')}</button></div>
-          <div id="map-caption" class="map-caption"><span class="status-dot"></span> La tua prossima avventura comincia qui.</div>
+
           <div class="viewport-controls absolute flex items-center"><button data-action="zoom-out" aria-label="Riduci zoom" title="Riduci zoom">${icon('minus')}</button><span id="zoom-label">100%</span><button data-action="zoom-in" aria-label="Aumenta zoom" title="Aumenta zoom">${icon('plus')}</button><i></i><button data-action="fit" aria-label="Adatta allo schermo" title="Adatta allo schermo (F)">${icon('fit')}</button><button data-action="rotate" aria-label="Ruota Vista Player di 90 gradi" title="Ruota solo la vista Player +90°">${icon('rotate')}</button></div>
           <div id="entity-popover" class="entity-popover" hidden></div>
         </div>
         <div class="contextbar" id="contextbar"></div>
       </main>
-      <aside class="inspector flex shrink-0 flex-col" id="inspector" aria-label="Pannello del Master">
+      <aside class="inspector shrink-0 flex-col" id="inspector" aria-label="Pannello del Master">
         <div class="inspector-header"><div><span class="eyebrow">DIETRO LO SCHERMO</span><h2>Il tuo taccuino</h2></div><button class="icon-button" data-action="sidebar" title="Chiudi pannello" aria-label="Chiudi pannello">${icon('chevron')}</button></div>
         <div class="inspector-tabs" role="tablist"><button id="tab-notes" role="tab" aria-selected="true" data-tab="notes">${icon('book')} Appunti</button><button id="tab-entities" role="tab" aria-selected="false" data-tab="entities">${icon('creature')} Elementi <span id="entity-count">0</span></button></div>
         <div id="notes-panel" class="inspector-scroll" role="tabpanel" aria-labelledby="tab-notes">
@@ -147,12 +166,11 @@ export function brushContext(tool: Tool, size: number, shape: string) {
             {
               'room-rect': 'Trascina un rettangolo per definire una stanza.',
               'room-poly': 'Clicca i vertici. Invio o doppio clic per completare; Esc annulla.',
-              select: 'Clicca un elemento per gestirlo. Trascinalo per spostarlo.',
+              select: 'Clicca per selezionare. Trascina per spostare. Doppio clic per configurare.',
               door: 'Clicca sulla mappa per aggiungere una porta.',
               creature: 'Clicca per preparare un incontro.',
-              marker: 'Piazza trappole, tesori, pericoli o PNG.',
-              trap: 'Clicca per aggiungere una trappola. Visibilità e area sono gestite dal Master.',
-              'area-circle': 'Trascina dal centro per disegnare il cerchio. Esc annulla.',
+              marker: 'Piazza tesori, pericoli o PNG.',
+              trap: 'Clicca i vertici della trappola. Invio o doppio clic per configurare; Esc annulla.',
               pin: 'Un numero sulla mappa, una storia nel taccuino.',
               ruler: 'Trascina per misurare. Esc per cancellare.',
               calibrate: 'Traccia il lato di un quadretto della mappa.',
@@ -160,5 +178,5 @@ export function brushContext(tool: Tool, size: number, shape: string) {
             } as Record<string, string>
           )[tool]
         }</span>`
-  }${tool === 'room-poly' ? '<button class="button compact" data-action="finish-room">Completa</button>' : ''}<div class="context-end"><button class="text-button" data-action="reveal-all">Rivela tutto</button><span>·</span><button class="text-button" data-action="cover-all">Copri tutto</button></div>`;
+  }${tool === 'room-poly' || tool === 'trap' ? '<button class="button compact" data-action="finish-room">Completa</button>' : ''}<div class="context-end"><button class="text-button" data-action="reveal-all">Rivela tutto</button><span>·</span><button class="text-button" data-action="cover-all">Copri tutto</button></div>`;
 }

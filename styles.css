@@ -37,7 +37,6 @@
     z-index: 1;
   }
   .viewport-controls,
-  .map-caption,
   .map-corner {
     z-index: 3;
   }
@@ -126,11 +125,6 @@
     object-fit: contain;
   }
   @media (max-width: 780px) {
-    .campaign-status [data-action='media'] {
-      font-size: 0;
-      gap: 0;
-      padding: 7px;
-    }
     .media-gallery {
       max-height: 25dvh;
     }
@@ -210,7 +204,7 @@
     overflow-y: auto;
     padding: 3px;
   }
-  .redo-button .icon {
+  [data-redo] .icon {
     transform: scaleX(-1);
   }
   .projection-controls [aria-pressed='true'] {
@@ -248,9 +242,6 @@
     }
   }
   @media (max-width: 780px) {
-    .map-heading-actions .master-badge {
-      display: none;
-    }
     .projection-controls {
       gap: 0;
       padding-left: 0;
@@ -292,6 +283,15 @@
   }
   body {
     margin: 0;
+    position: fixed;
+    inset: 0;
+  }
+  html,
+  body,
+  #app {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
   }
   button,
   input,
@@ -479,6 +479,11 @@
     background: #14191c;
     border-right: 1px solid var(--line);
     z-index: 10;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .rail > * {
+    flex-shrink: 0;
   }
   .brand-symbol {
     width: 65px;
@@ -547,7 +552,9 @@
   .workspace {
     margin-left: 65px;
     height: 100dvh;
-    min-height: 620px;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
   }
@@ -671,6 +678,12 @@
     display: flex;
     gap: 14px;
     align-items: center;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .breadcrumb > div {
+    min-width: 0;
   }
   .campaign-emblem {
     display: grid;
@@ -694,6 +707,9 @@
     letter-spacing: -0.3px;
     color: #e6e9e0;
     margin-top: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .tiny-tag {
     border: 1px solid #4e493d;
@@ -709,6 +725,7 @@
     display: flex;
     align-items: center;
     gap: 15px;
+    flex-shrink: 0;
   }
   #save-status {
     font-size: 10px;
@@ -838,49 +855,16 @@
   .map-region {
     flex: 1;
     min-width: 0;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     background: #171d20;
   }
-  .map-heading {
-    height: 79px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 23px;
-  }
-  .map-heading .eyebrow {
-    font-size: 8px;
-    letter-spacing: 1.7px;
-    color: #858d8e;
-  }
-  .map-heading h2 {
-    font-family: var(--serif);
-    font-size: 23px;
-    font-weight: 400;
-    color: #dcded6;
-    margin-top: 6px;
-  }
-  .master-badge {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-    font-size: 8px;
-    letter-spacing: 1.2px;
-    color: #a7adac;
-    border: 1px solid #3a4143;
-    border-radius: 4px;
-    padding: 6px 8px;
-  }
-  .master-badge .icon {
-    width: 13px;
-    height: 13px;
-  }
+
   .stage {
     position: relative;
     flex: 1;
-    min-height: 220px;
+    min-height: 0;
     overflow: hidden;
     background-color: #111719;
     background-image: radial-gradient(#9aa5a212 0.8px, transparent 0.8px);
@@ -915,6 +899,7 @@
   }
   .tool-button {
     width: 33px;
+    flex-shrink: 0;
     height: 34px;
     background: transparent;
     border: 1px solid transparent;
@@ -950,26 +935,7 @@
     border-color: #49504c;
     box-shadow: 0 2px 6px #0004;
   }
-  .map-caption {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    position: absolute;
-    bottom: 17px;
-    left: 18px;
-    font-size: 9px;
-    color: #a2a9a2;
-    padding: 8px 10px;
-    background: #1a2226dc;
-    border: 1px solid #3b4441;
-    border-radius: 4px;
-    pointer-events: none;
-    max-width: calc(100% - 255px);
-  }
-  .map-caption .status-dot {
-    width: 4px;
-    height: 4px;
-  }
+
   .viewport-controls {
     position: absolute;
     right: 15px;
@@ -1080,6 +1046,9 @@
   .inspector {
     width: 309px;
     flex-shrink: 0;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
     border-left: 1px solid var(--line);
     background: #1c2226;
     display: flex;
@@ -1156,6 +1125,9 @@
   .inspector-scroll {
     overflow: auto;
     flex: 1;
+    min-height: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
     padding: 20px;
     scrollbar-width: thin;
     scrollbar-color: #4b504b transparent;
@@ -1845,9 +1817,7 @@
     .brush-size input {
       width: 60px;
     }
-    .map-caption {
-      font-size: 8px;
-    }
+
     .campaignbar h1 {
       font-size: 21px;
     }
@@ -1886,19 +1856,7 @@
       max-width: 200px;
       font-size: 11px;
     }
-    .map-heading {
-      padding: 0 15px;
-    }
-    .map-heading h2 {
-      font-size: 20px;
-    }
-    .master-badge {
-      font-size: 0;
-      gap: 0;
-    }
-    .master-badge .icon {
-      width: 15px;
-    }
+
     .campaign-status {
       gap: 7px;
     }
@@ -1914,9 +1872,6 @@
     }
     .brand-word {
       font-size: 24px;
-    }
-    .map-caption {
-      display: none;
     }
   }
   @media (max-width: 780px) {
@@ -1937,7 +1892,6 @@
     }
     .workspace {
       margin-left: 49px;
-      min-height: 550px;
     }
     .header-actions .button > span {
       display: none;
@@ -2004,12 +1958,7 @@
       font-size: 10px;
       max-width: 170px;
     }
-    .phase-switch button {
-      padding: 4px 6px;
-    }
-    .phase-switch button span {
-      display: none;
-    }
+
     .mapbar .subtle {
       display: none;
     }
@@ -2031,9 +1980,7 @@
     .topbar {
       height: 64px;
     }
-    .map-heading {
-      height: 68px;
-    }
+
     .map-tools {
       left: 10px;
       top: 12px;
@@ -2386,5 +2333,171 @@
     font-size: 0.875rem;
     color: var(--color-acid);
     border-color: #c6f34a60;
+  }
+}
+
+@layer components {
+  @media (max-height: 650px) {
+    .topbar {
+      height: 48px;
+    }
+    .campaignbar {
+      height: 60px;
+    }
+    .mapbar {
+      min-height: 45px;
+    }
+    .inspector-header {
+      height: 50px;
+    }
+
+    .contextbar {
+      height: 44px;
+    }
+    .statusbar {
+      height: 24px;
+      padding-bottom: 0;
+    }
+    .editor {
+      margin-bottom: 8px;
+    }
+    .brand-symbol {
+      height: 48px;
+    }
+    .rail-divider {
+      margin-bottom: 8px;
+    }
+    .rail-bottom {
+      gap: 8px;
+      padding-bottom: 8px;
+    }
+    .rail-button {
+      height: 34px;
+      margin-block: 2px;
+    }
+    .inspector-footer {
+      display: none;
+    }
+    .inspector-tabs button {
+      padding-block: 8px;
+    }
+    .inspector-scroll {
+      padding-block: 12px;
+    }
+    .map-tools {
+      top: 8px;
+      max-height: calc(100% - 58px);
+    }
+    .entity-popover {
+      top: 8px;
+      max-height: calc(100% - 16px);
+    }
+    .brand-tag {
+      display: none;
+    }
+    .brand-word {
+      padding-bottom: 0;
+    }
+  }
+}
+
+@layer components {
+  .welcome {
+    overflow-y: auto;
+  }
+  @media (max-width: 520px) {
+    .topbar {
+      padding-inline: 12px;
+    }
+    .header-actions .button.primary > span:first-of-type {
+      display: none;
+    }
+    .header-actions {
+      gap: 5px;
+    }
+    .brand-word {
+      font-size: 21px;
+    }
+    .mapbar {
+      flex-wrap: wrap;
+      row-gap: 6px;
+      padding-block: 6px;
+    }
+    .map-select-wrap {
+      flex: 1 1 120px;
+      min-width: 100px;
+    }
+    .mapbar-right {
+      margin-left: auto;
+    }
+  }
+  @media (max-height: 650px) {
+    .welcome {
+      justify-content: flex-start;
+      padding: 16px;
+    }
+    .welcome-emblem {
+      display: none;
+    }
+    .welcome h2 {
+      font-size: 24px;
+    }
+  }
+}
+
+@layer components {
+  .map-picker {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 120px;
+    max-width: 420px;
+    gap: 8px;
+  }
+  .map-picker .map-select-wrap {
+    flex: 1;
+    min-width: 0;
+  }
+  .map-picker select {
+    min-width: 0;
+    max-width: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .map-count {
+    flex-shrink: 0;
+    min-width: 24px;
+    padding: 3px 6px;
+    border: 1px solid #c6f34a28;
+    border-radius: 5px;
+    background: #c6f34a0d;
+    color: #c6f34a;
+    text-align: center;
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+  .map-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .mapbar > [data-action='phase-toggle'] {
+    flex-shrink: 0;
+    border: 1px solid #c6f34a25;
+    color: #d3ec8d;
+    background: #c6f34a08;
+  }
+  @media (max-width: 520px) {
+    .map-picker {
+      flex-basis: 100%;
+      max-width: none;
+    }
+    .mapbar {
+      gap: 5px;
+    }
+    .map-actions {
+      gap: 0;
+    }
   }
 }
