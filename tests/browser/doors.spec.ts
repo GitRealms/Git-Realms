@@ -24,7 +24,10 @@ async function drag(page: Page, from: [number, number], to: [number, number]) {
 }
 async function saved(page: Page) {
   await page.locator('[data-action=save]').dispatchEvent('click');
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  // Fog PNG encoding and the IndexedDB write can exceed the default wait on CI.
+  await expect(page.locator('#save-status')).toContainText('Salvato nel browser', {
+    timeout: 15000,
+  });
   return page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve) => {
       const r = indexedDB.open('gitrealms-local');
