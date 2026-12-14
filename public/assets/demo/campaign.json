@@ -1,0 +1,417 @@
+{
+  "version": 2,
+  "name": "Le rovine di Valdombra",
+  "activeMap": "01_santuario",
+  "curtain": false,
+  "maps": {
+    "01_santuario": {
+      "title": "Il santuario sotto le rovine",
+      "sources": {
+        "day": "maps/01_santuario_day.png",
+        "night": "maps/01_santuario_night.png"
+      },
+      "phase": "day",
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1.08
+      },
+      "rotation": 0,
+      "playerView": {
+        "locked": false,
+        "viewport": {
+          "x": 0,
+          "y": 0,
+          "zoom": 1
+        },
+        "table": {
+          "enabled": false,
+          "pixelsPerMm": 4,
+          "squareMm": 25
+        }
+      },
+      "grid": {
+        "pixels": 60,
+        "meters": 1.5,
+        "visible": false,
+        "offsetX": 0,
+        "offsetY": 0,
+        "color": "#c6f34a",
+        "opacity": 0.25
+      },
+      "fogFile": "state/demo.png",
+      "fogInitialized": true,
+      "doors": [
+        {
+          "id": "96ea5c22-ed0e-4e37-b5dc-58c69c3d8948",
+          "x": 0.4889322916666667,
+          "y": 0.296875,
+          "name": "Biblioteca · porta con trappola",
+          "type": "normal",
+          "open": false,
+          "requirement": "",
+          "geometry": {
+            "width": 0.041666666666666664,
+            "angle": 0
+          },
+          "leaves": 1,
+          "hinge": "start",
+          "swing": 1,
+          "discovered": true,
+          "components": {
+            "trap": {
+              "status": "armed",
+              "trigger": "Una lastra cede sotto il peso.",
+              "detection": "Percezione CD 14",
+              "disarm": "Arnesi da scasso CD 13",
+              "effect": "Dardi dalle pareti; il Master risolve il tiro.",
+              "showPlayers": false,
+              "area": {
+                "shape": "rectangle",
+                "width": 0.053385416666666664,
+                "height": 0.05859375
+              }
+            }
+          },
+          "notes": "Il filo è collegato alla maniglia. Aprire la porta non fa scattare automaticamente la trappola."
+        },
+        {
+          "id": "3e2382d4-13ff-4eff-a094-42efd7bf6c2f",
+          "x": 0.4856770833333333,
+          "y": 0.6826171875,
+          "name": "Cripta · doppia anta",
+          "type": "locked",
+          "open": false,
+          "requirement": "Chiave del custode o arnesi CD 15",
+          "geometry": {
+            "width": 0.041666666666666664,
+            "angle": 0
+          },
+          "leaves": 2,
+          "hinge": "start",
+          "swing": 1,
+          "discovered": true,
+          "locked": true
+        },
+        {
+          "id": "b9f06738-d7f3-49da-81c2-f0e47cf54da0",
+          "x": 0.6171875,
+          "y": 0.466796875,
+          "name": "Grotte · porta aperta",
+          "type": "normal",
+          "open": true,
+          "requirement": "",
+          "geometry": {
+            "width": 0.046875,
+            "angle": 90
+          },
+          "leaves": 2,
+          "hinge": "start",
+          "swing": 1,
+          "discovered": true
+        },
+        {
+          "id": "a3fc370f-73e9-4ecb-89f3-df4861a1303b",
+          "x": 0.3567708333333333,
+          "y": 0.3984375,
+          "name": "Parete ovest · segreto scoperto",
+          "type": "secret",
+          "open": false,
+          "requirement": "",
+          "geometry": {
+            "width": 0.049479166666666664,
+            "angle": 90
+          },
+          "leaves": 1,
+          "hinge": "start",
+          "swing": 1,
+          "discovered": true
+        },
+        {
+          "id": "bc8fb311-3f11-4eeb-b7d8-b2602f1b64bb",
+          "x": 0.7317708333333334,
+          "y": 0.8115234375,
+          "name": "Santuario · segreto nascosto",
+          "type": "secret",
+          "open": false,
+          "requirement": "Premere il simbolo dell’albero.",
+          "geometry": {
+            "width": 0.046875,
+            "angle": 90
+          },
+          "leaves": 1,
+          "hinge": "start",
+          "swing": 1,
+          "discovered": false
+        }
+      ],
+      "creatures": [
+        {
+          "id": "demo-bram-pin",
+          "x": 0.205078125,
+          "y": 0.439453125,
+          "journalId": "demo-bram",
+          "name": "Bram, l’oste",
+          "notes": "Un uomo robusto sulla cinquantina, capelli brizzolati e una cicatrice sul sopracciglio.",
+          "ac": 10,
+          "hp": 9,
+          "maxHp": 9,
+          "loot": "Chiave d’ottone",
+          "visible": false,
+          "defeated": false
+        },
+        {
+          "id": "demo-mira-pin",
+          "x": 0.3678385416666667,
+          "y": 0.458984375,
+          "journalId": "demo-mira",
+          "name": "Mira, la guardia",
+          "notes": "Una guardia con il mantello consumato dalla pioggia e una piuma chiara appuntata alla spalla.",
+          "ac": 16,
+          "hp": 24,
+          "maxHp": 24,
+          "loot": "",
+          "visible": false,
+          "defeated": false
+        },
+        {
+          "id": "demo-sconosciuto-pin",
+          "x": 0.83984375,
+          "y": 0.419921875,
+          "journalId": "demo-sconosciuto",
+          "name": "Lo sconosciuto velato",
+          "notes": "Un viaggiatore con guanti scuri, mantello chiuso fino al mento e la mano sinistra nascosta.",
+          "ac": 13,
+          "hp": 18,
+          "maxHp": 18,
+          "loot": "",
+          "visible": false,
+          "defeated": false
+        }
+      ],
+      "markers": [
+        {
+          "id": "ffc2672f-419c-437b-957f-698dd88aabc7",
+          "x": 0.4876302083333333,
+          "y": 0.5810546875,
+          "kind": "trap",
+          "name": "Lastre a pressione",
+          "notes": "Trappola nascosta nel salone. Solo il Master conosce l’innesco.",
+          "visible": false,
+          "details": {
+            "status": "armed",
+            "trigger": "Una lastra cede sotto il peso.",
+            "detection": "Percezione CD 14",
+            "disarm": "Arnesi da scasso CD 13",
+            "effect": "Dardi dalle pareti; il Master risolve il tiro.",
+            "showPlayers": false,
+            "area": {
+              "shape": "rectangle",
+              "width": 0.109375,
+              "height": 0.08984375
+            }
+          }
+        },
+        {
+          "id": "4487b8ee-3f0f-4db0-808a-947f4d7c9564",
+          "x": 0.2532552083333333,
+          "y": 0.6103515625,
+          "kind": "trap",
+          "name": "Sigillo disinnescato",
+          "notes": "I giocatori hanno già neutralizzato il sigillo.",
+          "visible": false,
+          "details": {
+            "status": "disarmed",
+            "trigger": "Una lastra cede sotto il peso.",
+            "detection": "Percezione CD 14",
+            "disarm": "Arnesi da scasso CD 13",
+            "effect": "Dardi dalle pareti; il Master risolve il tiro.",
+            "showPlayers": true,
+            "area": {
+              "shape": "circle",
+              "radius": 0.031901041666666664
+            }
+          }
+        }
+      ],
+      "pins": [
+        {
+          "id": "65167de6-5825-4bd7-ba29-a2e62dcf0480",
+          "x": 0.205078125,
+          "y": 0.380859375,
+          "number": 1,
+          "title": "Il cortile delle voci",
+          "notes": "La fontana sussurra il nome del custode.",
+          "journalId": "demo-cortile"
+        },
+        {
+          "id": "06c08b46-7945-44a6-9e2a-05f1217f261b",
+          "x": 0.5533854166666666,
+          "y": 0.1337890625,
+          "number": 2,
+          "title": "La biblioteca dimenticata",
+          "notes": "Un diario indica il sentiero per il santuario.",
+          "journalId": "demo-biblioteca"
+        }
+      ],
+      "spells": [],
+      "rooms": [],
+      "effects": [],
+      "notes": "## Le rovine di Valdombra\nCortile aperto, biblioteca e grotte illuminate dai cristalli. Il gruppo ha già esplorato alcune aree.\n\n**Taccuino della campagna**\nApri il libro nella barra laterale o premi Ctrl/⌘ K. Le schede di Bram, Mira e dello sconosciuto mostrano atteggiamenti diversi. Situazione raccoglie fatti concreti; Materiali contiene una lettera da presentare ai giocatori.\n\n**Sulla mappa**\n- Rosa: passaggi segreti.\n- Rosso: trappole armate.\n- Una porta della biblioteca ha anche una trappola.\n\nLa regia resta al Master: dadi e miniature rimangono sul tavolo.",
+      "atmosphere": false
+    }
+  },
+  "journal": {
+    "demo-cortile": {
+      "id": "demo-cortile",
+      "kind": "place",
+      "name": "Il cortile delle voci",
+      "description": "Un cortile aperto tra le rovine. Una fontana di pietra continua a raccogliere acqua.",
+      "role": "",
+      "alignment": "",
+      "personality": "",
+      "location": "Valdombra",
+      "attitude": "neutral",
+      "facts": [
+        {
+          "id": "demo-cortile-f0",
+          "text": "Il gruppo ha già esplorato il cortile."
+        }
+      ],
+      "materials": [],
+      "links": [
+        {
+          "id": "demo-bram",
+          "reason": "È arrivato dal guado"
+        },
+        {
+          "id": "demo-mira",
+          "reason": "Sta aspettando nel cortile"
+        }
+      ]
+    },
+    "demo-biblioteca": {
+      "id": "demo-biblioteca",
+      "kind": "place",
+      "name": "La biblioteca dimenticata",
+      "description": "Scaffali antichi, carte consumate e un tavolo coperto di appunti.",
+      "role": "",
+      "alignment": "",
+      "personality": "",
+      "location": "Santuario sotto le rovine",
+      "attitude": "neutral",
+      "facts": [],
+      "materials": [
+        "handouts/lettera_del_guado.svg"
+      ],
+      "links": []
+    },
+    "demo-bram": {
+      "id": "demo-bram",
+      "kind": "npc",
+      "name": "Bram, l’oste",
+      "description": "Un uomo robusto sulla cinquantina, capelli brizzolati e una cicatrice sul sopracciglio.",
+      "role": "Oste della Locanda del Guado",
+      "alignment": "",
+      "personality": "Parla piano e ascolta molto. Si tocca il sopracciglio quando è nervoso.",
+      "location": "Il cortile delle voci",
+      "attitude": "neutral",
+      "facts": [
+        {
+          "id": "demo-bram-f0",
+          "text": "Ha una chiave d’ottone nella tasca interna del gilet."
+        },
+        {
+          "id": "demo-bram-f1",
+          "text": "Il gruppo ha pagato due notti alla locanda."
+        }
+      ],
+      "materials": [
+        "handouts/lettera_del_guado.svg"
+      ],
+      "links": [
+        {
+          "id": "demo-cortile",
+          "reason": "Si trova qui"
+        },
+        {
+          "id": "demo-mira",
+          "reason": "Amica di vecchia data"
+        }
+      ],
+      "stats": {
+        "ac": 10,
+        "hp": 9,
+        "maxHp": 9,
+        "loot": "Chiave d’ottone",
+        "defeated": false
+      }
+    },
+    "demo-mira": {
+      "id": "demo-mira",
+      "kind": "npc",
+      "name": "Mira, la guardia",
+      "description": "Una guardia con il mantello consumato dalla pioggia e una piuma chiara appuntata alla spalla.",
+      "role": "Guardia del guado",
+      "alignment": "",
+      "personality": "Diretta e concreta. Apprezza chi mantiene la parola.",
+      "location": "Il cortile delle voci",
+      "attitude": "friendly",
+      "facts": [
+        {
+          "id": "demo-mira-f0",
+          "text": "Ha accompagnato il gruppo fino alle rovine."
+        }
+      ],
+      "materials": [],
+      "links": [
+        {
+          "id": "demo-bram",
+          "reason": "Si conoscono da molti anni"
+        },
+        {
+          "id": "demo-cortile",
+          "reason": "Si trova qui"
+        }
+      ],
+      "stats": {
+        "ac": 16,
+        "hp": 24,
+        "maxHp": 24,
+        "loot": "",
+        "defeated": false
+      }
+    },
+    "demo-sconosciuto": {
+      "id": "demo-sconosciuto",
+      "kind": "npc",
+      "name": "Lo sconosciuto velato",
+      "description": "Un viaggiatore con guanti scuri, mantello chiuso fino al mento e la mano sinistra nascosta.",
+      "role": "Viaggiatore",
+      "alignment": "",
+      "personality": "Risponde con domande ed evita la luce diretta.",
+      "location": "Grotte orientali",
+      "attitude": "hostile",
+      "facts": [
+        {
+          "id": "demo-sconosciuto-f0",
+          "text": "Ha visto il gruppo entrare nelle rovine."
+        }
+      ],
+      "materials": [],
+      "links": [
+        {
+          "id": "demo-bram",
+          "reason": "Ha tentato di sottrargli la lettera"
+        }
+      ],
+      "stats": {
+        "ac": 13,
+        "hp": 18,
+        "maxHp": 18,
+        "loot": "",
+        "defeated": false
+      }
+    }
+  }
+}

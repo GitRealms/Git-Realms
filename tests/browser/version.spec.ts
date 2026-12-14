@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.ts';
 import { readFile } from 'node:fs/promises';
 
 const version = JSON.parse(await readFile('package.json', 'utf8')).version;

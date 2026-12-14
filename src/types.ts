@@ -22,6 +22,7 @@ export interface PlayerView {
 /** Shared identity and normalized map position for every map element. */
 export interface Entity extends Point {
   id: string;
+  journalId?: string;
   components?: EntityComponents;
 }
 /** Independent capabilities share their owning element's identity and position. */
@@ -136,6 +137,35 @@ export interface Campaign {
   activeMap: string;
   curtain: boolean;
   maps: Record<string, MapState>;
+  journal?: Record<string, JournalEntry>;
+}
+export type JournalKind = 'npc' | 'place' | 'item' | 'event';
+export type Attitude = 'friendly' | 'neutral' | 'hostile';
+/** Private campaign information, independent of map positions and plot automation. */
+export interface JournalEntry {
+  id: string;
+  kind: JournalKind;
+  name: string;
+  description: string;
+  role: string;
+  alignment: string;
+  personality: string;
+  location: string;
+  attitude: Attitude;
+  facts: { id: string; text: string }[];
+  materials: string[];
+  portrait?: string;
+  links: { id: string; reason: string }[];
+  stats?: { ac: number; hp: number; maxHp: number; loot: string; defeated?: boolean };
+}
+export interface JournalOwner {
+  mapId: string;
+  kind: EntityKind;
+  id: string;
+}
+export interface JournalPatch {
+  entries: { id: string; before?: JournalEntry; after?: JournalEntry }[];
+  bindings: (JournalOwner & { before?: string; after?: string })[];
 }
 export interface DirectoryHandle {
   name: string;

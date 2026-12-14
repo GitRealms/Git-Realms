@@ -3,6 +3,50 @@ import assert from 'node:assert/strict';
 import { RenderScheduler } from '../src/render-scheduler.ts';
 import { visibleGridLines } from '../src/grid-geometry.ts';
 import { newMap } from '../src/model.ts';
+import { Stage } from '../src/renderer.ts';
+
+function stageView(player: boolean, rotation: number) {
+  const stage = Object.create(Stage.prototype) as Stage;
+  stage.player = player;
+  stage.width = 1200;
+  stage.height = 800;
+  stage.image = { naturalWidth: 1000, naturalHeight: 1600 } as HTMLImageElement;
+  stage.map = newMap({ id: 'm', title: 'M', sources: {} });
+  stage.map.rotation = rotation;
+  stage.canvas = {
+    getBoundingClientRect: () => ({ left: 0, top: 0 }),
+  } as HTMLCanvasElement;
+  stage.render = () => {};
+  return stage;
+}
+
+test('Master and Player use the same map orientation at every quarter turn', () => {
+  for (const rotation of [0, 90, 180, 270]) {
+    const master = stageView(false, rotation),
+      player = stageView(true, rotation);
+    assert.equal(master.transform.angle, player.transform.angle);
+    assert.equal(master.transform.angle, (rotation * Math.PI) / 180);
+    assert.ok(Math.abs(master.transform.scale / player.transform.scale - 0.9) < 1e-10);
+    assert.deepEqual(master.point({ clientX: 600, clientY: 400 }), { x: 0.5, y: 0.5 });
+  }
+});
+
+test('dragging a rotated map follows the pointer and zoom keeps its world point fixed', () => {
+  for (const rotation of [0, 90, 180, 270]) {
+    const stage = stageView(false, rotation),
+      start = { clientX: 500, clientY: 350 },
+      end = { clientX: 620, clientY: 420 },
+      point = stage.point(start);
+    stage.panFrom({ x: 0, y: 0 }, end.clientX - start.clientX, end.clientY - start.clientY);
+    const moved = stage.point(end);
+    assert.ok(Math.abs(moved.x - point.x) < 1e-10);
+    assert.ok(Math.abs(moved.y - point.y) < 1e-10);
+    stage.zoomAt(end, 1.5);
+    const zoomed = stage.point(end);
+    assert.ok(Math.abs(zoomed.x - point.x) < 1e-10);
+    assert.ok(Math.abs(zoomed.y - point.y) < 1e-10);
+  }
+});
 
 function clock() {
   let id = 0;

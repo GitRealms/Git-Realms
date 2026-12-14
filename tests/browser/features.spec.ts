@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures.ts';
 
 async function ready(page: Page) {
   await page.goto('/');
@@ -108,15 +108,18 @@ test('fog polygons reveal and cover pixels only on completion, create no rooms a
   expect((await cachedMap(page)).rooms).toHaveLength(0);
   await page.locator('[data-tab=entities]').click();
   await page.locator('[data-entity=creatures][data-id=creature-1]').click();
-  await page.locator('[data-hp="-5"]').click();
-  await page.locator('[data-action=close-popover]').click();
+  await page.locator('.journal-stats summary').click();
+  await page.locator('#journal-drawer [name=hp]').fill('27');
+  await page.locator('#journal-save').click();
+  await expect(page.locator('#journal-save')).toBeDisabled();
+  await page.locator('[data-journal-action=close]').click();
   await page.locator('[data-action=undo]').click();
   expect((await cachedMap(page)).creatures[0].hp).toBe(32);
   await page.locator('[data-action=redo]').click();
   expect((await cachedMap(page)).creatures[0].hp).toBe(27);
   await page.locator('[data-entity=creatures][data-id=creature-1]').click();
-  await page.locator('[data-action=edit-selected]').click();
-  await page.locator('[data-action=delete-selected]').click();
+  await page.locator('summary').filter({ hasText: 'Posizione sulla mappa' }).click();
+  await page.locator('[data-journal-action=remove-owner]').click();
   expect((await cachedMap(page)).creatures).toHaveLength(1);
   await page.locator('[data-action=undo]').click();
   expect((await cachedMap(page)).creatures[0].hp).toBe(27);

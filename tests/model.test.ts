@@ -199,7 +199,7 @@ test('validates files and rejects incompatible schemas, traversal, invalid PF an
   const base = { version: 1, maps: { a: m } };
   assert.ok(parseCampaign(JSON.stringify(base)));
   assert.throws(() => parseCampaign('{'));
-  assert.throws(() => parseCampaign(JSON.stringify({ version: 2, maps: {} })));
+  assert.throws(() => parseCampaign(JSON.stringify({ version: 999, maps: {} })));
   assert.throws(() =>
     parseCampaign(JSON.stringify({ ...base, maps: { a: { ...m, fogFile: '../evil.png' } } })),
   );

@@ -1,3 +1,4 @@
+import { loadHandout } from './handout.ts';
 import { defaultTrap } from './entities.ts';
 import { defaultPlayerView } from './model.ts';
 import { Fog, loadImage, Stage } from './renderer.ts';
@@ -20,14 +21,13 @@ export async function bootPlayer() {
   let images: Partial<Record<'day' | 'night', HTMLImageElement>> = {};
   let map: MapState;
   const handout = $('#player-handout');
-  const showHandout = (image: HTMLImageElement | null) => {
+  let disposeHandout = () => {};
+  const showHandout = (prepared: Awaited<ReturnType<typeof loadHandout>> | null) => {
+    disposeHandout();
     handout.replaceChildren();
-    handout.hidden = !image;
-    if (image) {
-      image.alt = 'Immagine mostrata dal Master';
-      image.draggable = false;
-      handout.append(image);
-    }
+    handout.hidden = !prepared;
+    if (prepared) handout.append(prepared.element);
+    disposeHandout = prepared?.dispose || (() => {});
   };
   const update = () => {
     if (!state || !fog) return;
@@ -77,7 +77,7 @@ export async function bootPlayer() {
   const sync = new TableSync(true, async (message) => {
     if (message.type === 'HANDOUT') {
       if (!state || state.mapId !== message.state?.mapId) return;
-      const image = message.blob ? await loadImage(message.blob) : null;
+      const image = message.blob ? await loadHandout(message.blob) : null;
       if (state?.mapId === message.state?.mapId) state = message.state;
       showHandout(image);
       update();
@@ -85,7 +85,6 @@ export async function bootPlayer() {
     }
     if (message.type === 'FULL_SYNC') {
       const next = message.state as PlayerState;
-      const presented = message.handout ? await loadImage(message.handout) : null;
       const assets = message.images as Partial<Record<'day' | 'night', Blob>>;
       const loaded = await Promise.all(
         Object.entries(assets).map(
@@ -97,6 +96,7 @@ export async function bootPlayer() {
       if (!image) return;
       const nextFog = new Fog(image.width, image.height);
       await nextFog.restore(message.fog as Blob);
+      const presented = message.handout ? await loadHandout(message.handout) : null;
       images = nextImages;
       fog = nextFog;
       state = next;

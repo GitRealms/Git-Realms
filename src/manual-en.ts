@@ -31,14 +31,23 @@ export function englishManual() {
     <p><strong>Show to players</strong> shares only the symbol, status and area in explored regions. Names, DCs, triggers, effects and notes stay private; fog is unchanged. Legacy traps load as private pins with their original notes. Saving, ZIP export and undo/redo include status and geometry.</p>
     <p>With <strong>Select (V)</strong>, click to select without opening a card; drag to move and use handles to adjust doors and animations. Double-click, <strong>Edit</strong> or Enter opens the card; right-click opens configuration. Fog tools and open cards prevent item movement. Close the card and return to Select to move items again. The notebook supports <code>## headings</code>, <code>**bold**</code>, <code>*italic*</code> and simple lists.</p>
   </div></details>
-  <details><summary>4. Connect the TV and calibrate the table</summary><div>
+  <details><summary>4. Notebook, NPCs and linked materials</summary><div>
+    <p>Open the book in the side navigation or press <kbd>Ctrl/⌘ K</kbd>. Search by name, place, description or fact. Profiles belong to the campaign, independently of maps: multiple pins can reference the same NPC, place, item or event. Legacy pin notes remain available.</p>
+    <p>The expandable drawer occupies roughly half the window and uses 16 px text. It does not reframe the map and prevents accidental item movement. Tabs share one draft: <strong>Save</strong> applies everything; <strong>Cancel</strong> also discards newly uploaded attachments. Navigation with unsaved edits offers Save, Discard or Keep editing.</p>
+    <p><strong>Profile:</strong> portrait, description, role and traits, with collapsible stats. Attitudes are friendly green ✦, neutral light blue ● and hostile red ◆. These are private GM indicators.</p>
+    <p><strong>Current situation:</strong> record current location and facts, including details improvised during play. No plot or automatic progression is required.</p>
+    <p><strong>Materials:</strong> upload images/PDFs from the profile or reuse a library file. <strong>Show to players</strong> presents only the chosen portrait or document above the Player map. The main dismissal control stays above the workspace.</p>
+    <p><strong>Connections:</strong> link other profiles and describe their relationship. Open a reference and use <strong>Back</strong> to return. Removing a pin keeps the profile; deleting a profile unlinks it while retaining files. Edits support undo/redo.</p>
+    <p>Files and profiles are saved in the campaign and ZIP. Data format 2 reads older campaigns but requires GitRealms 0.2.0 or later after profiles are saved.</p>
+  </div></details>
+  <details><summary>5. Connect the TV and calibrate the table</summary><div>
     <p>Click <strong>Open Player Screen</strong> and allow popups. The window moves to a second monitor if the browser permits; otherwise drag it there. Double-click the Player window to enter or leave fullscreen.</p>
     <p>The TV displays the map and public overlays. Rotate Player view turns only the TV in 90° steps. The sun/moon toggle in the map toolbar switches between day and night; it is disabled when only one version exists. A badge beside the selector counts the maps. The same toolbar contains Load maps, undo/redo and TV controls. Open Images & animations from the left navigation. Fog and measurement tools update immediately.</p>
     <p><strong>Independent framing:</strong> the lock button freezes the TV while you explore the GM view. The screen button sends the current view to the TV. Unlock it to follow the GM again.</p>
     <p><strong>Real squares for miniatures:</strong> open <strong>⋯ → Physical TV scale</strong>. Measure the line on the TV with a ruler and enter its actual length in millimeters, then choose a square size such as 25 mm. Use fullscreen with the map grid already calibrated. GM zoom does not change this physical scale; Follow GM disables it. Recalibrate after changing monitors, browser zoom or display settings.</p>
     <p><kbd>Shift</kbd> + click shows a laser pointer for two seconds. Use <strong>⋯ → Calibrate grid</strong> to draw one square’s edge and assign its distance (default 1.5 m). The ruler shows meters and squares. Spell areas can be circles or cones; click their center to remove them.</p>
   </div></details>
-  <details><summary>5. Save, commit and resume</summary><div>
+  <details><summary>6. Save, commit and resume</summary><div>
     <p><strong>Undo/redo:</strong> use the arrows above the map, Ctrl/⌘ + Z and Ctrl/⌘ + Shift + Z. They restore brush strokes, fog polygons, HP, movement, deletion and other map edits. History lasts for the current session, up to 40 operations per map and a 64 MiB fog PNG budget.</p>
     <p>Autosave runs one second after the last edit. <strong>Save now</strong> forces a save. Wait for <strong>Saved to disk</strong> before committing. State is written to <code>campaign.json</code> and <code>state/*_fow.png</code> in the open campaign folder. Do not change the original dimensions of maps already in play.</p>
     <p>On reopening, GitRealms restores a browser copy. Use <strong>⋯ → Reconnect campaign folder</strong> or open the campaign from its source to load changes made through Git and restore disk writes. Export browser-only edits before reconnecting a folder that has changed on disk.</p>
@@ -46,7 +55,7 @@ export function englishManual() {
     <p><strong>Saved in browser</strong> means you are using a local copy, the demo or a browser without direct folder access. Use <strong>⋯ → Export complete campaign (.zip)</strong> to keep maps and fog. Metadata-only JSON does not contain images or fog PNGs.</p>
     <p>A failed save never reports disk success. Restore permissions or free disk space, then click Save now. JSON and PNG writes are not one atomic transaction: wait for saving to finish before closing.</p>
   </div></details>
-  <details><summary>6. Install and play offline</summary><div>
+  <details><summary>7. Install and play offline</summary><div>
     <p>Open the production build once, then use <strong>Install GitRealms</strong> in Chrome, Edge or Brave. The interface, both languages, this manual and the last loaded campaign work offline.</p>
     <p>Always use the same local server address and port. Clearing site data removes browser campaigns and preferences. Your permanent archive is your campaign repository or exported ZIP.</p>
   </div></details>

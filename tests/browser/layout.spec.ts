@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.ts';
 
 test('Master panels stay inside the viewport across laptop, narrow and short windows', async ({
   page,
@@ -38,7 +38,7 @@ test('Master panels stay inside the viewport across laptop, narrow and short win
     [844, 390],
   ]) {
     await page.setViewportSize({ width, height });
-    await page.locator('[data-action=notes]').click();
+    await page.locator('#tab-notes').click();
     const layout = await page.evaluate(() => {
       const bounds = (selector: string) => {
         const { x, y, width, height, right, bottom } = document

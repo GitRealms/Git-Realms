@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.ts';
 
 test('one compact map toolbar has action tooltips, a map count and a synchronized accessible day-night toggle', async ({
   page,

@@ -86,7 +86,7 @@ export const tools: { id: Tool; icon: string; name: string; key: string }[] = [
   { id: 'reveal', icon: 'brush', name: 'Rivela nebbia', key: 'R' },
   { id: 'cover', icon: 'fog', name: 'Copri nebbia', key: 'C' },
   { id: 'door', icon: 'door', name: 'Piazza porta', key: 'D' },
-  { id: 'creature', icon: 'creature', name: 'Posiziona creatura', key: 'N' },
+  { id: 'creature', icon: 'creature', name: 'NPC / Creatura', key: 'N' },
   { id: 'trap', icon: 'trap', name: 'Trappola', key: 'H' },
   { id: 'marker', icon: 'marker', name: 'Segnalino', key: 'T' },
   { id: 'pin', icon: 'pin', name: 'Pin numerato', key: 'P' },
@@ -100,7 +100,7 @@ export function masterShell() {
     <div class="rail-divider"></div>
     <button class="rail-button active" data-action="maps" title="Mappe della campagna" aria-label="Mappe della campagna">${icon('map')}</button>
     <button class="rail-button" data-action="entities" title="Elementi sulla mappa" aria-label="Elementi sulla mappa">${icon('creature')}</button>
-    <button class="rail-button" data-action="notes" title="Appunti del Master" aria-label="Appunti del Master">${icon('book')}</button>
+    <button class="rail-button" data-action="journal" title="Taccuino della campagna (Ctrl/⌘ K)" aria-label="Taccuino della campagna">${icon('book')}</button>
     <button class="rail-button" data-action="media" title="Immagini e animazioni" aria-label="Immagini e animazioni">${icon('image')}</button><div class="rail-bottom"><button class="rail-button" data-action="help" title="Guida e scorciatoie" aria-label="Guida e scorciatoie">${icon('help')}</button><span class="avatar">GM</span></div>
   </aside>
   <div class="workspace flex h-dvh flex-col">
@@ -119,22 +119,22 @@ export function masterShell() {
 
       <div class="projection-controls flex items-center gap-1"><button class="icon-button" data-action="player-lock" aria-label="Blocca vista Player" title="Blocca vista Player" aria-pressed="false">${icon('lock')}</button><button class="icon-button" data-action="player-send" aria-label="Invia inquadratura alla TV" title="Invia inquadratura alla TV">${icon('screen')}</button></div><div class="mapbar-right"><span id="player-status" class="player-status"><span class="status-dot muted"></span> Player non collegato</span><button class="button curtain-button" data-action="curtain" title="Oscura lo schermo dei giocatori" aria-label="Oscura TV" aria-pressed="false">${icon('eyeoff')}<span>Oscura TV</span></button></div>
     </section>
+<div id="handout-status" class="handout-status" hidden><div class="handout-status-copy" role="status" aria-live="polite"><span>Immagine ai giocatori</span><strong id="handout-title" data-user-text></strong></div><button class="button handout-dismiss" type="button" data-action="stop-handout">${icon('close')}<span>Chiudi immagine</span></button></div>
     <div class="editor flex min-h-0 flex-1 overflow-hidden">
       <main class="map-region flex min-w-0 flex-1 flex-col">
 
-        <div id="handout-status" class="handout-status" hidden><div class="handout-status-copy" role="status" aria-live="polite"><span>Immagine ai giocatori</span><strong id="handout-title" data-user-text></strong></div><button class="button handout-dismiss" type="button" data-action="stop-handout">${icon('close')}<span>Chiudi immagine</span></button></div>
         <div class="stage relative isolate min-h-0 flex-1 overflow-hidden" id="stage"><div id="loading" class="stage-loading" hidden>Caricamento mappa…</div>
           <div id="welcome" class="welcome"><div class="welcome-emblem">${icon('brand')}</div><span class="eyebrow">LE TUE STORIE. I TUOI FILE.</span><h2>Un mondo fuori da qui.<br>Un tavolo pronto per viverlo.</h2><p>Crea una nuova campagna oppure scegli dove si trovano le tue campagne o aree. Mappe e progressi resteranno nella loro cartella, separati dal software.</p><div class="welcome-actions"><button class="button primary bg-acid text-shell hover:bg-lime-200 focus-visible:outline-acid" data-action="new-campaign">${icon('plus')} Nuova campagna</button><button class="button" data-action="open" aria-label="Apri campagna" title="Apri campagna">${icon('folder')} Scegli cartella sorgente</button></div><button class="text-button" data-action="local-campaigns">Campagne nel browser</button><button class="text-button" data-action="demo">Oppure prova gli strumenti con una demo ${icon('chevron')}</button><span class="welcome-footnote">Locale · Offline · Pronto per Git</span></div>
           <div class="map-tools" role="toolbar" aria-label="Strumenti mappa">${tools.map((t, i) => `${i === 3 || i === 5 || i === 9 ? '<span class="tool-divider"></span>' : ''}<button class="tool-button ${i === 0 ? 'active' : ''}" data-tool="${t.id}" title="${t.name} (${t.key})" aria-label="${t.name}" aria-pressed="${i === 0}">${icon(t.icon)}</button>`).join('')}</div>
           <div class="map-corner top-right"><button class="icon-button" data-action="sidebar" title="Mostra/nascondi pannello Master" aria-label="Mostra/nascondi pannello Master">${icon('book')}</button></div>
 
-          <div class="viewport-controls absolute flex items-center"><button data-action="zoom-out" aria-label="Riduci zoom" title="Riduci zoom">${icon('minus')}</button><span id="zoom-label">100%</span><button data-action="zoom-in" aria-label="Aumenta zoom" title="Aumenta zoom">${icon('plus')}</button><i></i><button data-action="fit" aria-label="Adatta allo schermo" title="Adatta allo schermo (F)">${icon('fit')}</button><button data-action="rotate" aria-label="Ruota Vista Player di 90 gradi" title="Ruota solo la vista Player +90°">${icon('rotate')}</button></div>
+          <div class="viewport-controls absolute flex items-center"><button data-action="zoom-out" aria-label="Riduci zoom" title="Riduci zoom">${icon('minus')}</button><span id="zoom-label">100%</span><button data-action="zoom-in" aria-label="Aumenta zoom" title="Aumenta zoom">${icon('plus')}</button><i></i><button data-action="fit" aria-label="Adatta allo schermo" title="Adatta allo schermo (F)">${icon('fit')}</button><button data-action="rotate" aria-label="Ruota vista Master e Player di 90 gradi" title="Ruota vista Master e Player +90°">${icon('rotate')}</button></div>
           <div id="entity-popover" class="entity-popover" hidden></div>
         </div>
         <div class="contextbar" id="contextbar"></div>
       </main>
       <aside class="inspector shrink-0 flex-col" id="inspector" aria-label="Pannello del Master">
-        <div class="inspector-header"><div><span class="eyebrow">DIETRO LO SCHERMO</span><h2>Il tuo taccuino</h2></div><button class="icon-button" data-action="sidebar" title="Chiudi pannello" aria-label="Chiudi pannello">${icon('chevron')}</button></div>
+        <div class="inspector-header"><div><span class="eyebrow">DIETRO LO SCHERMO</span><h2>La scena</h2></div><button class="icon-button" data-action="sidebar" title="Chiudi pannello" aria-label="Chiudi pannello">${icon('chevron')}</button></div>
         <div class="inspector-tabs" role="tablist"><button id="tab-notes" role="tab" aria-selected="true" data-tab="notes">${icon('book')} Appunti</button><button id="tab-entities" role="tab" aria-selected="false" data-tab="entities">${icon('creature')} Elementi <span id="entity-count">0</span></button></div>
         <div id="notes-panel" class="inspector-scroll" role="tabpanel" aria-labelledby="tab-notes">
           <div class="private-label">${icon('lock')} Solo tu puoi leggere questi appunti</div>

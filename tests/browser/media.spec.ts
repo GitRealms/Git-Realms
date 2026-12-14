@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures.ts';
 
 // Discrete colors make actual SVG playback observable through the Player fog layer.
 function animatedSvg() {
@@ -441,11 +441,18 @@ test('new effects accept SVG only, support CSS animation, and protect assets use
     .setInputFiles({ name: 'Wrong.gif', mimeType: 'image/gif', buffer: Buffer.from('GIF89a') });
   await expect(page.locator('#toast')).toContainText('SVG valido');
   await expect(page.locator('.media-card')).toHaveCount(0);
+  // Both invalid files produce the same toast. Wait for this validation, rather
+  // than matching the previous error while the SVG is still being read.
+  const invalidSvgReported = page.waitForEvent(
+    'console',
+    (message) => message.type() === 'error' && message.text().includes('SVG valido'),
+  );
   await page.locator('#media-input').setInputFiles({
     name: 'Wrong.svg',
     mimeType: 'image/svg+xml',
     buffer: Buffer.from('<svg>broken'),
   });
+  await invalidSvgReported;
   await expect(page.locator('#toast')).toContainText('SVG valido');
   await expect(page.locator('.media-card')).toHaveCount(0);
   const css = Buffer.from(

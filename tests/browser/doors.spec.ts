@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures.ts';
 async function ready(page: Page) {
   await page.goto('/');
   await page.locator('#welcome [data-action=demo]').click();
@@ -254,11 +254,11 @@ test('map selection, dragging and jamb alignment stay direct while cards and fog
   await page.keyboard.press('Escape');
   await page.locator('[data-tab=entities]').click();
   await page.locator('[data-entity=creatures][data-id=creature-1]').click();
-  await expect(page.locator('#entity-popover')).toBeVisible();
+  await expect(page.locator('#journal-drawer')).toBeVisible();
   await drag(page, [0.325, 0.65], [0.4, 0.7]);
   expect(await current()).toEqual(moved);
-  await expect(page.locator('#entity-popover')).toBeVisible();
-  await page.locator('[data-action=close-popover]').click();
+  await expect(page.locator('#journal-drawer')).toBeVisible();
+  await page.locator('[data-journal-action=close]').click();
   await page.locator('[data-tool=cover]').click();
   await drag(page, [0.325, 0.65], [0.4, 0.7]);
   expect(await current()).toEqual(moved);

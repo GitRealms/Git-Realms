@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures.ts';
 
 async function ready(page: Page) {
   await page.goto('/');
@@ -64,14 +64,18 @@ test('Master and Player: full sync, phase, viewport, fog, curtain, creature and 
   await page.locator('[data-tool=select]').click();
   await page.locator('[data-tab=entities]').click();
   await page.locator('[data-entity=creatures][data-id=creature-1]').click();
-  await expect(page.locator('.hp-value')).toContainText('32 / 32');
-  await page.locator('[data-hp="-5"]').click();
-  await expect(page.locator('.hp-value')).toContainText('27 / 32');
+  await page.locator('.journal-stats summary').click();
+  await expect(page.locator('#journal-drawer [name=hp]')).toHaveValue('32');
+  await page.locator('#journal-drawer [name=hp]').fill('27');
+  await page.locator('#journal-save').click();
+  await expect(page.locator('#journal-save')).toBeDisabled();
   await expect(page.locator('[data-action=creature-visible]')).toHaveCount(0);
-  await expect(page.locator('.popover-meta')).toContainText('Statuetta fisica');
-  await page.locator('[data-action=creature-defeat]').click();
-  await expect(page.locator('.hp-value')).toContainText('0 / 32');
-  await page.locator('[data-action=close-popover]').click();
+  await page.locator('.journal-stats summary').click();
+  await page.locator('#journal-drawer [name=defeated]').check();
+  await expect(page.locator('#journal-drawer [name=hp]')).toHaveValue('0');
+  await page.locator('#journal-save').click();
+  await expect(page.locator('#journal-save')).toBeDisabled();
+  await page.locator('[data-journal-action=close]').click();
   const target = await mapPoint(page, 0.48, 0.5);
   await page.keyboard.down('Shift');
   await page.mouse.click(target.x, target.y);
@@ -135,11 +139,14 @@ test('native directory handles write pretty JSON + binary PNG and restore after 
   await page.locator('[data-tool=creature]').click();
   let point = await mapPoint(page, 0.52, 0.45);
   await page.mouse.click(point.x, point.y);
-  await page.locator('input[name=name]').fill('Capo Goblin');
+  await page.locator('#journal-drawer input[name=name]').fill('Capo Goblin');
+  await page.locator('.journal-stats summary').click();
   await page.locator('input[name=maxHp]').fill('24');
   await page.locator('input[name=hp]').fill('19');
   await page.locator('input[name=ac]').fill('14');
-  await page.getByRole('button', { name: 'Aggiungi alla mappa' }).click();
+  await page.locator('#journal-save').click();
+  await expect(page.locator('#journal-save')).toBeDisabled();
+  await page.locator('[data-journal-action=close]').click();
   await page.locator('[data-tool=door]').click();
   point = await mapPoint(page, 0.45, 0.6);
   await page.mouse.click(point.x, point.y);
@@ -323,7 +330,7 @@ test('notebook close arrow hides the inspector and the map button restores it on
   await ready(page);
   for (const width of [1440, 700]) {
     await page.setViewportSize({ width, height: 1000 });
-    await page.locator('[data-action=notes]').click();
+    await page.locator('#tab-notes').click();
     await expect(page.locator('#inspector')).toBeVisible();
     const before = (await page.locator('#stage').boundingBox())!.width;
     await page.locator('#inspector [data-action=sidebar]').click();

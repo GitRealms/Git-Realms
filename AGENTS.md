@@ -22,3 +22,10 @@ Questa è una preferenza di progettazione, non un obbligo di convertire indiscri
 - Evitare titoli e comandi duplicati: una sola barra della mappa raccoglie selezione, conteggio, caricamento, annulla/ripristina, toggle sole/luna e controlli TV. Immagini e animazioni si apre dalla navigazione laterale. I pulsanti devono indicare l’azione tramite tooltip, anche quando mostrano soltanto un’icona.
 
 - Rivela/Copri nebbia condividono il toggle Poligono/Pennello nelle impostazioni sotto la mappa. I poligoni sono operazioni sulla nebbia, non elementi persistenti. La bozza resta privata e si applica alla conferma con un solo passo annullabile. Stanze legacy restano nei dati per compatibilità, senza strumenti, elenchi o contorni nella UI.
+
+## Taccuino e schede
+
+- Le informazioni sono schede private a livello di campagna, collegate ai pin tramite identità stabile. Non duplicare la scheda quando lo stesso NPC appare su più mappe. Distinguere descrizione di riferimento e fatti attuali; nessun avanzamento automatico della trama.
+- Drawer sovrapposto, largo circa metà finestra, testo principale a 16 px, espansione facoltativa e quattro tab: Scheda, Situazione, Materiali, Legami. L’apertura non cambia l’inquadratura. Salva/Annulla sempre raggiungibili; una sola bozza tra le tab.
+- I file caricati nella bozza entrano nella campagna solo al salvataggio. Immagini e PDF si mostrano con un comando esplicito dalla scheda. Trasmettere solo il file scelto; nessuna informazione dell’NPC. Il comando per chiudere la presentazione resta raggiungibile anche col drawer aperto.
+- Atteggiamenti NPC: amichevole verde ✦, neutrale azzurro ●, ostile rosso ◆; colore e simbolo insieme, solo al Master.
