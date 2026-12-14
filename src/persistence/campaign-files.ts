@@ -50,6 +50,14 @@ export async function loadFiles(
   for (const info of infos)
     for (const effect of campaign.maps[info.id].effects)
       if (!files.has(effect.file)) throw new Error(`Animazione mancante: ${effect.file}`);
+  for (const entry of Object.values(campaign.journal || {}))
+    for (const path of [...entry.materials, ...(entry.portrait ? [entry.portrait] : [])])
+      if (!files.has(path)) throw new Error(`Materiale della scheda mancante: ${path}`);
+  if (
+    campaign.journal ||
+    [...files.keys()].some((path) => path.startsWith('handouts/') && /\.pdf$/i.test(path))
+  )
+    campaign.version = 2;
   const fogs = new Map<string, Blob>();
   for (const [id, map] of Object.entries(campaign.maps)) {
     const file = files.get(map.fogFile);

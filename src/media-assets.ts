@@ -52,6 +52,12 @@ export async function readMediaDirectory(
   await visit(directory, mode, 0);
   return files;
 }
+export function validateMedia(blob: Blob, name: string, mode: 'effects'): Promise<HTMLImageElement>;
+export function validateMedia(
+  blob: Blob,
+  name: string,
+  mode: MediaMode,
+): Promise<HTMLImageElement | undefined>;
 export async function validateMedia(blob: Blob, name: string, mode: MediaMode) {
   if (mode === 'effects') {
     if (/\.svg$/i.test(name)) {
@@ -69,6 +75,10 @@ export async function validateMedia(blob: Blob, name: string, mode: MediaMode) {
       if (!/\.gif$/i.test(name) || !['GIF87a', 'GIF89a'].includes(header))
         throw new Error('Scegli un file SVG valido per l’animazione.');
     }
+  } else if (/\.pdf$/i.test(name)) {
+    if (!(await blob.slice(0, 1024).text()).includes('%PDF-'))
+      throw new Error('Documento PDF non valido.');
+    return;
   } else if (!staticImage(name)) throw new Error('Scegli un’immagine PNG, JPEG, WebP, AVIF o SVG.');
   return loadImage(blob);
 }

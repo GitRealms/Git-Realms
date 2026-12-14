@@ -237,8 +237,8 @@ Adatta allo schermo	Fit to screen
 Adatta allo schermo (F)	Fit to screen (F)
 Riduci zoom	Zoom out
 Aumenta zoom	Zoom in
-Ruota Vista Player di 90 gradi	Rotate Player view by 90 degrees
-Ruota solo la vista Player +90°	Rotate only the Player view +90°
+Ruota vista Master e Player di 90 gradi	Rotate GM and Player view by 90 degrees
+Ruota vista Master e Player +90°	Rotate GM and Player view +90°
 Mostra/nascondi pannello Master	Show/hide GM panel
 Pannello del Master	GM panel
 Chiudi pannello	Close panel
@@ -514,6 +514,98 @@ Disegna un poligono	Draw a polygon
 Usa il pennello	Use the brush
 Area della trappola	Trap area
 Clicca i vertici. Invio o doppio clic per applicare; Esc annulla.	Click vertices. Enter or double-click to apply; Esc cancels.
+Taccuino	Notebook
+Taccuino della campagna	Campaign notebook
+Taccuino della campagna (Ctrl/⌘ K)	Campaign notebook (Ctrl/⌘ K)
+Informazioni di gioco · Solo Master	Game information · GM only
+NPC / Creatura	NPC / Creature
+Scheda	Profile
+Situazione	Current situation
+Materiali	Materials
+Legami	Connections
+Contenuti della scheda	Profile content
+Taccuino del Master	GM notebook
+Nuova scheda	New profile
+Modifiche da salvare	Unsaved changes
+Conservare le modifiche?	Keep your changes?
+La scheda contiene modifiche non salvate.	This profile has unsaved changes.
+Continua a modificare	Keep editing
+Scarta	Discard
+Inserisci il nome della scheda.	Enter a profile name.
+Controlla i dati della scheda e i punti ferita.	Check the profile fields and hit points.
+Modifica scheda	Edit profile
+Scheda e materiali	Profile and materials
+Chiudi la scheda	Close profile
+Espandi la scheda	Expand profile
+Riduci la scheda	Collapse profile
+Amichevole	Friendly
+Neutrale	Neutral
+Ostile	Hostile
+Evento	Event
+Oggetto	Item
+Luogo	Place
+Nome, luogo o informazione…	Name, place or information…
+Tutti	All
+Nessuna scheda trovata. Crea una scheda o apri un pin dalla mappa.	No profiles found. Create one or open a map pin.
+Senza nome	Unnamed
+Collega una scheda esistente	Link an existing profile
+Ritratto del personaggio	Character portrait
+Immagine della scheda	Profile image
+Mostra ai giocatori	Show to players
+Carica immagine	Upload image
+Cambia immagine	Change image
+Rimuovi immagine	Remove image
+Descrizione breve	Short description
+Ruolo	Role
+Atteggiamento verso il gruppo	Attitude towards the party
+Allineamento	Alignment
+Da ricordare mentre lo interpreti	Roleplaying reminders
+Dettagli del luogo o dell’oggetto	Place or item details
+Statistiche e caratteristiche	Stats and traits
+Posizione sulla mappa	Map position
+Rimuovere il pin conserva la scheda nel taccuino.	Removing the pin keeps its profile in the notebook.
+Rimuovi pin dalla mappa	Remove map pin
+Rimuovi fatto	Remove fact
+Fatto	Fact
+Cosa è vero adesso. Annota anche un dettaglio inventato durante la sessione, senza collegarlo a una trama.	What is true now. Record details improvised during play without linking them to a plot.
+Dove si trova ora	Current location
+Fatti attuali · Solo Master	Current facts · GM only
+Aggiungi un fatto al volo	Add a quick fact
+Immagini e documenti collegati alla scheda. Restano privati finché scegli di mostrarli.	Images and documents linked to this profile. They stay private until you choose to present them.
+Carica file…	Upload files…
+Collega esistente	Link existing
+Nessun materiale collegato.	No linked materials.
+Scollega il materiale	Unlink material
+Collega un materiale	Link a material
+Nessun materiale disponibile. Carica un file dalla scheda.	No materials available. Upload a file from the profile.
+Persone, luoghi, oggetti ed eventi collegati. Apri una scheda e usa Indietro per tornare qui.	Connected people, places, items and events. Open a profile and use Back to return here.
+Aggiungi collegamento	Add connection
+Rimuovi collegamento	Remove connection
+Relazione	Relationship
+Crea e salva un’altra scheda per collegarla.	Create and save another profile to connect it.
+Scheda non disponibile	Profile unavailable
+Taccuino non valido.	Invalid notebook.
+Scheda del taccuino non valida.	Invalid notebook profile.
+Collegamento del taccuino non valido.	Invalid notebook connection.
+Riferimento alla scheda non valido.	Invalid profile reference.
+Il pin non è più disponibile.	The pin is no longer available.
+Materiale della scheda non trovato.	Profile material not found.
+Apri la mappa del pin per rimuoverlo.	Open the pin’s map to remove it.
+Rimuovi pin dalla mappa	Remove map pin
+Scegli un’immagine per il ritratto.	Choose an image for the portrait.
+Documento PDF non valido.	Invalid PDF document.
+Documento mostrato dal Master	Document presented by the GM
+Anteprima documento	Document preview
+La scheda è stata modificata altrove. Annulla prima la modifica più recente.	The profile was edited elsewhere. Undo the latest edit first.
+La scheda è usata su un’altra mappa. Rimuovi prima quel collegamento.	The profile is used on another map. Remove that binding first.
+La scheda è collegata ad altre informazioni. Rimuovi prima quei collegamenti.	Other profiles link to this one. Remove those connections first.
+Gestione scheda	Manage profile
+Elimina scheda	Delete profile
+Sconfitto / bottino	Defeated / loot
+I pin restano sulla mappa. I collegamenti alla scheda vengono rimossi; i file rimangono nell’archivio. Puoi annullare questa operazione.	Map pins stay in place. Profile bindings are removed and files remain in the library. You can undo this operation.
+Salva	Save
+Il file è usato su una mappa, in una scheda o nella cronologia. Scollegalo e riapri la campagna prima di eliminarlo.	This file is used by a map, a profile or history. Unlink it and reopen the campaign before deleting it.
+La scena	Current scene
 `
     .trim()
     .split('\n')

@@ -1,6 +1,6 @@
 import { entityCollections } from './entities.ts';
 import { clone } from './model.ts';
-import type { MapState } from './types.ts';
+import type { MapState, JournalPatch } from './types.ts';
 
 const keys = ['title', 'phase', 'grid', ...entityCollections, 'notes', 'atmosphere'] as const;
 export type EditState = Pick<MapState, (typeof keys)[number]>;
@@ -15,6 +15,7 @@ interface Entry {
   beforeFog?: Promise<Blob>;
   afterFog?: Promise<Blob>;
   bytes: number;
+  journal?: JournalPatch;
 }
 export class History {
   past: Entry[] = [];
@@ -31,10 +32,17 @@ export class History {
       merge,
       beforeFog,
       afterFog,
-    }: { label?: string; merge?: string; beforeFog?: Promise<Blob>; afterFog?: Promise<Blob> } = {},
+      journal,
+    }: {
+      label?: string;
+      merge?: string;
+      beforeFog?: Promise<Blob>;
+      afterFog?: Promise<Blob>;
+      journal?: JournalPatch;
+    } = {},
   ) {
     const after = editState(map);
-    if (!beforeFog && JSON.stringify(after) === JSON.stringify(this.baseline)) return;
+    if (!beforeFog && !journal && JSON.stringify(after) === JSON.stringify(this.baseline)) return;
     const last = this.past.at(-1),
       now = Date.now();
     if (
@@ -42,7 +50,8 @@ export class History {
       last?.merge === merge &&
       now - last.time < 1000 &&
       !this.future.length &&
-      !beforeFog
+      !beforeFog &&
+      !journal
     ) {
       last.after = after;
       last.time = now;
@@ -56,6 +65,7 @@ export class History {
         beforeFog,
         afterFog,
         bytes: 0,
+        journal: journal ? clone(journal) : undefined,
       };
       this.past.push(entry);
       if (beforeFog && afterFog) {
@@ -84,12 +94,22 @@ export class History {
     }
   }
   usesAsset(path: string) {
-    return [
-      this.baseline,
-      ...[...this.past, ...this.future].flatMap((entry) => [entry.before, entry.after]),
-    ].some((state) => state.effects.some((effect) => effect.file === path));
+    return (
+      [
+        this.baseline,
+        ...[...this.past, ...this.future].flatMap((entry) => [entry.before, entry.after]),
+      ].some((state) => state.effects.some((effect) => effect.file === path)) ||
+      [...this.past, ...this.future].some((e) =>
+        e.journal?.entries.some((c) =>
+          [c.before, c.after].some((v) => v && (v.portrait === path || v.materials.includes(path))),
+        ),
+      )
+    );
   }
-  async step(direction: 'undo' | 'redo', apply: (state: EditState, fog?: Blob) => Promise<void>) {
+  async step(
+    direction: 'undo' | 'redo',
+    apply: (state: EditState, fog?: Blob, journal?: JournalPatch) => Promise<void>,
+  ) {
     if (this.busy) return false;
     const source = direction === 'undo' ? this.past : this.future;
     const target = direction === 'undo' ? this.future : this.past;
@@ -99,7 +119,7 @@ export class History {
     try {
       const state = direction === 'undo' ? entry.before : entry.after;
       const fog = await (direction === 'undo' ? entry.beforeFog : entry.afterFog);
-      await apply(clone(state), fog);
+      await apply(clone(state), fog, entry.journal ? clone(entry.journal) : undefined);
       source.pop();
       target.push(entry);
       this.baseline = clone(state);

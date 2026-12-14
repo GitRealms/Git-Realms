@@ -1,3 +1,15 @@
+import { createJournalDrawer } from './journal-drawer.ts';
+import type { JournalTarget } from './journal-drawer.ts';
+import {
+  applyJournalPatch,
+  entryFor,
+  entityTitle,
+  journalOwner,
+  journalUsesAsset,
+  newJournalEntry,
+  validJournalEntry,
+} from './journal.ts';
+import type { JournalPatch } from './types.ts';
 import { createDialog } from './dialog.ts';
 import { bootPlayer } from './player.ts';
 import { openDoorEditor } from './door-ui.ts';
@@ -105,8 +117,6 @@ const button = (label: string, action: string, cls = '') =>
   `<button type="button" class="button ${cls}" data-action="${action}">${label}</button>`;
 const field = (label: string, name: string, value: unknown, type = 'text', attrs = '') =>
   `<label class="form-field">${label}<input name="${name}" type="${type}" value="${e(value)}" ${attrs}></label>`;
-const area = (label: string, name: string, value: unknown) =>
-  `<label class="form-field">${label}<textarea name="${name}" rows="3">${e(value)}</textarea></label>`;
 const select = (label: string, name: string, options: [string, string][], value: string) =>
   `<label class="form-field">${label}<select name="${name}">${options.map(([id, title]) => `<option value="${id}" ${value === id ? 'selected' : ''}>${title}</option>`).join('')}</select></label>`;
 
@@ -184,6 +194,152 @@ async function bootMaster() {
   let brushStrokes: BrushStroke[] = [];
   const histories = new Map<string, History>();
   const history = () => histories.get(campaign.activeMap)!;
+  const journal = createJournalDrawer($('.editor'), {
+    campaign: () => campaign,
+    files: () => session.files,
+    index: () => {
+      const rows: { key: string; target: JournalTarget }[] = Object.values(
+        campaign.journal || {},
+      ).map((entry) => ({ key: entry.id, target: { entry } }));
+      for (const [mapId, scene] of Object.entries(campaign.maps))
+        for (const kind of ['creatures', 'pins', 'markers'] as const)
+          for (const item of scene[kind]) {
+            if (item.journalId || (kind === 'markers' && (item as Marker).kind === 'trap'))
+              continue;
+            const key = `${mapId}:${kind}:${item.id}`;
+            const entry = newJournalEntry(uid(), kind === 'pins' ? 'place' : 'npc', {
+              kind,
+              entity: item,
+            });
+            entry.name = entityTitle(campaign, kind, item);
+            entry.description = item.notes;
+            entry.location ||= scene.title;
+            rows.push({ key, target: { entry, owner: { mapId, kind, id: item.id } } });
+          }
+      return rows;
+    },
+    commit: async (target, assets) => {
+      if (!validJournalEntry(target.entry)) throw new Error('Scheda del taccuino non valida.');
+      for (const path of [
+        ...target.entry.materials,
+        ...(target.entry.portrait ? [target.entry.portrait] : []),
+      ])
+        if (!assets.has(path) && !session.files.has(path))
+          throw new Error('Materiale della scheda non trovato.');
+      const owner = target.owner && (target.fresh || journalOwner(campaign, target.owner));
+      if (target.owner && !owner) throw new Error('Il pin non è più disponibile.');
+      const patch: JournalPatch = {
+        entries: [
+          {
+            id: target.entry.id,
+            before: campaign.journal?.[target.entry.id]
+              ? clone(campaign.journal[target.entry.id])
+              : undefined,
+            after: clone(target.entry),
+          },
+        ],
+        bindings: [],
+      };
+      if (target.owner && owner && owner.journalId !== target.entry.id)
+        patch.bindings.push({ ...target.owner, before: owner.journalId, after: target.entry.id });
+      if (target.fresh && target.owner) {
+        const scene = campaign.maps[target.owner.mapId];
+        if (target.owner.kind === 'creatures') {
+          const c = target.fresh as Creature;
+          Object.assign(c, target.entry.stats || {});
+          c.name = target.entry.name;
+          c.notes = target.entry.description;
+        }
+        if (target.owner.kind === 'pins') {
+          const p = target.fresh as Pin;
+          p.title = target.entry.name;
+          p.notes = target.entry.description;
+        }
+        (scene[target.owner.kind] as AnyEntity[]).push(target.fresh);
+      }
+      if (owner) {
+        owner.journalId = target.entry.id;
+        if (target.owner?.mapId === campaign.activeMap) {
+          if (target.owner.kind === 'creatures')
+            Object.assign(owner, {
+              name: target.entry.name,
+              notes: target.entry.description,
+              ...target.entry.stats,
+            });
+          if (target.owner.kind === 'pins')
+            Object.assign(owner, { title: target.entry.name, notes: target.entry.description });
+          if (target.owner.kind === 'markers' && (owner as Marker).kind !== 'trap')
+            Object.assign(owner, { name: target.entry.name, notes: target.entry.description });
+        }
+      }
+      (campaign.journal ||= {})[target.entry.id] = clone(target.entry);
+      campaign.version = 2;
+      for (const [path, blob] of assets) {
+        session.files.set(path, blob);
+        (session.pendingAssets ||= new Map()).set(path, blob);
+      }
+      patch.entries = patch.entries.filter(
+        (change) => JSON.stringify(change.before) !== JSON.stringify(change.after),
+      );
+      history().record(map(), {
+        label: 'Modifica scheda',
+        journal: patch.entries.length || patch.bindings.length ? patch : undefined,
+      });
+      selected = null;
+      stage.selected = null;
+      if (target.fresh) setTool('select');
+      changed({ record: false });
+      void save.flush().catch(report);
+    },
+    remove: (owner) => {
+      const scene = campaign.maps[owner.mapId];
+      if (owner.mapId !== campaign.activeMap) {
+        toast('Apri la mappa del pin per rimuoverlo.');
+        return;
+      }
+      (scene[owner.kind] as AnyEntity[]) = scene[owner.kind].filter((item) => item.id !== owner.id);
+      selected = null;
+      stage.selected = null;
+      changed({ label: 'Rimuovi pin dalla mappa' });
+    },
+    deleteEntry: (id) => {
+      const entry = campaign.journal?.[id];
+      if (!entry) return;
+      const patch: JournalPatch = { entries: [{ id, before: clone(entry) }], bindings: [] };
+      for (const value of Object.values(campaign.journal || {}))
+        if (value.id !== id && value.links.some((l) => l.id === id)) {
+          const before = clone(value);
+          value.links = value.links.filter((l) => l.id !== id);
+          patch.entries.push({ id: value.id, before, after: clone(value) });
+        }
+      for (const [mapId, scene] of Object.entries(campaign.maps))
+        for (const kind of ['creatures', 'pins', 'markers', 'doors', 'effects', 'spells'] as const)
+          for (const item of scene[kind])
+            if (item.journalId === id) {
+              patch.bindings.push({ mapId, kind, id: item.id, before: id });
+              delete item.journalId;
+            }
+      delete campaign.journal![id];
+      history().record(map(), { label: 'Elimina scheda', journal: patch });
+      changed({ record: false });
+    },
+    present: presentImage,
+    sceneNotes: () => setTab('notes'),
+    report,
+  });
+  function openJournal(kind: EntityKind, item: AnyEntity, fresh = false) {
+    const entry =
+      entryFor(campaign, item) ||
+      newJournalEntry(uid(), kind === 'pins' ? 'place' : 'item', { kind, entity: item });
+    $('#entity-popover').hidden = true;
+    void journal
+      .open({
+        entry,
+        owner: { mapId: campaign.activeMap, kind, id: item.id },
+        ...(fresh ? { fresh: item } : {}),
+      })
+      .catch(report);
+  }
   function renderHistory() {
     const h = histories.get(campaign.activeMap);
     for (const [action, entries] of [
@@ -281,6 +437,7 @@ async function bootMaster() {
     renderHistory();
     if (fog) currentRuntime.fogVersion++;
     save.dirty();
+    stage.journal = campaign.journal || {};
     stage.setEffectAssets(effectImages(false));
     stage.render();
     if (sidebar) renderSidebar();
@@ -373,6 +530,7 @@ async function bootMaster() {
       polygon = [];
       if (areaTarget) tool = 'select';
       areaTarget = null;
+      stage.journal = campaign.journal || {};
       stage.setEffectAssets(effectImages(false));
       stage.set(runtime.images[next.phase]!, runtime.fog, next);
       $('#welcome').hidden = true;
@@ -459,7 +617,7 @@ async function bootMaster() {
       ? scene.pins
           .map(
             (pin) =>
-              `<button class="pin-card" data-entity="pins" data-id="${e(pin.id)}"><span class="pin-number">${pin.number}</span><span><strong>${e(pin.title || `Punto ${pin.number}`)}</strong><p>${e(pin.notes.slice(0, 110))}</p></span>${icon('chevron')}</button>`,
+              `<button class="pin-card" data-entity="pins" data-id="${e(pin.id)}"><span class="pin-number">${pin.number}</span><span><strong>${e(entityTitle(campaign, 'pins', pin) || `Punto ${pin.number}`)}</strong><p>${e((entryFor(campaign, pin)?.description || pin.notes).slice(0, 110))}</p></span>${icon('chevron')}</button>`,
           )
           .join('')
       : '<p class="empty-state">Piazza un pin per collegare un luogo ai tuoi appunti.</p>';
@@ -478,7 +636,10 @@ async function bootMaster() {
               .map((entity) => {
                 const item = entity;
                 const door = group.kind === 'doors' ? (entity as Door) : null;
-                const creature = group.kind === 'creatures' ? (entity as Creature) : null;
+                const creature =
+                  group.kind === 'creatures'
+                    ? { ...(entity as Creature), ...entryFor(campaign, entity)?.stats }
+                    : null;
                 const marker = group.kind === 'markers' ? (entity as Marker) : null;
                 const secret = door ? !doorDiscovered(door) : false;
                 const trap = door
@@ -503,7 +664,7 @@ async function bootMaster() {
                     : trap
                       ? `<span>Trappola</span> · <span>${trapStatuses[trap.status].label}</span> · <span>${trap.showPlayers ? 'Condivisa' : 'Solo Master'}</span>`
                       : 'Solo Master';
-                return `<div class="entity-row">${icon(group.glyph)}<button class="entity-select" data-entity="${group.kind}" data-id="${e(item.id)}"><span>${e(item.name)}<small>${detail}</small></span></button>${group.kind === 'doors' ? `<button class="icon-button" data-toggle="doors" data-id="${e(item.id)}" title="Apri / chiudi porta" aria-label="${secret ? 'Rivela' : 'Apri o chiudi'} ${e(item.name)}">${icon(secret ? 'eyeoff' : 'eye')}</button>` : `<span class="master-only-mark" title="Solo Master · Statuetta fisica">${icon('lock')}</span>`}</div>`;
+                return `<div class="entity-row">${icon(group.glyph)}<button class="entity-select" data-entity="${group.kind}" data-id="${e(item.id)}"><span>${e(entityTitle(campaign, group.kind, item))}<small>${detail}</small></span></button>${group.kind === 'doors' ? `<button class="icon-button" data-toggle="doors" data-id="${e(item.id)}" title="Apri / chiudi porta" aria-label="${secret ? 'Rivela' : 'Apri o chiudi'} ${e(item.name)}">${icon(secret ? 'eyeoff' : 'eye')}</button>` : `<span class="master-only-mark" title="Solo Master · Statuetta fisica">${icon('lock')}</span>`}</div>`;
               })
               .join('') ||
             '<p class="empty-state">Nessun elemento. Usa gli strumenti sulla mappa.</p>'
@@ -514,7 +675,6 @@ async function bootMaster() {
       $('#entity-list').innerHTML +=
         `<h3 class="entity-section-title">${icon('flame')} Animazioni (${scene.effects.length})</h3>${scene.effects.map((effect) => `<div class="entity-row">${icon('flame')}<button class="entity-select" data-entity="effects" data-id="${e(effect.id)}"><span>${e(effect.name)}<small>${effect.visible ? 'Sotto la nebbia' : 'Solo Master'}</small></span></button></div>`).join('')}`;
     const inspecting = !$('#entity-popover').hidden;
-    if (inspecting && selected?.kind === 'creatures') showCreature(selected.item as Creature);
     if (inspecting && selected?.kind === 'effects') showEffect(selected.item as AnimatedEffect);
     if (inspecting && selected?.kind === 'markers' && (selected.item as Marker).kind === 'trap')
       showTrap(selected.item as Marker);
@@ -560,14 +720,19 @@ async function bootMaster() {
     $('#entity-popover').hidden = true;
     if (tool === 'select')
       $('#contextbar').innerHTML = actions
-        ? `<span class="context-hint">Trascina per spostare. Usa le maniglie per ridimensionare. Doppio clic o Invio per modificare.</span>${button('Modifica', 'edit-selected')}`
+        ? `<span class="context-hint">Trascina per spostare. Usa le maniglie per ridimensionare. Doppio clic o Invio per modificare.</span>${button('Modifica', 'edit-selected')}${button('Scheda e materiali', 'journal-selected')}`
         : brushContext(tool, brushSize, brushShape, fogMode);
     stage.render();
   }
   function chooseEntity(kind: EntityKind, item: AnyEntity) {
     selectEntity(kind, item, false);
     if (kind === 'effects') showEffect(item as AnimatedEffect);
-    else if (kind === 'creatures') showCreature(item as Creature);
+    else if (
+      kind === 'creatures' ||
+      kind === 'pins' ||
+      (kind === 'markers' && (item as Marker).kind !== 'trap')
+    )
+      openJournal(kind, item);
     else if (kind === 'doors') doorDialog(item as Door);
     else if (kind === 'markers' && (item as Marker).kind === 'trap') showTrap(item as Marker);
     else if (kind === 'spells' && tool === 'spell') {
@@ -654,11 +819,6 @@ async function bootMaster() {
     changed({ label: 'Area della trappola' });
     chooseEntity('markers', marker);
   }
-  function showCreature(creature: Creature) {
-    const pop = $('#entity-popover');
-    pop.hidden = false;
-    pop.innerHTML = `<div class="popover-heading"><h3>${e(creature.name)}</h3><button class="icon-button" data-action="close-popover" aria-label="Chiudi scheda">${icon('close')}</button></div><div class="popover-meta">CA ${creature.ac} · Solo Master · Statuetta fisica</div><div class="hp-track"><span style="width:${clamp((creature.hp / creature.maxHp) * 100, 0, 100)}%"></span></div><div class="hp-value"><span>Punti ferita</span><strong>${creature.hp} / ${creature.maxHp}</strong></div><div class="hp-actions">${[-5, -1, 1].map((n) => `<button class="button" data-hp="${n}">${n > 0 ? '+' : ''}${n} PF</button>`).join('')}</div>${creature.notes ? `<p class="popover-notes" data-user-text>${e(creature.notes)}</p>` : ''}${creature.loot ? `<p class="popover-notes"><strong>Bottino</strong> · <span data-user-text>${e(creature.loot)}</span></p>` : ''}<div class="popover-actions">${button('Modifica', 'edit-selected')}</div><div class="popover-actions">${button(creature.defeated ? 'Ripristina creatura' : 'Sconfitta → Bottino', 'creature-defeat')}</div>`;
-  }
   function doorDialog(door: Door) {
     editDoor(door);
   }
@@ -724,6 +884,36 @@ async function bootMaster() {
       );
       return;
     }
+    if (
+      kind === 'creatures' ||
+      kind === 'pins' ||
+      (kind === 'markers' && existing && (existing as Marker).kind !== 'trap')
+    ) {
+      const item =
+        existing ||
+        (kind === 'creatures'
+          ? {
+              id: uid(),
+              ...point!,
+              name: '',
+              ac: 12,
+              hp: 20,
+              maxHp: 20,
+              loot: '',
+              notes: '',
+              visible: false,
+              defeated: false,
+            }
+          : {
+              id: uid(),
+              ...point!,
+              number: Math.max(0, ...map().pins.map((p) => p.number)) + 1,
+              title: '',
+              notes: '',
+            });
+      openJournal(kind, item as AnyEntity, fresh);
+      return;
+    }
     if (kind === 'effects' && existing) {
       editEffect(existing as AnimatedEffect);
       return;
@@ -735,31 +925,10 @@ async function bootMaster() {
     }) as AnyEntity;
     let content = '',
       title = '';
-    if (kind === 'creatures') {
-      const c = item as Creature;
-      title = !fresh ? 'Modifica creatura' : 'Prepara un incontro';
-      content =
-        field(
-          'Nome della creatura',
-          'name',
-          c.name || '',
-          'text',
-          'required maxlength="100" placeholder="Es. Custode delle rovine"',
-        ) +
-        `<div class="form-grid">${field('Classe Armatura', 'ac', c.ac ?? 12, 'number', 'min="0" max="100" required')}${field('PF massimi', 'maxHp', c.maxHp ?? 20, 'number', 'min="1" max="99999" required')}${field('PF attuali', 'hp', c.hp ?? 20, 'number', 'min="0" max="99999" required')}</div>` +
-        area('Loot / Bottino', 'loot', c.loot || '') +
-        area('Tattiche / Note rapide', 'notes', c.notes || '') +
-        '<p class="file-warning">Scheda riservata al Master. Sul tavolo la creatura è rappresentata dalla sua statuetta.</p>';
-    } else if (kind === 'markers') {
+    if (kind === 'markers') {
       const m = item as Marker;
       title = !fresh ? 'Modifica segnalino' : 'Un dettaglio sulla mappa';
       content = markerEditorHTML(m);
-    } else if (kind === 'pins') {
-      const p = item as Pin;
-      title = !fresh ? `Pin ${p.number}` : 'Un luogo da ricordare';
-      content =
-        field('Titolo', 'title', p.title || '', 'text', 'required maxlength="100"') +
-        area('Appunti riservati', 'notes', p.notes || '');
     } else if (kind === 'spells') {
       const s = item as Spell;
       title = 'Area incantesimo';
@@ -803,17 +972,6 @@ async function bootMaster() {
       const data = new FormData(event.currentTarget as HTMLFormElement);
       const text = (name: string) => String(data.get(name) || '').trim();
       const number = (name: string) => Number(data.get(name));
-      if (kind === 'creatures')
-        Object.assign(item, {
-          name: text('name'),
-          ac: number('ac'),
-          maxHp: number('maxHp'),
-          hp: clamp(number('hp'), 0, number('maxHp')),
-          loot: text('loot'),
-          notes: text('notes'),
-          visible: false,
-          defeated: (item as Creature).defeated || false,
-        });
       if (kind === 'markers') {
         Object.assign(item, {
           name: text('name'),
@@ -823,12 +981,6 @@ async function bootMaster() {
         });
         (item as Marker).details = readMarkerDetails!();
       }
-      if (kind === 'pins')
-        Object.assign(item, {
-          title: text('title'),
-          notes: text('notes'),
-          number: (item as Pin).number || Math.max(0, ...map().pins.map((p) => p.number)) + 1,
-        });
       if (kind === 'spells')
         Object.assign(item, {
           shape: text('shape'),
@@ -1013,12 +1165,14 @@ async function bootMaster() {
   }
   async function stepHistory(direction: 'undo' | 'redo') {
     if (!history() || loading) return;
+    if (journal.isOpen && !(await journal.close())) return;
     if (areaTarget) setTool('select');
     clearPolygon();
     loading = true;
     renderHistory();
     try {
-      await history().step(direction, async (state, fog) => {
+      await history().step(direction, async (state, fog, patch) => {
+        if (patch) applyJournalPatch(campaign, patch, direction, campaign.activeMap);
         if (fog) {
           await currentRuntime.fog.restore(fog);
           currentRuntime.fogVersion++;
@@ -1031,6 +1185,7 @@ async function bootMaster() {
         $('#entity-popover').hidden = true;
         renderHeader();
         changed({ record: false });
+        journal.refresh();
       });
     } finally {
       loading = false;
@@ -1125,14 +1280,14 @@ async function bootMaster() {
       changed({ label: 'Modifica animazione' });
     });
   }
-  async function presentImage(path: string) {
-    const blob = session.files.get(path);
+  async function presentImage(path: string, prepared?: Blob) {
+    const blob = prepared || session.files.get(path);
     if (!blob) throw new Error('Immagine non trovata.');
     await validateMedia(blob, path, 'handouts');
     presentedHandout = {
       path,
       blob: blob.slice(0, blob.size, blob.type),
-      title: mediaFiles(session.files, 'handouts').find((item) => item.path === path)!.title,
+      title: mediaFiles(new Map([[path, blob]]), 'handouts')[0].title,
     };
     campaign.curtain = false;
     save.dirty();
@@ -1180,10 +1335,11 @@ async function bootMaster() {
     }
     if (
       Object.values(campaign.maps).some((m) => m.effects.some((effect) => effect.file === path)) ||
+      journalUsesAsset(campaign, path) ||
       [...histories.values()].some((h) => h.usesAsset(path))
     ) {
       toast(
-        'Il file è usato sulla mappa o nella cronologia. Rimuovi le animazioni dalle mappe e riapri la campagna prima di eliminare il file.',
+        'Il file è usato su una mappa, in una scheda o nella cronologia. Scollegalo e riapri la campagna prima di eliminarlo.',
       );
       return;
     }
@@ -1236,6 +1392,7 @@ async function bootMaster() {
           await validateMedia(blob, file.name, mode);
           const path = `${mode}/${uid()}_${encodeURIComponent(file.name)}`;
           session.files.set(path, blob);
+          if (/\.pdf$/i.test(path)) campaign.version = 2;
           (session.pendingAssets ||= new Map()).set(path, blob);
           valid.push(path);
           if (position && mode === 'effects') await addEffect(path, position);
@@ -1263,7 +1420,13 @@ async function bootMaster() {
       modal,
       session,
       async (id) => {
-        await activate(id);
+        if (
+          !(await journal.guard(async () => {
+            await journal.close();
+            await activate(id);
+          }))
+        )
+          return;
         changed();
       },
       report,
@@ -1370,10 +1533,16 @@ async function bootMaster() {
     'media-import': () => {
       const input = $<HTMLInputElement>('#media-input');
       input.accept =
-        mediaMode === 'effects' ? '.svg,image/svg+xml' : '.png,.jpg,.jpeg,.webp,.avif,.svg';
+        mediaMode === 'effects' ? '.svg,image/svg+xml' : '.png,.jpg,.jpeg,.webp,.avif,.svg,.pdf';
       input.click();
     },
     'stop-handout': stopHandout,
+    journal: async () => {
+      await journal.openIndex();
+    },
+    'journal-selected': () => {
+      if (selected) openJournal(selected.kind, selected.item);
+    },
     'effect-visible': () => {
       if (selected?.kind === 'effects') {
         const effect = selected.item as AnimatedEffect;
@@ -1493,7 +1662,7 @@ async function bootMaster() {
     rotate: () => {
       map().rotation = (map().rotation + 90) % 360;
       changed({ sidebar: false });
-      toast(`Vista Player ruotata di ${map().rotation}°.`);
+      toast(`Vista Master e Player ruotata di ${map().rotation}°.`);
     },
     'zoom-in': () => zoom(1.2),
     'zoom-out': () => zoom(1 / 1.2),
@@ -1563,14 +1732,6 @@ async function bootMaster() {
         const d = selected.item as Door;
         d.open = !d.open;
         modal.close();
-        changed();
-      }
-    },
-    'creature-defeat': () => {
-      if (selected?.kind === 'creatures') {
-        const c = selected.item as Creature;
-        c.defeated = !c.defeated;
-        if (c.defeated) c.hp = 0;
         changed();
       }
     },
@@ -1662,9 +1823,46 @@ async function bootMaster() {
       ].includes(node.dataset.action || '')
     )
       return;
+    if (
+      node.dataset.action &&
+      journal.isOpen &&
+      [
+        'open',
+        'new-campaign',
+        'local-campaigns',
+        'pick-source',
+        'library',
+        'maps',
+        'media',
+        'notes',
+        'entities',
+        'sidebar',
+        'import-maps',
+        'demo',
+      ].includes(node.dataset.action)
+    ) {
+      const action = actions[node.dataset.action];
+      void journal
+        .guard(async () => {
+          await journal.close();
+          await action?.();
+        })
+        .catch(report);
+      return;
+    }
     if (node.dataset.action) {
       const action = actions[node.dataset.action];
       if (action) Promise.resolve().then(action).catch(report);
+    }
+    if (node.dataset.tool && journal.isOpen) {
+      const next = node.dataset.tool as Tool;
+      void journal
+        .guard(async () => {
+          await journal.close();
+          setTool(next);
+        })
+        .catch(report);
+      return;
     }
     if (node.dataset.tool) setTool(node.dataset.tool as Tool);
     if (node.dataset.tab) setTab(node.dataset.tab);
@@ -1695,11 +1893,6 @@ async function bootMaster() {
         }
       }
     }
-    if (node.dataset.hp && selected?.kind === 'creatures') {
-      const c = selected.item as Creature;
-      c.hp = clamp(c.hp + Number(node.dataset.hp), 0, c.maxHp);
-      changed();
-    }
   });
   document.addEventListener('input', (event) => {
     const node = event.target as HTMLInputElement;
@@ -1719,7 +1912,16 @@ async function bootMaster() {
   $('#map-select').addEventListener('change', async (event) => {
     const old = campaign.activeMap;
     try {
-      await activate((event.target as HTMLSelectElement).value);
+      const next = (event.target as HTMLSelectElement).value;
+      if (
+        !(await journal.guard(async () => {
+          await journal.close();
+          await activate(next);
+        }))
+      ) {
+        $<HTMLSelectElement>('#map-select').value = old;
+        return;
+      }
       changed();
     } catch (error) {
       $<HTMLSelectElement>('#map-select').value = old;
@@ -1795,7 +1997,7 @@ async function bootMaster() {
     // A right drag pans; a stationary right click edits an entity.
   });
   stage.canvas.addEventListener('pointerdown', (event) => {
-    if (loading || !stage.image || modal.open) return;
+    if (loading || !stage.image || modal.open || journal.isOpen) return;
     event.preventDefault();
     stage.canvas.focus();
     stage.canvas.setPointerCapture(event.pointerId);
@@ -1943,9 +2145,7 @@ async function bootMaster() {
       } else stage.draftDoor = { from: g.start, to: q };
       stage.render();
     } else if (g.kind === 'pan') {
-      const scale = stage.transform.scale;
-      map().viewport.x = g.viewport.x + (event.clientX - g.client.x) / scale / stage.image.width;
-      map().viewport.y = g.viewport.y + (event.clientY - g.client.y) / scale / stage.image.height;
+      stage.panFrom(g.viewport, event.clientX - g.client.x, event.clientY - g.client.y);
       changed({ sidebar: false, record: false });
     } else if (g.kind === 'resize' && g.entity && g.originalSize) {
       const effect = g.entity.item as AnimatedEffect,
@@ -2133,6 +2333,12 @@ async function bootMaster() {
     space = false;
   });
   document.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      if (!loading && stage.map && !document.querySelector('dialog[open]'))
+        void journal.openIndex().catch(report);
+      return;
+    }
     const editing =
       /INPUT|TEXTAREA|SELECT/.test((event.target as Element).tagName) ||
       (event.target as HTMLElement).isContentEditable;
@@ -2141,7 +2347,7 @@ async function bootMaster() {
       void save.flush().catch(report);
       return;
     }
-    if (editing || loading || !stage.map) return;
+    if (editing || loading || !stage.map || journal.isOpen) return;
     if (event.code === 'Space') {
       event.preventDefault();
       space = true;
@@ -2240,7 +2446,15 @@ async function bootMaster() {
     }
   }, 2000);
 
-  for (const action of ['save', 'player', 'curtain', 'media', 'import-maps', 'phase-toggle']) {
+  for (const action of [
+    'save',
+    'player',
+    'curtain',
+    'media',
+    'import-maps',
+    'phase-toggle',
+    'journal',
+  ]) {
     document.querySelectorAll<HTMLButtonElement>(`[data-action="${action}"]`).forEach((node) => {
       node.disabled = true;
       node.dataset.needsMap = 'true';

@@ -149,3 +149,34 @@ test('deleting a gallery file after flushing prevents resurrection by subsequent
   assert.equal(disk.files.has(path), false);
   await removeMediaFile(disk.root, path); // Already absent is a successful deletion.
 });
+
+test('journal metadata is committed after its PDF and portrait; native reopen preserves shared references', async () => {
+  const { queue, disk, session } = setup();
+  const { newJournalEntry } = await import('../src/journal.ts');
+  const entry = newJournalEntry('npc');
+  entry.name = 'Oste';
+  entry.portrait = 'handouts/portrait.svg';
+  entry.materials = ['handouts/letter.pdf'];
+  session.campaign.version = 2;
+  session.campaign.journal = { npc: entry };
+  for (const [path, blob] of [
+    ['handouts/letter.pdf', new Blob(['%PDF-1.4\nletter'], { type: 'application/pdf' })],
+    [
+      'handouts/portrait.svg',
+      new Blob(['<svg xmlns="http://www.w3.org/2000/svg"/>'], { type: 'image/svg+xml' }),
+    ],
+  ] as const) {
+    session.files.set(path, blob);
+    session.pendingAssets!.set(path, blob);
+  }
+  queue.dirty();
+  await queue.flush();
+  const commits = disk.events.filter((e) => e.startsWith('commit:'));
+  assert.ok(
+    commits.indexOf('commit:handouts/letter.pdf') < commits.indexOf('commit:campaign.json'),
+  );
+  const restored = await readDirectory(disk.root);
+  assert.equal(restored.campaign.journal?.npc.name, 'Oste');
+  assert.equal(restored.campaign.journal?.npc.materials[0], 'handouts/letter.pdf');
+  assert.equal(await restored.files.get('handouts/letter.pdf')!.text(), '%PDF-1.4\nletter');
+});

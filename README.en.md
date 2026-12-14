@@ -17,6 +17,8 @@ npm run dev
 
 Open **http://localhost:5173**. Switch **IT / EN** in the top bar. The interface and built-in manual are available in both languages; campaign names and notes keep their original language. Try the optional demo or create/open your own campaign.
 
+The demo uses the **Ruins of Valdombra**, the same mixed day/night map shown on the website: an outdoor courtyard, dungeon and caves, oriented doors, secret passages, a trapped door and explored areas. It is a regular campaign in `public/assets/demo/`, with metadata, original maps and a fog PNG. It contains no personal campaign data. Choose **⋯ → Reopen demo campaign** to start with the updated scene; existing browser copies are not automatically replaced.
+
 For the installable offline build:
 
 ```sh
@@ -64,6 +66,18 @@ CampaignRepositories/              # Outside the software repository
 ```
 
 Supported map images: PNG, JPEG, WebP, AVIF and SVG. Keep original map dimensions after playing; changing them invalidates saved fog alignment.
+
+## Campaign notebook and linked profiles
+
+Use the book in the side navigation or **Ctrl/⌘ K** to search NPC, Place, Item and Event profiles by name, location, description or facts. Profiles belong to the campaign and can be linked to pins on multiple maps. Legacy NPC and pin notes remain accessible; saving creates their shared profile.
+
+The expandable drawer occupies roughly half the window, uses 16 px body text and overlays the map without reframing it. Map objects cannot be moved while it is open. Its tabs are **Profile** (portrait, description, attitude and collapsible stats), **Current situation** (location and improvised facts), **Materials** (upload images/PDFs or reuse library files) and **Connections** (related profiles and Back navigation). Friendly NPC pins are green ✦, neutral ones light blue ● and hostile ones red ◆; they stay private to the GM.
+
+Tabs share one draft and **Save**. **Cancel** also discards newly uploaded attachments. Navigation with unsaved edits offers Save, Discard or Keep editing. Use **Show to players** beside a portrait or material to present only that file above the Player map. No NPC name, attitude, stats or private notes are sent. The main dismissal control remains above the workspace. Files and profiles persist offline, on disk and in ZIP exports.
+
+**NPC / Creature** creates a map owner and profile together. A numbered pin can link an existing profile. Select a door or trap and use **Profile and materials** below the map for its context. Removing a pin keeps the profile. **Manage profile → Delete profile** unlinks it while preserving files in the library; undo/redo restores the operation. Later edits to the same profile must be undone before earlier edits made elsewhere.
+
+Version 1 campaigns remain readable. Saving profiles or PDF materials uses **data format 2**, requiring GitRealms 0.2.0 or later, while preserving existing maps and fog. Data format and app version are separate.
 
 ## At the table
 

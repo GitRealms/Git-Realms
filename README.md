@@ -17,6 +17,8 @@ npm run dev
 
 Apri **http://localhost:5173** e scegli la cartella sorgente delle tue campagne. Questo repository contiene solo il software: campagne e aree restano nei loro repository esterni. Puoi provare gli strumenti con la demo facoltativa, che include una mappa originale giorno/notte e dati di esempio e salva solo nel browser.
 
+La demo usa le **rovine di Valdombra**, la stessa mappa mista giorno/notte mostrata sul sito: cortile all’aperto, dungeon e caverne, porte orientate, passaggi segreti, una porta con trappola e aree già esplorate. È una campagna ordinaria in `public/assets/demo/`, con JSON, mappe originali e PNG della nebbia. Non contiene dati di campagne personali. Per ripartire dalla versione aggiornata usa **⋯ → Riapri campagna dimostrativa**; le copie già salvate nel browser non vengono sostituite automaticamente.
+
 Per la versione installabile e offline:
 
 ```sh
@@ -116,13 +118,30 @@ Il selettore `<input webkitdirectory>` importa immagini, JSON e PNG e permette d
 
 Lo ZIP è creato localmente senza librerie e conserva i byte PNG originali. La persistenza nel browser dipende dallo spazio disponibile e può essere cancellata dal browser: per un archivio duraturo usa la cartella o l’esportazione.
 
+## Taccuino della campagna e schede collegate
+
+Il libro nella barra laterale, oppure **Ctrl/⌘ K**, apre il taccuino con ricerca su nomi, luoghi, descrizioni e fatti. Le schede **NPC, Luogo, Oggetto ed Evento** esistono a livello di campagna, indipendentemente dalle mappe: più pin possono collegare la stessa scheda. I vecchi appunti di NPC e pin sono consultabili senza una migrazione manuale; il primo salvataggio crea la scheda condivisa.
+
+Il drawer occupa circa metà finestra, usa testo principale a 16 px ed è espandibile. Si sovrappone all’area di lavoro senza cambiare l’inquadratura; finché è aperto gli oggetti della mappa non si spostano. Contiene quattro tab:
+
+- **Scheda:** ritratto, descrizione, ruolo, allineamento e statistiche in accordion. Gli NPC possono essere amichevoli (verde, ✦), neutrali (azzurro, ●) oppure ostili (rosso, ◆), sempre solo nella vista Master.
+- **Situazione:** posizione attuale e fatti concreti, anche improvvisati durante la sessione. Scrivi in **Aggiungi un fatto al volo**, poi salva.
+- **Materiali:** carica immagini/PDF oppure collega un file già presente in `handouts/`. Lo stesso file può essere associato a più schede. Ritratto e materiali si presentano direttamente dalla scheda con **Mostra ai giocatori**; **Chiudi immagine** resta raggiungibile sopra l’area di lavoro.
+- **Legami:** collega altre schede e descrivi la relazione. Apri un riferimento e usa **Indietro** per tornare alla scheda precedente.
+
+Tutte le tab condividono una bozza e un solo **Salva**. **Annulla** scarta anche i nuovi allegati; chiudendo o cambiando contesto con modifiche pendenti puoi salvare, scartare o continuare. La presentazione sulla TV è un’azione esplicita e trasmette soltanto il file scelto, mai nome, atteggiamento, statistiche o appunti dell’NPC. I PDF vengono mostrati in un pop-up sopra la mappa. File, schede e collegamenti restano disponibili offline e nell’esportazione ZIP.
+
+Con lo strumento **NPC / Creatura** crei un nuovo pin e la sua scheda; con **Pin numerato** puoi collegare una scheda già esistente. Per una porta o una trappola selezionata usa **Scheda e materiali** nella barra sotto la mappa. Rimuovere un pin conserva la scheda nel taccuino. **Gestione scheda → Elimina scheda** scollega i pin e le altre schede, conserva i file nell’archivio ed è annullabile. Una modifica più recente effettuata altrove deve essere annullata prima di una precedente sulla stessa scheda.
+
+Le campagne del formato 1 continuano a essere lette. Il salvataggio di schede o PDF usa il **formato 2**, che richiede GitRealms 0.2.0 o successivo; mappe e nebbia precedenti vengono conservate. La versione del formato dei dati è distinta dalla versione dell’app.
+
 ## Al tavolo
 
 Personaggi, nemici e PNG sono statuette fisiche appoggiate sullo schermo. Le schede delle creature e i promemoria di NPC, tesori e pericoli sono strumenti riservati al Master per PF, CA, bottino e appunti. Le trappole condividono simbolo e area soltanto con un comando esplicito; i vecchi flag di visibilità non le rendono pubbliche.
 
 La visibilità è controllata interamente dal Master: nebbia a pennello o per poligono e comandi sulle porte. I token non hanno coni visivi e non rivelano automaticamente stanze, luci o passaggi quando vengono spostati.
 
-Il pulsante **Manuale d’uso** in fondo alla schermata (oppure l’icona **?** nella barra laterale) apre il manuale interno. È consultabile anche prima di collegare una campagna e funziona offline nella build installata. Contiene sei capitoli brevi e le scorciatoie da tastiera.
+Il pulsante **Manuale d’uso** in fondo alla schermata (oppure l’icona **?** nella barra laterale) apre il manuale interno. È consultabile anche prima di collegare una campagna e funziona offline nella build installata. Contiene sette capitoli brevi e le scorciatoie da tastiera.
 
 **Apri Schermo Player** apre `/index.html?view=player`. Quando disponibile, Window Management API tenta di spostarla sul monitor secondario. In caso di permessi negati, API assente o restrizioni del sistema (ad esempio Wayland), trascina la finestra sulla TV. Il browser deve consentire i popup. Doppio clic sulla mappa Player per entrare o uscire dallo schermo intero: il browser richiede un gesto esplicito.
 
@@ -149,7 +168,7 @@ Il messaggio Player contiene solo una lista esplicita di campi pubblici: mai PF,
 
 Il pennello ha diametro regolabile e forma circolare o quadrata. **Rivela tutto** e **Copri tutto** richiedono conferma. La nebbia ha opacità 0,55 per il Master e 1 per i giocatori.
 
-Con **Seleziona (V)** un clic seleziona senza aprire schede: trascina per spostare e usa le maniglie per regolare le estremità delle porte. Doppio clic, **Modifica** o Invio aprono la scheda di configurazione; le modifiche allo stato si applicano con Salva. Nebbia e schede aperte impediscono spostamenti accidentali degli oggetti. Un doppio clic su una creatura apre la scheda con **−5 / −1 / +1 PF** e trasformazione in bottino, sempre nella vista Master. Creature, NPC, tesori e pericoli restano privati; il pannello delle trappole permette la condivisione esplicita di simbolo e area. I pin numerati sono sempre riservati al Master.
+Con **Seleziona (V)** un clic seleziona senza aprire schede: trascina per spostare e usa le maniglie per regolare le estremità delle porte. Doppio clic, **Modifica** o Invio aprono la scheda di configurazione; le modifiche allo stato si applicano con Salva. Nebbia e schede aperte impediscono spostamenti accidentali degli oggetti. Un doppio clic su una creatura apre il drawer: espandi **Statistiche e caratteristiche**, modifica PF o stato **Sconfitto / bottino**, poi premi **Salva**. Creature, NPC, tesori e pericoli restano privati; il pannello delle trappole permette la condivisione esplicita di simbolo e area. I pin numerati sono sempre riservati al Master.
 
 **Menu ⋯ → Calibra griglia**: trascina una linea sul lato di un quadretto e assegna il valore in metri (default 1,5 m). Il righello mostra metri e quadretti. Le aree circolari o a cono usano questa calibrazione; un clic sul centro rimuove un’area. Il pulsante di rotazione agisce solo sulla vista Player, a passi di 90°.
 
@@ -250,7 +269,7 @@ La build genera una cache con hash dei contenuti ed elenco esatto dei file. Gli 
 
 Le trappole sono una variante di `markers`, con `kind: 'trap'` e `details` tipizzato tramite `MarkerExtensions`, non una collezione `traps` separata. Il registro `markerDefinitions` in `entities.ts` fornisce etichetta, simbolo, colore, default, validatore e descrittori dei campi. Per un nuovo tipo di segnalino privato si aggiungono la relativa estensione e la definizione nel registro: selettore, editor e salvataggio riusano lo stesso percorso. Non servono un nuovo array, un nuovo strumento o un ramo di salvataggio nell’app. Un comportamento grafico speciale o una nuova proiezione pubblica richiedono invece una scelta esplicita, mantenendo i dati privati come impostazione predefinita.
 
-Le geometrie sono relative al pin; la stessa selezione e lo stesso trascinamento muovono tutto l’elemento. Il formato resta alla versione 1 con campi opzionali e default per i dati precedenti. La proiezione Player mantiene una lista esplicita dei soli campi pubblici.
+Le geometrie sono relative al pin; la stessa selezione e lo stesso trascinamento muovono tutto l’elemento. Le estensioni precedenti restano compatibili; schede e PDF usano il formato 2, mantenendo la lettura del formato 1. La proiezione Player mantiene una lista esplicita dei soli campi pubblici.
 
 ## Verifiche
 

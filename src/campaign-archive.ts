@@ -17,6 +17,9 @@ export function campaignArchiveEntries(session: Session): [string, Blob][] {
   const required = new Set(session.infos.flatMap((info) => Object.values(info.sources)));
   for (const map of Object.values(session.campaign.maps))
     for (const effect of map.effects || []) required.add(effect.file);
+  for (const entry of Object.values(session.campaign.journal || {}))
+    for (const path of [...entry.materials, ...(entry.portrait ? [entry.portrait] : [])])
+      required.add(path);
   for (const [path, blob] of session.files)
     if (required.has(path) || safeAssetPath(path, 'handouts') || safeAssetPath(path, 'effects'))
       entries.set(path, blob);

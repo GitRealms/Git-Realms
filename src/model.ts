@@ -1,7 +1,9 @@
+import { validateJournal } from './journal.ts';
 import { entityCollections, markerDefinitions, trapDetails } from './entities.ts';
 import { safeAssetPath } from './media-paths.ts';
 import { attachedTrap, doorDiscovered, isDoor, validComponents, validDoor } from './doors.ts';
-export const VERSION = 1;
+// Schema 2 protects journal/PDF data from being rewritten by older readers.
+export const VERSION = 2;
 export const clone = <T>(value: T): T => structuredClone(value);
 export const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 export const uid = () => crypto.randomUUID();
@@ -71,7 +73,7 @@ export function parseCampaign(text: string): Campaign {
   const data = JSON.parse(text);
   if (
     !data ||
-    data.version !== VERSION ||
+    ![1, VERSION].includes(data.version) ||
     !data.maps ||
     typeof data.maps !== 'object' ||
     Array.isArray(data.maps)
@@ -249,6 +251,7 @@ export function parseCampaign(text: string): Campaign {
     if (m.grid?.visible != null && typeof m.grid.visible !== 'boolean')
       throw new Error('Calibrazione griglia non valida.');
   }
+  validateJournal(data as Campaign);
   return data;
 }
 

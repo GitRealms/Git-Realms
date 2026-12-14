@@ -1,3 +1,5 @@
+import { attitudes } from './journal.ts';
+import type { JournalEntry } from './types.ts';
 import { areaPoints, markerDefinitions, trapDetails, trapStatuses } from './entities.ts';
 import { tr } from './i18n.ts';
 import { RenderScheduler } from './render-scheduler.ts';
@@ -133,6 +135,7 @@ export class Fog {
 }
 
 export class Stage {
+  journal: Record<string, JournalEntry> = {};
   element: HTMLElement;
   player: boolean;
   onFrame: () => void;
@@ -202,7 +205,7 @@ export class Stage {
   }
   get transform() {
     if (!this.image || !this.map) return { scale: 1, angle: 0 };
-    const angle = this.player ? ((this.map.rotation || 0) * Math.PI) / 180 : 0;
+    const angle = ((this.map.rotation || 0) * Math.PI) / 180;
     const quarter = Math.round(angle / (Math.PI / 2)) % 2 !== 0;
     const iw = this.image.naturalWidth,
       ih = this.image.naturalHeight;
@@ -240,6 +243,14 @@ export class Stage {
     this.map!.viewport.x += after.x - before.x;
     this.map!.viewport.y += after.y - before.y;
     this.render();
+  }
+  panFrom(viewport: Point, dx: number, dy: number) {
+    const { scale, angle } = this.transform;
+    this.map!.viewport.x =
+      viewport.x + (Math.cos(angle) * dx + Math.sin(angle) * dy) / scale / this.image!.naturalWidth;
+    this.map!.viewport.y =
+      viewport.y +
+      (-Math.sin(angle) * dx + Math.cos(angle) * dy) / scale / this.image!.naturalHeight;
   }
   setEffectAssets(images: Record<string, Blob>) {
     for (const [id, asset] of this.assets)
@@ -619,10 +630,13 @@ export class Stage {
     }
     for (const c of this.map!.creatures) {
       if (this.player) continue;
+      const entry = c.journalId ? this.journal[c.journalId] : undefined;
+      const attitude = entry?.kind === 'npc' ? attitudes[entry.attitude] : attitudes.neutral;
+      const defeated = entry?.stats?.defeated ?? c.defeated;
       token(
         c,
-        c.defeated ? '◆' : '♟',
-        c.defeated ? '#d9bc7c' : '#c9a0bb',
+        defeated ? '◆' : attitude.glyph,
+        defeated ? '#d9bc7c' : attitude.color,
         true,
         this.selected === c.id,
       );
@@ -631,17 +645,33 @@ export class Stage {
       const definition = markerDefinitions[m.kind];
       const trap = m.kind === 'trap' ? trapDetails(m) : null;
       if (this.player && !trap?.showPlayers) continue;
+      const entry = m.journalId ? this.journal[m.journalId] : undefined;
+      const attitude =
+        entry?.kind === 'npc'
+          ? attitudes[entry.attitude]
+          : m.kind === 'npc'
+            ? attitudes.neutral
+            : null;
       token(
         m,
-        definition.glyph,
-        trap ? trapStatuses[trap.status].color : definition.color,
+        attitude?.glyph || definition.glyph,
+        attitude?.color || (trap ? trapStatuses[trap.status].color : definition.color),
         !this.player,
         this.selected === m.id,
       );
     }
     if (!this.player)
-      for (const p of this.map!.pins)
-        token(p, String(p.number), '#b7c9d1', false, this.selected === p.id);
+      for (const p of this.map!.pins) {
+        const entry = p.journalId ? this.journal[p.journalId] : undefined;
+        const attitude = entry?.kind === 'npc' ? attitudes[entry.attitude] : null;
+        token(
+          p,
+          attitude?.glyph || String(p.number),
+          attitude?.color || '#b7c9d1',
+          false,
+          this.selected === p.id,
+        );
+      }
   }
   drawDoor(
     ctx: CanvasRenderingContext2D,

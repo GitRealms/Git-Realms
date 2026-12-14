@@ -11,6 +11,10 @@ export function translate(text: string, locale: Language): string {
   let value = exact;
   if (!value) {
     const patterns: [RegExp, (...parts: string[]) => string][] = [
+      [
+        /^Materiale della scheda mancante: (.+)$/,
+        (_m, path) => `Missing profile material: ${path}`,
+      ],
       [/^(.*) \(([A-Z])\)$/, (_m, label, shortcut) => `${translate(label, 'en')} (${shortcut})`],
       [
         /^(Annulla|Ripristina): (.*)$/,
@@ -55,7 +59,10 @@ export function translate(text: string, locale: Language): string {
         /^La linea tracciata misura (.*) pixel\. Qual è la lunghezza reale di un quadretto\?$/,
         (_m, n) => `The line measures ${n} pixels. What is the real-world length of one square?`,
       ],
-      [/^Vista Player ruotata di (.*)°\.$/, (_m, n) => `Player view rotated to ${n}°.`],
+      [
+        /^Vista Master e Player ruotata di (.*)°\.$/,
+        (_m, n) => `GM and Player view rotated to ${n}°.`,
+      ],
       [
         /^Nessun file in (.*)\/\. Aggiungi immagini dal pulsante qui sotto\.$/,
         (_m, folder) => `No files in ${folder}/. Add images using the button below.`,
@@ -121,7 +128,9 @@ function textNode(node: Text) {
   const previous = texts.get(node),
     source = previous && node.data === previous.rendered ? previous.source : node.data;
   const rendered =
-    language === 'en' && source.trim() === 'Annulla' && parent.closest('#modal button')
+    language === 'en' &&
+    source.trim() === 'Annulla' &&
+    parent.closest('#modal button,#journal-drawer button,.journal-dialog button')
       ? source.replace('Annulla', 'Cancel')
       : translate(source, language);
   texts.set(node, { source, rendered });
