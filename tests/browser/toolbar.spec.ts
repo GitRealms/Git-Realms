@@ -134,6 +134,9 @@ test('campaign and bestiary menus separate import, management and placement; lib
   await expect(page.locator('#bestiary-title')).toHaveText('Carica bestiario');
   await page.locator('[data-beast-action=starter]').click();
   await expect(page.locator('#bestiary-dialog strong')).toHaveText('32');
+  await page.locator('[data-beast-action=starter]').click();
+  await expect(page.locator('#bestiary-dialog')).toHaveAttribute('aria-busy', 'false');
+
   await page.locator('[data-beast-action=close]').first().click();
   await page.reload();
   await page.locator('#bestiary-actions-trigger').click();
@@ -365,9 +368,12 @@ test('personal library distinguishes collections, exports provenance and rejects
   await page.locator('#beast-form [name=cr]').fill('1');
   await page.locator('#beast-form [name=ac]').fill('12');
   await page.locator('#beast-form [name=hp]').fill('20');
+  await page.locator('#beast-avatar').setInputFiles('public/assets/icon-192.png');
+
   await page.locator('#beast-form button[type=submit]').click();
   await expect(page.locator('#beast-collection')).toHaveValue('@personal');
   await expect(page.locator('#beast-select option:checked')).toContainText('Creatura personale');
+  await expect(page.locator('#beast-preview img')).toHaveJSProperty('naturalWidth', 192);
 
   await page.locator('[data-beast-action=close]').first().click();
   await page.reload();

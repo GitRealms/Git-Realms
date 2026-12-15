@@ -27,6 +27,25 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
   let draft: BeastTemplate | null = null;
   let pick: ((template: BeastTemplate | null) => void) | null = null;
   let busy = false;
+  let opening = false;
+  const disabledBeforeBusy = new WeakMap<
+    HTMLInputElement | HTMLButtonElement | HTMLSelectElement | HTMLTextAreaElement,
+    boolean
+  >();
+  function reflectBusy() {
+    modal.setAttribute('aria-busy', String(busy));
+    for (const control of modal.querySelectorAll<
+      HTMLInputElement | HTMLButtonElement | HTMLSelectElement | HTMLTextAreaElement
+    >('button,input,select,textarea')) {
+      if (busy) {
+        if (!disabledBeforeBusy.has(control)) disabledBeforeBusy.set(control, control.disabled);
+        control.disabled = true;
+      } else if (disabledBeforeBusy.has(control)) {
+        control.disabled = disabledBeforeBusy.get(control)!;
+        disabledBeforeBusy.delete(control);
+      }
+    }
+  }
   let importMode = false;
   let collectionFilter = '';
   let selectedId = '';
@@ -57,6 +76,10 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
   const serialize = (data: BestiaryPack) =>
     new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   function render() {
+    renderContent();
+    reflectBusy();
+  }
+  function renderContent() {
     if (draft) {
       modal.innerHTML = `<form id="beast-form">${heading(tr('Modello di creatura'))}<p>${tr('Le modifiche al modello non cambiano i mostri già piazzati.')}</p><div class="journal-grid">${field('Nome', 'name', draft.name, 'text', 'required maxlength="200"')}${field('Nome inglese', 'englishName', draft.englishName)}${field('Categoria', 'category', draft.category)}${field('Grado di Sfida (GS)', 'cr', draft.cr, 'text', 'maxlength="20"')}${field('Classe Armatura', 'ac', draft.ac, 'number', 'min="0" max="100"')}${field('PF massimi', 'hp', draft.hp, 'number', 'min="1" max="99999"')}</div><label class="journal-field"><span>${tr('Descrizione breve')}</span><textarea name="description" rows="2">${e(draft.description)}</textarea></label><label class="journal-field"><span>${tr('Statistiche, capacità e azioni')}</span><textarea name="notes" rows="8">${e(draft.notes)}</textarea></label>${field('Fonte / licenza', 'source', draft.source)}<label class="journal-checkbox"><input type="checkbox" name="incomplete" ${draft.incomplete ? 'checked' : ''}>${tr('Voce da completare (non piazzabile)')}</label><label class="journal-field">${tr('Avatar (PNG, JPG o WebP)')}<input type="file" id="beast-avatar" accept="image/png,image/jpeg,image/webp"></label><div id="beast-portrait">${draft.portrait ? `<img src="${draft.portrait}" width="80" alt="">${button('Rimuovi immagine', 'remove-avatar')}` : ''}</div><footer class="dialog-actions">${button('Annulla', 'list')}${pack.entries.some((b) => b.id === draft!.id) ? button('Elimina modello', 'delete', 'danger') : ''}<button type="submit" class="button primary" title="${tr('Salva')}">${tr('Salva')}</button></footer></form>`;
       return;
@@ -144,15 +167,29 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
         return;
       }
       const reader = new FileReader();
+      busy = true;
+      reflectBusy();
+      const finish = () => {
+        busy = false;
+        reflectBusy();
+      };
       reader.onload = () => {
-        if (draft === edited) {
-          edited.portrait = String(reader.result);
-          delete edited.portraitHidden;
-          modal.querySelector('#beast-portrait')!.innerHTML =
-            `<img src="${e(edited.portrait)}" width="80" alt="">${button('Rimuovi immagine', 'remove-avatar')}`;
+        try {
+          if (draft === edited) {
+            edited.portrait = String(reader.result);
+            delete edited.portraitHidden;
+            modal.querySelector('#beast-portrait')!.innerHTML =
+              `<img src="${e(edited.portrait)}" width="80" alt="">${button('Rimuovi immagine', 'remove-avatar')}`;
+          }
+        } finally {
+          finish();
         }
       };
-      reader.onerror = () => options.report(reader.error);
+      reader.onerror = () => {
+        options.report(reader.error);
+        finish();
+      };
+      reader.onabort = finish;
       reader.readAsDataURL(file);
     }
   });
@@ -181,6 +218,7 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
       return;
     }
     busy = true;
+    reflectBusy();
     const nextFilter = pack.entries.some((beast) => beast.id === saved.id)
       ? collectionFilter
       : saved.collection?.id || '@personal';
@@ -191,7 +229,10 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
         return reload();
       })
       .catch(options.report)
-      .finally(() => (busy = false));
+      .finally(() => {
+        busy = false;
+        reflectBusy();
+      });
   });
   modal.addEventListener('cancel', (event) => {
     if (busy) event.preventDefault();
@@ -278,25 +319,41 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
             if (!file) return;
             if (file.size > maxBestiaryBytes)
               throw new Error(tr('Bestiario troppo grande (massimo 64 MB).'));
-            await importBestiary(parseBestiary(JSON.parse(await file.text())));
-            await reload();
+            busy = true;
+            reflectBusy();
+            try {
+              await importBestiary(parseBestiary(JSON.parse(await file.text())));
+              await reload();
+            } finally {
+              busy = false;
+              reflectBusy();
+            }
           })().catch(options.report);
         };
         input.click();
       }
     };
     busy = true;
+    reflectBusy();
     void run()
       .catch(options.report)
-      .finally(() => (busy = false));
+      .finally(() => {
+        busy = false;
+        reflectBusy();
+      });
   });
   async function open(callback?: (template: BeastTemplate | null) => void, importing = false) {
-    if (modal.open || busy) return;
-    pick = callback || null;
-    importMode = importing;
-    await reload();
-    modal.setAttribute('aria-labelledby', 'bestiary-title');
-    modal.showModal();
+    if (modal.open || busy || opening) return;
+    opening = true;
+    try {
+      pick = callback || null;
+      importMode = importing;
+      await reload();
+      modal.setAttribute('aria-labelledby', 'bestiary-title');
+      modal.showModal();
+    } finally {
+      opening = false;
+    }
   }
   return {
     open,
