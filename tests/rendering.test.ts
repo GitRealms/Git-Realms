@@ -182,3 +182,102 @@ test('hidden or invalid grid views cannot produce an unbounded line loop', () =>
     y: [],
   });
 });
+
+test('a revealed armed trap colors the entire Player door, while an unshared trap preserves its door paint', () => {
+  const stage = stageView(true, 0);
+  const door = {
+    id: 'trapped',
+    x: 0.5,
+    y: 0.5,
+    name: 'Door',
+    type: 'normal' as const,
+    open: false,
+    requirement: '',
+    style: { fill: '#abcdef', border: '#123456' },
+    components: {
+      trap: {
+        status: 'armed' as const,
+        trigger: 'PRIVATE',
+        detection: '',
+        disarm: '',
+        effect: '',
+        showPlayers: true,
+        area: null,
+      },
+    },
+  };
+  const fills: string[] = [];
+  const state: Record<string, any> = {};
+  const ctx = new Proxy(state, {
+    get: (target, key) => {
+      if (key === 'fillRect') return () => fills.push(String(target.fillStyle));
+      return target[String(key)] ?? (() => {});
+    },
+  }) as CanvasRenderingContext2D;
+  stage.drawDoor(ctx, door, 1000, 1600, 1);
+  assert.ok(fills.length > 0);
+  assert.equal(fills[0], '#f04444');
+  fills.length = 0;
+  door.components.trap.showPlayers = false;
+  stage.drawDoor(ctx, door, 1000, 1600, 1);
+  assert.equal(fills[0], '#abcdef');
+});
+test('spell interiors are selectable in world coordinates, including only the visible cone sector', () => {
+  const stage = stageView(false, 0);
+  const spell = {
+    id: 'spell',
+    x: 0.5,
+    y: 0.5,
+    shape: 'circle' as 'circle' | 'cone',
+    radius: 6,
+    angle: Math.PI / 2,
+  };
+  stage.map!.spells = [spell];
+  assert.equal(stage.hit({ x: 0.7, y: 0.5 })?.item.id, 'spell');
+  assert.equal(stage.hit({ x: 0.9, y: 0.5 }), null);
+  spell.shape = 'cone';
+  assert.equal(stage.hit({ x: 0.7, y: 0.5 }), null);
+  assert.equal(stage.hit({ x: 0.5, y: 0.6 })?.item.id, 'spell');
+  assert.equal(stage.hit({ x: 0.5, y: 0.4 }), null);
+});
+test('polygon traps render no redundant circular marker on Master or Player', () => {
+  for (const player of [false, true]) {
+    const stage = stageView(player, 0);
+    stage.map!.markers = [
+      {
+        id: 'area',
+        x: 0.5,
+        y: 0.5,
+        kind: 'trap',
+        name: 'Trap',
+        notes: '',
+        visible: false,
+        details: {
+          status: 'armed',
+          trigger: '',
+          detection: '',
+          disarm: '',
+          effect: '',
+          showPlayers: true,
+          area: {
+            shape: 'polygon',
+            points: [
+              { x: 0, y: 0 },
+              { x: 0.1, y: 0 },
+              { x: 0, y: 0.1 },
+            ],
+          },
+        },
+      },
+    ];
+    let circles = 0;
+    stage.drawEntities(
+      { arc: () => circles++ } as unknown as CanvasRenderingContext2D,
+      1000,
+      1600,
+      1,
+    );
+    assert.equal(circles, 0);
+    assert.equal(stage.hit({ x: 0.53, y: 0.53 })?.item.id, 'area');
+  }
+});

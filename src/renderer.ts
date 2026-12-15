@@ -1,4 +1,4 @@
-import { attitudes } from './journal.ts';
+import { isCharacterKind, attitudes } from './journal.ts';
 import type { JournalEntry } from './types.ts';
 import { areaPoints, markerDefinitions, trapDetails, trapStatuses } from './entities.ts';
 import { tr } from './i18n.ts';
@@ -386,6 +386,18 @@ export class Stage {
       )
         return { kind: 'markers', item: marker };
     }
+    for (const spell of [...this.map.spells].reverse()) {
+      const dx = (point.x - spell.x) * this.image!.naturalWidth,
+        dy = (point.y - spell.y) * this.image!.naturalHeight;
+      const distance = Math.hypot(dx, dy);
+      const r = (spell.radius / this.map.grid.meters) * this.map.grid.pixels;
+      const angle = Math.atan2(
+        Math.sin(Math.atan2(dy, dx) - spell.angle),
+        Math.cos(Math.atan2(dy, dx) - spell.angle),
+      );
+      if (distance <= r && (spell.shape === 'circle' || Math.abs(angle) <= Math.PI / 6))
+        return { kind: 'spells', item: spell };
+    }
     for (const effect of [...(this.map.effects || [])].reverse()) {
       const r = (-effect.rotation * Math.PI) / 180,
         dx = (point.x - effect.x) * this.image!.naturalWidth,
@@ -615,7 +627,7 @@ export class Stage {
     };
     for (const d of this.map!.doors) {
       if (!isDoor(d)) {
-        if (!this.player)
+        if (!this.player && !attachedTrap(d)?.area)
           token(
             d,
             attachedTrap(d) ? '✕' : '◆',
@@ -631,7 +643,8 @@ export class Stage {
     for (const c of this.map!.creatures) {
       if (this.player) continue;
       const entry = c.journalId ? this.journal[c.journalId] : undefined;
-      const attitude = entry?.kind === 'npc' ? attitudes[entry.attitude] : attitudes.neutral;
+      const attitude =
+        entry && isCharacterKind(entry.kind) ? attitudes[entry.attitude] : attitudes.neutral;
       const defeated = entry?.stats?.defeated ?? c.defeated;
       token(
         c,
@@ -644,7 +657,7 @@ export class Stage {
     for (const m of this.map!.markers) {
       const definition = markerDefinitions[m.kind];
       const trap = m.kind === 'trap' ? trapDetails(m) : null;
-      if (this.player && !trap?.showPlayers) continue;
+      if ((this.player && !trap?.showPlayers) || trap?.area) continue;
       const entry = m.journalId ? this.journal[m.journalId] : undefined;
       const attitude =
         entry?.kind === 'npc'
@@ -663,7 +676,7 @@ export class Stage {
     if (!this.player)
       for (const p of this.map!.pins) {
         const entry = p.journalId ? this.journal[p.journalId] : undefined;
-        const attitude = entry?.kind === 'npc' ? attitudes[entry.attitude] : null;
+        const attitude = entry && isCharacterKind(entry.kind) ? attitudes[entry.attitude] : null;
         token(
           p,
           attitude?.glyph || String(p.number),
@@ -684,9 +697,16 @@ export class Stage {
     const geometry = doorGeometry(door, w, this.map!.grid.pixels);
     const thickness = Math.max(4 / scale, geometry.width * w * 0.12);
     const paint = doorPaint(door);
+    const trap = attachedTrap(door);
+    const trapColor =
+      trap && (!this.player || trap.showPlayers)
+        ? ['armed', 'discovered'].includes(trap.status)
+          ? '#f04444'
+          : trapStatuses[trap.status].color
+        : null;
     ctx.save();
-    ctx.strokeStyle = selected ? '#e5ffbd' : paint.border;
-    ctx.fillStyle = !door.style && door.type === 'secret' ? '#a447b9aa' : paint.fill;
+    ctx.strokeStyle = selected && !this.player ? '#e5ffbd' : trapColor || paint.border;
+    ctx.fillStyle = trapColor || (!door.style && door.type === 'secret' ? '#a447b9aa' : paint.fill);
     ctx.lineWidth = (selected ? 2 : 1.5) / scale;
     if (!doorDiscovered(door)) {
       ctx.globalAlpha = 0.65;
@@ -707,8 +727,7 @@ export class Stage {
         ctx.fillStyle = '#e5ffbd';
         ctx.fillRect(p.x * w - 4 / scale, p.y * h - 4 / scale, 8 / scale, 8 / scale);
       }
-    const trap = attachedTrap(door);
-    if (trap && (!this.player || trap.showPlayers)) {
+    if (trap && !this.player) {
       ctx.globalAlpha = 1;
       ctx.font = `bold ${12 / scale}px system-ui`;
       ctx.textAlign = 'center';
@@ -751,7 +770,7 @@ export class Stage {
       ctx.rotate(s.angle || 0);
       const r = (s.radius / this.map!.grid.meters) * this.map!.grid.pixels;
       ctx.fillStyle = '#c6f34a33';
-      ctx.strokeStyle = '#c6f34abb';
+      ctx.strokeStyle = !this.player && this.selected === s.id ? '#e5ffbd' : '#c6f34abb';
       ctx.lineWidth = 2 / scale;
       ctx.setLineDash([5 / scale, 4 / scale]);
       ctx.beginPath();

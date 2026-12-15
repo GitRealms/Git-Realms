@@ -606,6 +606,82 @@ I pin restano sulla mappa. I collegamenti alla scheda vengono rimossi; i file ri
 Salva	Save
 Il file è usato su una mappa, in una scheda o nella cronologia. Scollegalo e riapri la campagna prima di eliminarlo.	This file is used by a map, a profile or history. Unlink it and reopen the campaign before deleting it.
 La scena	Current scene
+
+Atlante	Atlas
+Apri la mappa di Faerûn su LoreMaps	Open the Faerûn map on LoreMaps
+Consulta la mappa di Faerûn su LoreMaps.	Browse the Faerûn map on LoreMaps.
+Apri LoreMaps ↗	Open LoreMaps ↗
+Il sito esterno richiede una connessione Internet.	The external site requires an Internet connection.
+
+Campagna	Campaign
+Bestiario	Bestiary
+Nuova	New
+Carica	Load
+Apri	Open
+Aggiungi elemento	Add element
+Creatura	Creature
+Info	Info
+Piazza creatura dal bestiario	Place creature from bestiary
+Piazza NPC	Place NPC
+Carica bestiario	Load bestiary
+Apri bestiario personale	Open personal bestiary
+Bestiario personale	Personal bestiary
+Scegli una creatura	Choose a creature
+Nuovo NPC	New NPC
+Nuovo mostro	New monster
+Nuovo luogo	New place
+Nuovo oggetto	New item
+Nuovo evento	New event
+Mostro	Monster
+Mostri	Monsters
+Mostri · Bestiario	Monsters · Bestiary
+Aree incantesimo	Spell areas
+Grado di Sfida (GS)	Challenge Rating (CR)
+GS	CR
+CA	AC
+PF	HP
+Modello di creatura	Creature template
+Le modifiche al modello non cambiano i mostri già piazzati.	Editing a template does not change placed monsters.
+Nome inglese	English name
+Categoria	Category
+Statistiche, capacità e azioni	Statistics, traits and actions
+Fonte / licenza	Source / license
+Voce da completare (non piazzabile)	Incomplete entry (cannot be placed)
+Avatar (PNG, JPG o WebP)	Portrait (PNG, JPG or WebP)
+Elimina modello	Delete template
+Importa il tuo archivio di creature, separatamente dalla campagna. Le creature caricate saranno disponibili in + → Creatura.	Import your creature library separately from the campaign. Loaded creatures will be available in + → Creature.
+Importa bestiario JSON	Import bestiary JSON
+Importa base SRD 5.1	Import SRD 5.1 starter
+Scarica base SRD 5.1	Download SRD 5.1 starter
+Esporta bestiario personale	Export personal bestiary
+La base include 32 creature: 30 SRD e 2 homebrew (Pixie e Bullywug), con GS indicativo. Statistiche e azioni in inglese. Importare aggiorna i modelli con lo stesso ID.	The starter includes 32 creatures: 30 SRD and two homebrew entries (Pixie and Bullywug) with estimated CR. Statistics and actions are in English. Imports update matching IDs.
+Creature nel bestiario personale:	Creatures in your personal bestiary:
+Gestisci bestiario	Manage bestiary
+Fonti e licenze	Sources and licenses
+Scegli una creatura già caricata. Per importare un archivio usa Bestiario → Carica.	Choose an existing creature. To import a library use Bestiary → Load.
+Archivio personale nel browser, separato dalle campagne. Esporta il JSON per conservarne una copia.	Your personal library in this browser, separate from campaigns. Export the JSON to keep a backup.
+Nuova creatura	New creature
+Aggiungi alla mappa	Add to map
+Piazza sulla mappa	Place on map
+Nessuna creatura. Usa Bestiario → Carica.	No creatures. Use Bestiary → Load.
+Da completare	Incomplete
+Scegli un avatar PNG, JPG o WebP inferiore a 1,4 MB.	Choose a PNG, JPG or WebP portrait smaller than 1.4 MB.
+Controlla nome, CA, PF e GS oppure segna la voce da completare.	Check name, AC, HP and CR or mark the entry incomplete.
+Bestiario troppo grande (massimo 20 MB).	Bestiary too large (maximum 20 MB).
+Clicca sulla mappa per piazzare il mostro.	Click on the map to place the monster.
+Scegli mostro	Choose creature
+Scegli un mostro dal bestiario	Choose a creature from the bestiary
+Elemento copiato.	Element copied.
+Elimina (Canc)	Delete (Del)
+Gestisci il bestiario	Manage bestiary
+Scegli e piazza sulla mappa	Choose and place on map
+Nessun ritratto	No portrait
+Aggiungi creatura	Add creature
+Scegli una creatura dal bestiario	Choose a creature from the bestiary
+oppure	or
+Crea una creatura solo sulla mappa	Create a creature only on this map
+Creatura personalizzata	Custom creature
+Bestiario troppo grande (massimo 64 MB).	Bestiary too large (maximum 64 MB).
 `
     .trim()
     .split('\n')

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures.ts';
+import { test, expect, chooseTool, type Page } from './fixtures.ts';
 async function ready(page: Page) {
   await page.goto('/');
   await page.locator('#welcome [data-action=demo]').click();
@@ -63,7 +63,7 @@ test('one element uses feature checkboxes and radio states, commits only on Save
   await player.goto('/?view=player');
   await expect(player.locator('#curtain')).toBeHidden();
   const before = await saved(page);
-  await page.locator('[data-tool=door]').click();
+  await chooseTool(page, 'door');
   await drag(page, [0.25, 0.55], [0.4, 0.55]);
   await page.locator('[name=name]').fill('Porta della cripta');
   await page.getByText('Note del Master', { exact: true }).last().click();
@@ -142,7 +142,7 @@ test('jamb handles align one door, drafts cancel and attached traps share one ow
   context,
 }) => {
   await ready(page);
-  await page.locator('[data-tool=door]').click();
+  await chooseTool(page, 'door');
   await drag(page, [0.2, 0.6], [0.35, 0.6]);
   await page.locator('[name=name]').fill('Porta');
   await page.getByRole('button', { name: 'Salva', exact: true }).click();
@@ -223,7 +223,7 @@ test('map selection, dragging and jamb alignment stay direct while cards and fog
 }) => {
   await ready(page);
   await expect(page.locator('[data-action=atmosphere]')).toHaveCount(0);
-  await page.locator('[data-tool=door]').click();
+  await chooseTool(page, 'door');
   await drag(page, [0.2, 0.6], [0.35, 0.6]);
   await page.locator('[name=name]').fill('Porta da allineare');
   await page.getByRole('button', { name: 'Salva', exact: true }).click();
@@ -290,7 +290,7 @@ test('door colors apply on Save, reach players and are reused after reload with 
     };
   });
   await player.goto('/?view=player');
-  await page.locator('[data-tool=door]').click();
+  await chooseTool(page, 'door');
   await drag(page, [0.2, 0.6], [0.35, 0.6]);
   await page.locator('[name=name]').fill('Porta blu');
   await page.getByText('Configurazione della porta', { exact: true }).click();
@@ -315,7 +315,7 @@ test('door colors apply on Save, reach players and are reused after reload with 
   expect((await saved(page)).doors.find((door: any) => door.id === d.id).style).toEqual(d.style);
   await page.reload();
   await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
-  await page.locator('[data-tool=door]').click();
+  await chooseTool(page, 'door');
   await drag(page, [0.4, 0.6], [0.5, 0.6]);
   await page.getByText('Configurazione della porta', { exact: true }).click();
   await expect(page.locator('[name=custom-colors]')).toBeChecked();

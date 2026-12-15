@@ -131,7 +131,7 @@ Il drawer occupa circa metà finestra, usa testo principale a 16 px ed è espand
 
 Tutte le tab condividono una bozza e un solo **Salva**. **Annulla** scarta anche i nuovi allegati; chiudendo o cambiando contesto con modifiche pendenti puoi salvare, scartare o continuare. La presentazione sulla TV è un’azione esplicita e trasmette soltanto il file scelto, mai nome, atteggiamento, statistiche o appunti dell’NPC. I PDF vengono mostrati in un pop-up sopra la mappa. File, schede e collegamenti restano disponibili offline e nell’esportazione ZIP.
 
-Con lo strumento **NPC / Creatura** crei un nuovo pin e la sua scheda; con **Pin numerato** puoi collegare una scheda già esistente. Per una porta o una trappola selezionata usa **Scheda e materiali** nella barra sotto la mappa. Rimuovere un pin conserva la scheda nel taccuino. **Gestione scheda → Elimina scheda** scollega i pin e le altre schede, conserva i file nell’archivio ed è annullabile. Una modifica più recente effettuata altrove deve essere annullata prima di una precedente sulla stessa scheda.
+Con lo strumento **+ → NPC** crei un nuovo pin e la sua scheda; con **+ → Info** puoi collegare una scheda già esistente. Per una porta o una trappola selezionata usa **Scheda e materiali** nella barra sotto la mappa. Rimuovere un pin conserva la scheda nel taccuino. **Gestione scheda → Elimina scheda** scollega i pin e le altre schede, conserva i file nell’archivio ed è annullabile. Una modifica più recente effettuata altrove deve essere annullata prima di una precedente sulla stessa scheda.
 
 Le campagne del formato 1 continuano a essere lette. Il salvataggio di schede o PDF usa il **formato 2**, che richiede GitRealms 0.2.0 o successivo; mappe e nebbia precedenti vengono conservate. La versione del formato dei dati è distinta dalla versione dell’app.
 
@@ -305,3 +305,15 @@ La licenza del software non modifica i diritti sulle campagne, le mappe e i medi
 La prima versione è **0.0.1**. Il numero compare nel footer e nel manuale, anche offline. Scegli la versione nella PR con `npm version patch --no-git-tag-version` (oppure un numero esplicito): dopo il merge e i test superati su `main`, GitHub crea automaticamente il tag `vVERSIONE` e la release. Le versioni già pubblicate non vengono ricreate.
 
 Vedi [la procedura di rilascio](docs/RELEASING.md) e le [release pubblicate](https://github.com/GitRealms/Git-Realms/releases).
+
+## Atlante
+
+Il link **Atlante** apre [LoreMaps — Faerûn](https://loremaps.net/maps/faerun/) in una nuova scheda. È un riferimento esterno indipendente dalla campagna e richiede Internet. GitRealms non distribuisce né genera questa cartografia.
+
+## Bestiario personale
+
+Dal menu superiore apri **Bestiario → Carica → Importa base SRD 5.1**: 32 creature utilizzabili: 30 SRD e 2 homebrew (Pixie e Bullywug), tutte con statistiche e GS. Il JSON base si può anche scaricare. Crea/modifica modelli, importa ed esporta il tuo archivio; importare aggiorna gli ID presenti. Il bestiario resta nel browser e non è incluso automaticamente nello ZIP della campagna: esportalo separatamente come backup. Ogni mostro piazzato diventa un’istanza indipendente nella campagna, con ritratto e PF propri. Il software è MIT; i dati SRD sono CC BY 4.0: [attribuzione e fonti](docs/SRD-ATTRIBUTION.md).
+
+Con **Seleziona**, Ctrl/⌘ C/V copia e incolla elementi nella stessa campagna e Canc li elimina. Le copie di NPC/luoghi riusano la scheda; i mostri hanno una nuova scheda. Entrambe le operazioni supportano annulla/ripristina. Le aree incantesimo si selezionano cliccando al loro interno. Il manuale in app spiega comandi e limiti.
+
+Il catalogo dei contenuti è mantenuto separatamente in [GitRealms/Bestiary](https://github.com/GitRealms/Bestiary), con una cartella per collection e pacchetti JSON portabili. L’app include una copia iniziale per l’uso offline.

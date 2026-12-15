@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { test, expect, type Page } from './fixtures.ts';
+import { test, expect, campaignAction, type Page } from './fixtures.ts';
 
 // Discrete colors make actual SVG playback observable through the Player fog layer.
 function animatedSvg() {
@@ -16,7 +16,7 @@ async function ready(page: Page) {
   await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
 }
 async function saved(page: Page) {
-  await page.locator('[data-action=save]').click();
+  await campaignAction(page, 'save');
   await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
   return page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve) => {
@@ -282,7 +282,7 @@ test('SVG imports write real binary assets into the external campaign directory'
       value: async () => dir,
     });
   });
-  await page.locator('header [data-action=open]').click();
+  await campaignAction(page, 'open');
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   await page.evaluate(() => {
     const original = FileSystemFileHandle.prototype.createWritable;
@@ -318,7 +318,7 @@ test('SVG imports write real binary assets into the external campaign directory'
   });
   expect(unchanged).toBe(0);
   await page.evaluate(() => (window as any).restoreAssetWrite());
-  await page.locator('[data-action=save]').click();
+  await campaignAction(page, 'save');
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   const bytes = await page.evaluate(async () => {
     const root = await navigator.storage.getDirectory(),
@@ -336,7 +336,7 @@ test('SVG imports write real binary assets into the external campaign directory'
   });
   expect(Buffer.from(bytes).equals(animatedSvg())).toBe(true);
   const previousMapImage = await page.locator('.map-base-image').getAttribute('src');
-  await page.locator('header [data-action=open]').click();
+  await campaignAction(page, 'open');
   await expect(page.locator('.map-base-image')).not.toHaveAttribute('src', previousMapImage!);
   await expect(page.locator('#toast')).toContainText('«Media campaign» aperta.');
   await expect(page.locator('.animated-effect')).toHaveCount(1);
@@ -363,7 +363,7 @@ test('SVG imports write real binary assets into the external campaign directory'
   await page.getByRole('button', { name: 'Elimina file', exact: true }).click();
   await expect(page.locator('.media-card')).toHaveCount(0);
   await page.locator('#modal [data-action=close-modal]').last().click();
-  await page.locator('[data-action=save]').click();
+  await campaignAction(page, 'save');
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   expect(
     await page.evaluate(async () => {
@@ -378,7 +378,7 @@ test('SVG imports write real binary assets into the external campaign directory'
       return names;
     }),
   ).toEqual([]);
-  await page.locator('header [data-action=open]').click();
+  await campaignAction(page, 'open');
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   await page.locator('.rail [data-action=media]').click();
   await expect(page.locator('.media-card')).toHaveCount(0);

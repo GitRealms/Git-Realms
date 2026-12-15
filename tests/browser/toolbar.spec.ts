@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures.ts';
+import { test, expect, campaignAction } from './fixtures.ts';
 
 test('one compact map toolbar has action tooltips, a map count and a synchronized accessible day-night toggle', async ({
   page,
@@ -54,11 +54,243 @@ test('one compact map toolbar has action tooltips, a map count and a synchronize
     'title',
     'Switch to day',
   );
-  await page.locator('.header-actions [data-action=new-campaign]').click();
+  await campaignAction(page, 'new-campaign');
   const cancel = page.locator('#modal').getByRole('button', { name: 'Cancel', exact: true });
   await cancel.hover();
   await expect(cancel).toHaveAttribute('title', 'Cancel');
   await cancel.click();
   await page.mouse.move(2, 2);
   await page.screenshot({ path: 'test-results/master-compact-toolbar.png' });
+});
+
+test('creation tools live below media in the rail, share one + menu and support keyboard dismissal', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.locator('#welcome [data-action=demo]').click();
+  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#stage .map-tools')).toHaveCount(0);
+  const toolbar = page.locator('.rail .map-tools');
+  await expect(toolbar).toBeVisible();
+  await expect(toolbar.locator('[data-tool]')).toHaveCount(4);
+  const media = (await page.locator('.rail [data-action=media]').boundingBox())!;
+  expect((await toolbar.boundingBox())!.y).toBeGreaterThan(media.y + media.height);
+  const plus = page.locator('#create-element');
+  await plus.click();
+  const menu = page.locator('#create-menu');
+  await expect(menu).toBeVisible();
+  await expect(menu.locator('button')).toHaveText([
+    'NPCN',
+    'CreaturaB',
+    'PortaD',
+    'TrappolaH',
+    'InfoP',
+    'Area incantesimoA',
+  ]);
+  const npcIcon = await menu.locator('[data-tool=creature] svg').innerHTML();
+  expect(await menu.locator('[data-tool=monster] svg').innerHTML()).not.toBe(npcIcon);
+  for (const item of await menu.locator('button').all())
+    await expect(item).toHaveAttribute('title', /\S/);
+  await page.keyboard.press('Escape');
+  await expect(menu).not.toBeVisible();
+  await expect(plus).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(menu.locator('[data-tool=creature]')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(menu).not.toBeVisible();
+  await expect(plus).toHaveAttribute('title', 'Aggiungi elemento · Porta');
+  await expect(page.locator('#contextbar')).toContainText('Crea una porta');
+  await expect(page.locator('#stage canvas')).toBeFocused();
+  await page.keyboard.press('v');
+  await expect(toolbar.locator('[data-tool=select]')).toHaveAttribute('aria-pressed', 'true');
+  await plus.click();
+  await page.locator('#create-menu [data-tool=pin]').click();
+  await expect(page.locator('#contextbar')).toContainText('Info');
+  await page.locator('#language-select').selectOption('en');
+  await plus.click();
+  await expect(menu.locator('[data-tool=monster]')).toContainText('Creature');
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await plus.click();
+  const rect = (await menu.boundingBox())!;
+  expect(rect.x).toBeGreaterThanOrEqual(0);
+  expect(rect.x + rect.width).toBeLessThanOrEqual(1280);
+  expect(rect.y + rect.height).toBeLessThanOrEqual(720);
+});
+
+test('campaign and bestiary menus separate import, management and placement; library survives reload outside a campaign', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.locator('#bestiary-actions-trigger').click();
+  await expect(page.locator('#bestiary-actions [role=menuitem]')).toHaveText([
+    'Carica',
+    'Gestisci il bestiario',
+  ]);
+  await page.locator('#bestiary-actions [data-action=load-bestiary]').click();
+  await expect(page.locator('#bestiary-dialog')).toBeVisible();
+  await expect(page.locator('#bestiary-title')).toHaveText('Carica bestiario');
+  await page.locator('[data-beast-action=starter]').click();
+  await expect(page.locator('#bestiary-dialog strong')).toHaveText('32');
+  await page.locator('[data-beast-action=close]').first().click();
+  await page.reload();
+  await page.locator('#bestiary-actions-trigger').click();
+  await page.locator('#bestiary-actions [data-action=bestiary]').click();
+  await expect(page.locator('#beast-select option')).toHaveCount(32);
+  await page.locator('#beast-select').selectOption('srd51-zombie');
+  await expect(page.locator('[data-beast-action=place]')).toHaveCount(0);
+  await expect(page.locator('#beast-preview img')).toBeVisible();
+  await page.locator('[data-beast-action=edit]').click();
+  await page.locator('#beast-form [name=name]').fill('Zombie delle paludi');
+  await page.locator('#beast-form button[type=submit]').click();
+  await expect(page.locator('#beast-select option[value=srd51-zombie]')).toContainText(
+    'Zombie delle paludi',
+  );
+  await page.locator('#beast-select').selectOption('srd51-pixie');
+  await page.locator('[data-beast-action=edit]').click();
+  await page.locator('[data-beast-action=delete]').click();
+  await expect(page.locator('#beast-select option')).toHaveCount(31);
+  await page.locator('[data-beast-action=close]').first().click();
+  await page.locator('#campaign-actions-trigger').click();
+  await expect(page.locator('#campaign-actions [role=menuitem]')).toHaveText([
+    'Nuova',
+    'Carica',
+    'SalvaCtrl/⌘ S',
+  ]);
+  await page.keyboard.press('Escape');
+  await page.locator('#welcome [data-action=demo]').click();
+  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await page.locator('#create-element').click();
+  await page.locator('#create-menu [data-tool=monster]').click();
+  await expect(page.locator('#bestiary-title')).toHaveText('Aggiungi creatura');
+  await expect(page.locator('#beast-select option')).toHaveCount(31);
+  await expect(
+    page.locator(
+      '[data-beast-action=import], [data-beast-action=starter], [data-beast-action=new]',
+    ),
+  ).toHaveCount(0);
+  await page.locator('#beast-select').selectOption('srd51-zombie');
+  await page.locator('[data-beast-action=place]').click();
+  await expect(page.locator('#bestiary-dialog')).not.toBeVisible();
+  const rect = (await page.locator('#stage canvas').boundingBox())!;
+  await page.mouse.click(rect.x + rect.width * 0.55, rect.y + rect.height * 0.55);
+  await expect(page.locator('#journal-drawer [name=name]')).toHaveValue('Zombie delle paludi');
+  await expect(page.locator('#journal-drawer [name=kind]')).toHaveCount(0);
+  await expect(page.locator('#journal-binding')).toHaveCount(0);
+  await page.locator('#journal-save').click();
+  await expect(page.locator('#journal-save')).toBeDisabled();
+});
+
+test('top-level dropdown rows share icon and text alignment, and each menu sits below its trigger', async ({
+  page,
+}) => {
+  await page.goto('/');
+  for (const id of ['campaign-actions', 'bestiary-actions']) {
+    await page.locator(`#${id}-trigger`).click();
+    const trigger = (await page.locator(`#${id}-trigger`).boundingBox())!;
+    const menu = (await page.locator(`#${id}`).boundingBox())!;
+    expect(Math.abs(menu.x - trigger.x)).toBeLessThan(1);
+    expect(Math.abs(menu.y - trigger.y - trigger.height - 6)).toBeLessThan(1);
+    const positions = await page.locator(`#${id} .creation-item`).evaluateAll((items) =>
+      items.map((item) => ({
+        icon: item.querySelector('svg')!.getBoundingClientRect().x,
+        text: item.querySelector('.menu-label')!.getBoundingClientRect().x,
+      })),
+    );
+    for (const position of positions) {
+      expect(Math.abs(position.icon - positions[0].icon)).toBeLessThan(1);
+      expect(Math.abs(position.text - positions[0].text)).toBeLessThan(1);
+    }
+    await page.keyboard.press('Escape');
+  }
+});
+
+test('add creature offers bestiary choice or an independent map-only creature without adding a personal template', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.locator('#welcome [data-action=demo]').click();
+  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await page.locator('#create-element').click();
+  await page.locator('#create-menu [data-tool=monster]').click();
+  await expect(page.locator('#bestiary-title')).toHaveText('Aggiungi creatura');
+  await expect(page.locator('[data-beast-action=custom]')).toBeVisible();
+  await expect(page.locator('#beast-select option')).toHaveCount(0);
+  await page.locator('[data-beast-action=custom]').click();
+  await expect(page.locator('#bestiary-dialog')).not.toBeVisible();
+  const rect = (await page.locator('#stage canvas').boundingBox())!;
+  await page.mouse.click(rect.x + rect.width * 0.6, rect.y + rect.height * 0.6);
+  await expect(page.locator('#journal-name')).toHaveText('Nuovo mostro');
+  await page.locator('#journal-drawer [name=name]').fill('Guardiano inventato');
+  await page.locator('#journal-save').click();
+  await expect(page.locator('#journal-save')).toBeDisabled();
+  await page.locator('[data-journal-action=close]').click();
+  await page.locator('#bestiary-actions-trigger').click();
+  await page.locator('#bestiary-actions [data-action=bestiary]').click();
+  await expect(page.locator('#bestiary-title')).toHaveText('Gestisci il bestiario');
+  await expect(page.locator('#beast-select option')).toHaveCount(0);
+  await expect(page.locator('[data-beast-action=new]')).toBeVisible();
+  await expect(page.locator('[data-beast-action=place], [data-beast-action=custom]')).toHaveCount(
+    0,
+  );
+});
+
+test('map clipboard preserves entity geometry and undo; Delete stays disabled during fog and text editing', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.locator('#welcome [data-action=demo]').click();
+  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await page.locator('#create-element').click();
+  await page.locator('#create-menu [data-tool=spell]').click();
+  const rect = (await page.locator('#stage canvas').boundingBox())!;
+  const x = rect.x + rect.width * 0.55,
+    y = rect.y + rect.height * 0.55;
+  await page.mouse.click(x, y);
+  await page.locator('#dialog-form [name=radius]').fill('8');
+  await page.locator('#dialog-form button[type=submit]').click();
+  await page.locator('[data-tool=select]').click();
+  await page.mouse.click(x, y);
+  await page.keyboard.press('ControlOrMeta+c');
+  await page.keyboard.press('ControlOrMeta+v');
+  const snapshot = async () => {
+    await page.keyboard.press('ControlOrMeta+s');
+    await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+    return page.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve) => {
+        const r = indexedDB.open('gitrealms-local');
+        r.onsuccess = () => resolve(r.result);
+      });
+      const session = await new Promise<any>((resolve) => {
+        const r = db.transaction('session').objectStore('session').get('current');
+        r.onsuccess = () => resolve(r.result);
+      });
+      db.close();
+      return session.campaign.maps[session.campaign.activeMap];
+    });
+  };
+  let scene = await snapshot();
+  expect(scene.spells).toHaveLength(2);
+  expect(scene.spells[0].id).not.toBe(scene.spells[1].id);
+  expect(scene.spells[1].radius).toBe(8);
+  await page.locator('[data-tool=cover]').click();
+  await page.keyboard.press('Delete');
+  expect((await snapshot()).spells).toHaveLength(2);
+  await page.locator('[data-tool=select]').click();
+  await page.locator('#stage canvas').focus();
+  await page.keyboard.press('Delete');
+  expect((await snapshot()).spells).toHaveLength(1);
+  await page.keyboard.press('ControlOrMeta+z');
+  expect((await snapshot()).spells).toHaveLength(2);
+  await page.keyboard.press('ControlOrMeta+z');
+  scene = await snapshot();
+  expect(scene.spells).toHaveLength(1);
+  await page.keyboard.press('ControlOrMeta+Shift+z');
+  expect((await snapshot()).spells).toHaveLength(2);
+  await page.locator('[data-action=edit-notes]').click();
+  await page.locator('#notes-editor').fill('Appunti protetti');
+  await page.keyboard.press('Delete');
+  await expect(page.locator('#notes-editor')).toHaveValue('Appunti protetti');
 });

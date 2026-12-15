@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures.ts';
+import { test, expect, campaignAction, chooseTool, type Page } from './fixtures.ts';
 
 async function ready(page: Page) {
   await page.goto('/');
@@ -57,7 +57,7 @@ test('Master and Player: full sync, phase, viewport, fog, curtain, creature and 
   await page.mouse.down();
   await page.mouse.move(end.x, end.y, { steps: 12 });
   await page.mouse.up();
-  await page.locator('[data-action=save]').click();
+  await campaignAction(page, 'save');
   const changedFog = await player.locator('#stage').screenshot();
   expect(changedFog.equals(before)).toBe(false);
   await page.locator('[data-action=undo]').click();
@@ -93,7 +93,7 @@ test('Master and Player: full sync, phase, viewport, fog, curtain, creature and 
   // A Player opened later receives the edited state immediately.
   await player.reload();
   await expect(player.locator('#curtain')).toBeHidden();
-  await page.locator('[data-action=save]').click();
+  await campaignAction(page, 'save');
   await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
   await page.reload();
   await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
@@ -130,13 +130,13 @@ test('native directory handles write pretty JSON + binary PNG and restore after 
       value: async () => directory,
     });
   });
-  await page.locator('header [data-action=open]').click();
+  await campaignAction(page, 'open');
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   await expect(page.locator('#campaign-name')).toHaveText('Test campaign');
   await page.locator('[data-action=edit-notes]').click();
   await page.locator('#notes-editor').fill('## Segreto\nPorta aperta dopo due anni.');
   await page.locator('[data-action=phase-toggle]').click();
-  await page.locator('[data-tool=creature]').click();
+  await chooseTool(page, 'creature');
   let point = await mapPoint(page, 0.52, 0.45);
   await page.mouse.click(point.x, point.y);
   await page.locator('#journal-drawer input[name=name]').fill('Capo Goblin');
@@ -147,7 +147,7 @@ test('native directory handles write pretty JSON + binary PNG and restore after 
   await page.locator('#journal-save').click();
   await expect(page.locator('#journal-save')).toBeDisabled();
   await page.locator('[data-journal-action=close]').click();
-  await page.locator('[data-tool=door]').click();
+  await chooseTool(page, 'door');
   point = await mapPoint(page, 0.45, 0.6);
   await page.mouse.click(point.x, point.y);
   await page.locator('input[name=name]').fill('Passaggio');
@@ -159,7 +159,7 @@ test('native directory handles write pretty JSON + binary PNG and restore after 
   await page.locator('[data-tool=reveal]').click();
   point = await mapPoint(page, 0.5, 0.65);
   await page.mouse.click(point.x, point.y);
-  await page.locator('[data-action=save]').click();
+  await campaignAction(page, 'save');
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   const saved = await campaignFile(page);
   const active = saved.maps[saved.activeMap];
@@ -175,7 +175,7 @@ test('native directory handles write pretty JSON + binary PNG and restore after 
     return [...new Uint8Array(await file.arrayBuffer()).slice(0, 8)];
   }, active.fogFile);
   expect(bytes).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
-  await page.locator('header [data-action=open]').click();
+  await campaignAction(page, 'open');
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   expect((await campaignFile(page)).maps[saved.activeMap]).toEqual(active);
   // Permission / write failures must never produce a false "saved on disk" state.
@@ -192,7 +192,7 @@ test('native directory handles write pretty JSON + binary PNG and restore after 
   await page.locator('[data-action=phase-toggle]').click();
   await expect(page.locator('#save-status')).toContainText('Salvataggio non riuscito');
   await page.evaluate(() => (window as any).__restoreWritable());
-  await page.locator('[data-action=save]').click();
+  await campaignAction(page, 'save');
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   expect((await campaignFile(page)).maps[saved.activeMap].phase).toBe('day');
 });
@@ -258,7 +258,7 @@ test('empty startup, remembered external source, library selection and map histo
       value: async () => source,
     });
   });
-  await page.locator('header [data-action=open]').click();
+  await campaignAction(page, 'open');
   await expect(page.locator('#modal-title')).toHaveText('Le tue campagne e aree');
   await expect(page.locator('.library-choice')).toHaveCount(2);
   await page.getByRole('button', { name: /Campagna del nord/ }).click();
@@ -271,15 +271,15 @@ test('empty startup, remembered external source, library selection and map histo
   await page.mouse.click(p.x, p.y);
   await page.locator('#map-select').selectOption('03_bosco');
   await page.locator('#map-select').selectOption('01_abbazia');
-  await page.locator('[data-action=save]').click();
+  await campaignAction(page, 'save');
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   // Opening the source again reuses its remembered handle and preserves all map histories.
-  await page.locator('header [data-action=open]').click();
+  await campaignAction(page, 'open');
   await page.getByRole('button', { name: /Campagna del nord/ }).click();
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   await page.reload();
   await expect(page.locator('#source-label')).toContainText('Repository esterni');
-  await page.locator('header [data-action=open]').click();
+  await campaignAction(page, 'open');
   await expect(page.locator('.library-choice')).toHaveCount(2);
   await page.getByRole('button', { name: /Campagna del sud/ }).click();
   await expect(page.locator('#campaign-name')).toHaveText('Campagna del sud');
