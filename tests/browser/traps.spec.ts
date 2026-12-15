@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures.ts';
+import { test, expect, chooseTool, type Page } from './fixtures.ts';
 
 async function ready(page: Page) {
   await page.goto('/');
@@ -42,7 +42,7 @@ async function cached(page: Page) {
   });
 }
 async function addTrap(page: Page, name: string, x = 0.8, y = 0.72) {
-  await page.locator('[data-tool=trap]').click();
+  await chooseTool(page, 'trap');
   for (const [px, py] of [
     [x - 0.04, y - 0.04],
     [x + 0.04, y - 0.04],
@@ -264,7 +264,7 @@ test('new trap draws a polygon before configuration and cancellation never creat
 }) => {
   await ready(page);
   const before = (await cached(page)).markers;
-  await page.locator('[data-tool=trap]').click();
+  await chooseTool(page, 'trap');
   await clickMap(page, 0.7, 0.6);
   await clickMap(page, 0.9, 0.6);
   await expect(page.locator('#modal')).not.toBeVisible();
@@ -277,7 +277,7 @@ test('new trap draws a polygon before configuration and cancellation never creat
   expect((await cached(page)).markers).toEqual(before);
   await page.locator('#modal').getByRole('button', { name: 'Annulla', exact: true }).click();
   expect((await cached(page)).markers).toEqual(before);
-  await page.locator('[data-tool=trap]').click();
+  await chooseTool(page, 'trap');
   await clickMap(page, 0.7, 0.6);
   await clickMap(page, 0.9, 0.6);
   const p = await point(page, 0.8, 0.8);

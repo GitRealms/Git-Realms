@@ -29,6 +29,8 @@ const paths: Record<string, string> = {
   brush: '<path d="m14 4 6 6M8 14l9-11 4 4-11 9Z"/><path d="M9 15c-5-3-6 2-6 5 4 0 8-1 6-5Z"/>',
   fog: '<path d="M5 14a5 5 0 1 1 3-9 6 6 0 0 1 11 4 3 3 0 0 1 0 6M3 18h18M6 22h12M3 14h10"/>',
   door: '<path d="M4 21h16M6 21V4l12-2v19M6 5H4v16m10-9v2"/>',
+  npc: '<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>',
   creature:
     '<path d="M7 6 4 3v8c0 6 3 10 8 10s8-4 8-10V3l-3 3M8 15h.01M16 15h.01m-6 3h4"/><path d="m9 7 3 2 3-2"/>',
   trap: '<path d="m12 3 10 18H2Z"/><path d="m8 12 8 6m0-6-8 6"/>',
@@ -65,20 +67,37 @@ export const icon = (name: string, cls = '') =>
 const iconButton = (action: string, label: string, glyph: string, attributes = '') =>
   `<button type="button" class="icon-button" data-action="${e(action)}" title="${e(label)}" aria-label="${e(label)}" ${attributes}>${icon(glyph)}</button>`;
 
-/** Native tooltips for dynamic buttons, without watching or rescanning campaign notes. */
+/** Fill native tooltips when controls are inserted; never scan authored note text. */
 export function installButtonTooltips(root: Document = document) {
-  const automatic = new WeakSet<HTMLButtonElement>();
-  const update = (event: Event) => {
-    if (!(event.target instanceof Element)) return;
-    const button = event.target.closest('button');
-    if (!button || (button.hasAttribute('title') && !automatic.has(button))) return;
+  const automatic = new WeakSet<HTMLElement>();
+  const update = (button: HTMLElement) => {
+    if (button.hasAttribute('title') && !automatic.has(button)) return;
     const label =
       button.getAttribute('aria-label') || button.textContent?.trim().replace(/\s+/g, ' ');
     if (label && button.title !== label) button.title = label;
     automatic.add(button);
   };
-  root.addEventListener('pointerover', update);
-  root.addEventListener('focusin', update);
+  const selector = 'button, a.button, [role=button]';
+  const scan = (node: Element) => {
+    if (node instanceof HTMLElement && node.matches(selector)) update(node);
+    node.querySelectorAll<HTMLElement>(selector).forEach(update);
+  };
+  scan(root.documentElement);
+  const observer = new MutationObserver((records) => {
+    for (const record of records)
+      for (const node of record.addedNodes) if (node instanceof Element) scan(node);
+  });
+  observer.observe(root.documentElement, { childList: true, subtree: true });
+  for (const type of ['pointerover', 'focusin'])
+    root.addEventListener(type, (event) => {
+      if (event.target instanceof Element) {
+        const button = event.target.closest<HTMLElement>(selector);
+        if (button) update(button);
+      }
+    });
+  window.addEventListener('pagehide', (event) => {
+    if (!event.persisted) observer.disconnect();
+  });
 }
 
 export const tools: { id: Tool; icon: string; name: string; key: string }[] = [
@@ -86,13 +105,44 @@ export const tools: { id: Tool; icon: string; name: string; key: string }[] = [
   { id: 'reveal', icon: 'brush', name: 'Rivela nebbia', key: 'R' },
   { id: 'cover', icon: 'fog', name: 'Copri nebbia', key: 'C' },
   { id: 'door', icon: 'door', name: 'Piazza porta', key: 'D' },
-  { id: 'creature', icon: 'creature', name: 'NPC / Creatura', key: 'N' },
+  { id: 'creature', icon: 'npc', name: 'Piazza NPC', key: 'N' },
+  { id: 'monster', icon: 'creature', name: 'Piazza creatura dal bestiario', key: 'B' },
   { id: 'trap', icon: 'trap', name: 'Trappola', key: 'H' },
   { id: 'marker', icon: 'marker', name: 'Segnalino', key: 'T' },
-  { id: 'pin', icon: 'pin', name: 'Pin numerato', key: 'P' },
+  { id: 'pin', icon: 'info', name: 'Info', key: 'P' },
   { id: 'ruler', icon: 'ruler', name: 'Righello', key: 'M' },
   { id: 'spell', icon: 'spell', name: 'Area incantesimo', key: 'A' },
 ];
+
+export const creationTools = (
+  [
+    ['creature', 'NPC'],
+    ['monster', 'Creatura'],
+    ['door', 'Porta'],
+    ['trap', 'Trappola'],
+    ['pin', 'Info'],
+    ['spell', 'Area incantesimo'],
+  ] as const
+).map(([id, label]) => ({ ...tools.find((tool) => tool.id === id)!, label }));
+const toolButton = (t: (typeof tools)[number]) =>
+  `<button type="button" class="tool-button ${t.id === 'select' ? 'active' : ''}" data-tool="${t.id}" title="${t.name} (${t.key})" aria-label="${t.name}" aria-pressed="${t.id === 'select'}">${icon(t.icon)}</button>`;
+
+export function mapToolsHTML() {
+  return `<div class="map-tools" role="toolbar" aria-label="Strumenti mappa">${tools
+    .filter((t) => ['select', 'reveal', 'cover'].includes(t.id))
+    .map(toolButton)
+    .join(
+      '',
+    )}<span class="tool-divider"></span><button type="button" id="create-element" class="tool-button" popovertarget="create-menu" title="Aggiungi elemento" aria-label="Aggiungi elemento" aria-haspopup="menu" aria-controls="create-menu" aria-expanded="false">${icon('plus')}</button><span class="tool-divider"></span>${toolButton(tools.find((t) => t.id === 'ruler')!)}</div><div id="create-menu" popover="auto" role="menu" aria-label="Aggiungi elemento" class="creation-menu">${creationTools.map((t) => `<button type="button" role="menuitemradio" class="creation-item" data-tool="${t.id}" aria-checked="false" title="${t.name} (${t.key})">${icon(t.icon)}<span>${t.label}</span><kbd>${t.key}</kbd></button>`).join('')}</div>`;
+}
+
+function topMenu(
+  id: string,
+  label: string,
+  items: { label: string; action: string; icon: string; title: string; shortcut?: string }[],
+) {
+  return `<button type="button" class="button app-menu-trigger" id="${id}-trigger" data-menu-target="${id}" popovertarget="${id}" aria-haspopup="menu" aria-controls="${id}" aria-expanded="false" title="${label}">${label}${icon('down')}</button><div id="${id}" class="creation-menu app-menu" popover="auto" role="menu" aria-label="${label}">${items.map((item) => `<button type="button" role="menuitem" class="creation-item" data-action="${item.action}" title="${item.title}" aria-label="${item.title}">${icon(item.icon)}<span class="menu-label">${item.label}</span>${item.shortcut ? `<kbd>${item.shortcut}</kbd>` : ''}</button>`).join('')}</div>`;
+}
 
 export function masterShell() {
   return `<aside class="rail" aria-label="Navigazione">
@@ -101,16 +151,38 @@ export function masterShell() {
     <button class="rail-button active" data-action="maps" title="Mappe della campagna" aria-label="Mappe della campagna">${icon('map')}</button>
     <button class="rail-button" data-action="entities" title="Elementi sulla mappa" aria-label="Elementi sulla mappa">${icon('creature')}</button>
     <button class="rail-button" data-action="journal" title="Taccuino della campagna (Ctrl/⌘ K)" aria-label="Taccuino della campagna">${icon('book')}</button>
-    <button class="rail-button" data-action="media" title="Immagini e animazioni" aria-label="Immagini e animazioni">${icon('image')}</button><div class="rail-bottom"><button class="rail-button" data-action="help" title="Guida e scorciatoie" aria-label="Guida e scorciatoie">${icon('help')}</button><span class="avatar">GM</span></div>
+    <button class="rail-button" data-action="media" title="Immagini e animazioni" aria-label="Immagini e animazioni">${icon('image')}</button><div class="rail-divider"></div>${mapToolsHTML()}<div class="rail-bottom"><button class="rail-button" data-action="help" title="Guida e scorciatoie" aria-label="Guida e scorciatoie">${icon('help')}</button><span class="avatar">GM</span></div>
   </aside>
   <div class="workspace flex h-dvh flex-col">
     <header class="topbar">
       <div class="brand-word">Git<span>Realms</span><span class="brand-tag">IL TUO TAVOLO. IL TUO MONDO.</span></div>
-      <div class="header-actions flex items-center"><label class="language-switch"><span class="sr-only">Lingua</span><select id="language-select" aria-label="Lingua"><option value="it">IT</option><option value="en">EN</option></select></label><button class="button" data-action="new-campaign" aria-label="Nuova campagna" title="Nuova campagna">${icon('plus')}<span>Nuova campagna</span></button><span class="local-badge"><span class="status-dot"></span> LOCAL FIRST</span><button class="button" data-action="open" aria-label="Apri campagna" title="Apri campagna">${icon('folder')}<span>Apri campagna</span></button><button class="button primary bg-acid text-shell hover:bg-lime-200 focus-visible:outline-acid" data-action="player" aria-label="Apri Schermo Player" title="Apri Schermo Player">${icon('screen')}<span>Apri Schermo Player</span><span class="external-arrow">↗</span></button></div>
+      <div class="header-actions flex items-center"><label class="language-switch"><span class="sr-only">Lingua</span><select id="language-select" aria-label="Lingua"><option value="it">IT</option><option value="en">EN</option></select></label>${topMenu(
+        'campaign-actions',
+        'Campagna',
+        [
+          { label: 'Nuova', action: 'new-campaign', icon: 'plus', title: 'Nuova campagna' },
+          { label: 'Carica', action: 'open', icon: 'folder', title: 'Apri campagna' },
+          {
+            label: 'Salva',
+            action: 'save',
+            icon: 'save',
+            title: 'Salva ora',
+            shortcut: 'Ctrl/⌘ S',
+          },
+        ],
+      )}${topMenu('bestiary-actions', 'Bestiario', [
+        { label: 'Carica', action: 'load-bestiary', icon: 'folder', title: 'Carica bestiario' },
+        {
+          label: 'Gestisci il bestiario',
+          action: 'bestiary',
+          icon: 'creature',
+          title: 'Gestisci il bestiario',
+        },
+      ])}<a class="button" data-action="atlas" href="https://loremaps.net/maps/faerun/" target="_blank" rel="noopener noreferrer" title="Apri la mappa di Faerûn su LoreMaps" aria-label="Atlante">${icon('map')}<span>Atlante</span></a><span class="local-badge"><span class="status-dot"></span> LOCAL FIRST</span><button class="button primary bg-acid text-shell hover:bg-lime-200 focus-visible:outline-acid" data-action="player" aria-label="Apri Schermo Player" title="Apri Schermo Player">${icon('screen')}<span>Apri Schermo Player</span><span class="external-arrow">↗</span></button></div>
     </header>
     <section class="campaignbar">
       <div class="breadcrumb"><span class="campaign-emblem">${icon('brand')}</span><div><span class="eyebrow" id="source-label">IL TAVOLO DEL MASTER</span> <span id="demo-badge" class="tiny-tag" hidden>DEMO</span><h1 id="campaign-name" data-i18n>Nessuna campagna collegata</h1></div></div>
-      <div class="campaign-status flex items-center"><span id="save-status" role="status" aria-live="polite"></span><button class="button compact" data-action="save">${icon('save')} Salva ora</button><button class="icon-button" data-action="campaign-menu" aria-label="Esporta e opzioni campagna" title="Esporta e opzioni">${icon('more')}</button></div>
+      <div class="campaign-status flex items-center"><span id="save-status" role="status" aria-live="polite"></span><button class="icon-button" data-action="campaign-menu" aria-label="Esporta e opzioni campagna" title="Esporta e opzioni">${icon('more')}</button></div>
     </section>
     <section class="mapbar" aria-label="Controlli mappa">
       <div class="map-picker"><div class="map-select-wrap">${icon('map')}<select id="map-select" aria-label="Mappa attiva" title="Scegli mappa"></select>${icon('down')}</div><span id="map-count" class="map-count" title="Mappe nella campagna" aria-label="Mappe nella campagna">0</span></div>
@@ -125,7 +197,6 @@ export function masterShell() {
 
         <div class="stage relative isolate min-h-0 flex-1 overflow-hidden" id="stage"><div id="loading" class="stage-loading" hidden>Caricamento mappa…</div>
           <div id="welcome" class="welcome"><div class="welcome-emblem">${icon('brand')}</div><span class="eyebrow">LE TUE STORIE. I TUOI FILE.</span><h2>Un mondo fuori da qui.<br>Un tavolo pronto per viverlo.</h2><p>Crea una nuova campagna oppure scegli dove si trovano le tue campagne o aree. Mappe e progressi resteranno nella loro cartella, separati dal software.</p><div class="welcome-actions"><button class="button primary bg-acid text-shell hover:bg-lime-200 focus-visible:outline-acid" data-action="new-campaign">${icon('plus')} Nuova campagna</button><button class="button" data-action="open" aria-label="Apri campagna" title="Apri campagna">${icon('folder')} Scegli cartella sorgente</button></div><button class="text-button" data-action="local-campaigns">Campagne nel browser</button><button class="text-button" data-action="demo">Oppure prova gli strumenti con una demo ${icon('chevron')}</button><span class="welcome-footnote">Locale · Offline · Pronto per Git</span></div>
-          <div class="map-tools" role="toolbar" aria-label="Strumenti mappa">${tools.map((t, i) => `${i === 3 || i === 5 || i === 9 ? '<span class="tool-divider"></span>' : ''}<button class="tool-button ${i === 0 ? 'active' : ''}" data-tool="${t.id}" title="${t.name} (${t.key})" aria-label="${t.name}" aria-pressed="${i === 0}">${icon(t.icon)}</button>`).join('')}</div>
           <div class="map-corner top-right"><button class="icon-button" data-action="sidebar" title="Mostra/nascondi pannello Master" aria-label="Mostra/nascondi pannello Master">${icon('book')}</button></div>
 
           <div class="viewport-controls absolute flex items-center"><button data-action="zoom-out" aria-label="Riduci zoom" title="Riduci zoom">${icon('minus')}</button><span id="zoom-label">100%</span><button data-action="zoom-in" aria-label="Aumenta zoom" title="Aumenta zoom">${icon('plus')}</button><i></i><button data-action="fit" aria-label="Adatta allo schermo" title="Adatta allo schermo (F)">${icon('fit')}</button><button data-action="rotate" aria-label="Ruota vista Master e Player di 90 gradi" title="Ruota vista Master e Player +90°">${icon('rotate')}</button></div>

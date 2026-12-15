@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures.ts';
+import { test, expect, campaignAction, type Page } from './fixtures.ts';
 
 async function ready(page: Page) {
   await page.goto('/');
@@ -33,7 +33,7 @@ async function pixel(page: Page, x: number, y: number) {
   );
 }
 async function cachedMap(page: Page) {
-  await page.locator('[data-action=save]').click();
+  await campaignAction(page, 'save');
   await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
   return page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve) => {

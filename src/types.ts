@@ -139,7 +139,7 @@ export interface Campaign {
   maps: Record<string, MapState>;
   journal?: Record<string, JournalEntry>;
 }
-export type JournalKind = 'npc' | 'place' | 'item' | 'event';
+export type JournalKind = 'npc' | 'monster' | 'place' | 'item' | 'event';
 export type Attitude = 'friendly' | 'neutral' | 'hostile';
 /** Private campaign information, independent of map positions and plot automation. */
 export interface JournalEntry {
@@ -156,7 +156,7 @@ export interface JournalEntry {
   materials: string[];
   portrait?: string;
   links: { id: string; reason: string }[];
-  stats?: { ac: number; hp: number; maxHp: number; loot: string; defeated?: boolean };
+  stats?: { ac: number; hp: number; maxHp: number; loot: string; defeated?: boolean; cr?: string };
 }
 export interface JournalOwner {
   mapId: string;
@@ -200,6 +200,7 @@ export type Tool =
   | 'cover'
   | 'door'
   | 'creature'
+  | 'monster'
   | 'marker'
   | 'trap'
   | 'pin'

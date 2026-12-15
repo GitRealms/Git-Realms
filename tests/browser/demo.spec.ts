@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { campaignAction } from './fixtures.ts';
 
 // Deliberately use the real bundled demo, not the stable editing fixture.
 test('public Valdombra demo matches the website scene, keeps secrets private and reopens offline', async ({
@@ -76,7 +77,7 @@ test('public Valdombra demo matches the website scene, keeps secrets private and
     .poll(() => player.evaluate(() => (window as any).demoPublicState?.phase))
     .toBe('night');
   await expect(player.locator('.map-base-image')).not.toHaveAttribute('src', daySource!);
-  await page.locator('[data-action=save]').click();
+  await campaignAction(page, 'save');
   await expect(page.locator('#save-status')).toContainText('Salvato nel browser', {
     timeout: 15000,
   });

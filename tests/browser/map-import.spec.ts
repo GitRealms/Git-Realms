@@ -1,8 +1,8 @@
-import { test, expect, type Page } from './fixtures.ts';
+import { test, expect, campaignAction, type Page } from './fixtures.ts';
 
 async function create(page: Page, disk = false) {
   await page.goto('/');
-  await page.locator('.header-actions [data-action=new-campaign]').click();
+  await campaignAction(page, 'new-campaign');
   await page.locator('[name=campaignName]').fill('Campagna PNG');
   if (disk) await page.locator('#choose-campaign-parent').click();
   else await page.locator('[name=storageMode][value=browser]').check();

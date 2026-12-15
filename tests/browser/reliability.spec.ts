@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures.ts';
+import { test, expect, campaignAction, type Page } from './fixtures.ts';
 import { playerState } from '../../src/model.ts';
 import { testSession } from '../helpers/session.ts';
 
@@ -346,21 +346,21 @@ test('native fog files remain readable after the first save and a map switch', a
       configurable: true,
     });
   }, campaign);
-  await page.locator('header [data-action=open]').click();
+  await campaignAction(page, 'open');
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
-  await page.locator('[data-action=save]').click();
+  await campaignAction(page, 'save');
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   await page.locator('#map-select').selectOption('02_second');
   await expect(page.locator('#map-select option:checked')).toHaveText('Second map');
-  await page.locator('[data-action=save]').click();
+  await campaignAction(page, 'save');
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   await page.reload();
   await expect(page.locator('#map-select option:checked')).toHaveText('Second map');
   await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
-  await page.locator('header [data-action=open]').click();
+  await campaignAction(page, 'open');
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   await page.locator('#map-select').selectOption('01_first');
   await expect(page.locator('#map-select option:checked')).toHaveText('Map');
-  await page.locator('[data-action=save]').click();
+  await campaignAction(page, 'save');
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
 });

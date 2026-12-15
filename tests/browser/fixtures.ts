@@ -32,3 +32,14 @@ export const test = base.extend<{ legacyDemo: void }>({
 
 export { expect };
 export type { Page } from '@playwright/test';
+
+export async function chooseTool(page: import('@playwright/test').Page, tool: string) {
+  if (['door', 'creature', 'monster', 'trap', 'pin', 'spell'].includes(tool))
+    await page.locator('#create-element').click();
+  await page.locator(`[data-tool=${tool}]`).click();
+}
+
+export async function campaignAction(page: import('@playwright/test').Page, action: string) {
+  await page.locator('#campaign-actions-trigger').click();
+  await page.locator(`#campaign-actions [data-action=${action}]`).click();
+}

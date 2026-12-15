@@ -1,7 +1,7 @@
-import { test, expect, type Page } from './fixtures.ts';
+import { test, expect, campaignAction, type Page } from './fixtures.ts';
 
 async function wizard(page: Page) {
-  await page.locator('.header-actions [data-action=new-campaign]').click();
+  await campaignAction(page, 'new-campaign');
   await expect(page.locator('#create-campaign-submit')).toBeVisible();
 }
 async function createLocal(page: Page, name: string) {
@@ -37,9 +37,7 @@ test('English UI and manual persist, Player follows language, authored content s
 }) => {
   await page.goto('/');
   await page.locator('#language-select').selectOption('en');
-  await expect(page.locator('.header-actions [data-action=new-campaign]')).toHaveText(
-    'New campaign',
-  );
+  await expect(page.locator('.header-actions [data-action=new-campaign]')).toHaveText('New');
   await expect(page.locator('#campaign-name')).toHaveText('No campaign connected');
   await page.locator('[data-action=help]').first().click();
   await expect(page.locator('#modal')).toContainText('Create or connect a campaign');
@@ -59,7 +57,7 @@ test('English UI and manual persist, Player follows language, authored content s
   await page.locator('[data-action=edit-notes]').click();
   await page.locator('#notes-editor').fill('Nuova campagna\n\nMappe\n\nPorta');
   await page.locator('[data-action=edit-notes]').click();
-  await page.locator('[data-action=save]').click();
+  await campaignAction(page, 'save');
   await expect(page.locator('#save-status')).toContainText('Saved in browser');
   await page.locator('#language-select').selectOption('it');
   await expect(page.locator('#notes-preview')).toContainText('Nuova campagna');

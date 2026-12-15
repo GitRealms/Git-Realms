@@ -40,3 +40,21 @@ GitRealms usa TypeScript e moduli ES, senza framework applicativo. Tailwind e CS
 Il controller Master rimane in `app.ts`: mantiene insieme lo stato transitorio dei gesti, la selezione e gli strumenti. Questa review ha estratto i sottosistemi con confini già chiari; non introduce una gerarchia di controller o uno store aggiuntivo. Un'eventuale estrazione futura dei gesti dovrà conservare le stesse transazioni di cronologia e salvataggio.
 
 Il renderer raggruppa le invalidazioni con `requestAnimationFrame`: le modifiche al modello e alla nebbia avvengono subito, mentre il canvas viene ridisegnato una volta per fotogramma con lo stato più recente. Una scena statica non avvia un loop permanente. La geometria della griglia è limitata alla porzione visibile e conservata in un singolo `Path2D` finché i parametri geometrici restano uguali. Alla chiusura della pagina vengono rilasciati observer, frame e URL degli effetti.
+
+## Atlante
+
+`atlas.ts` contiene soltanto il collegamento esterno a LoreMaps e una pagina compatibile con i vecchi URL `?view=atlas`. Non legge dati di campagna, non genera cartografia e non comunica con il Player.
+
+## Bestiario e interazioni
+
+`bestiary.ts` valida pacchetti JSON e crea istanze `JournalEntry` di tipo `monster`. `bestiary-ui.ts` gestisce un dialogo privato con bozze, selezione, import/export e avatar bitmap portabili. `persistence/bestiary-store.ts` usa un database IndexedDB separato (`gitrealms-bestiary`), senza dipendere dalla campagna. Le importazioni validate sono transazioni atomiche; gli ID corrispondenti vengono aggiornati. `data/bestiary-srd51.json` è il pacchetto base offline, con diritti e attribuzione distinti dalla licenza MIT del software.
+
+NPC e mostri riusano la collezione `creatures` e il modello comune delle schede, senza una nuova gerarchia di pin. Le istanze dei mostri hanno identità e PF indipendenti; NPC e luoghi mantengono identità canoniche condivise. Il tipo è fissato dal comando di creazione; il collegamento a schede esistenti filtra e verifica il tipo, e non riutilizza schede di mostri. Gli avatar del modello restano temporanei nel drawer e vengono materializzati come media di campagna solo al salvataggio.
+
+`entity-clipboard.ts` prepara copie scollegate dagli oggetti sorgente, conserva la geometria relativa, genera nuove identità e produce la nuova scheda solo per i mostri. Il controller applica incolla e relativa patch del taccuino in un passo di cronologia. Gli appunti sono interni alla sessione e vincolati alla campagna; nessun dato privato entra negli appunti di sistema. Scorciatoie disattivate con input, dialoghi, drawer, nebbia o gesti in corso. Il renderer testa anche l’interno dei poligoni e delle aree incantesimo.
+
+`creation-menu.ts` gestisce i popover nativi dei menu superiori Campagna/Bestiario e del menu + nella barra sinistra, sotto Immagini e animazioni. Navigazione con frecce, Invio ed Esc; chiusura esterna nativa. `ui.ts` mantiene un registro degli strumenti e i sei comandi di creazione. Info usa i pin numerati esistenti: i vecchi segnalini conservano geometria, categorie e modifica per compatibilità. L’importazione del bestiario è separata dalla scelta della creatura da piazzare.
+
+Il menu + → Creatura apre immediatamente una scelta: modello esistente del bestiario o creatura personalizzata solo sulla mappa. La scelta non modifica dati persistenti; il clic successivo apre il drawer e Salva crea l’istanza. Il menu superiore Bestiario → Gestisci il bestiario gestisce i modelli e non propone il piazzamento. I ritratti del pacchetto base sono in un modulo dati separato caricato al bisogno e incluso nella cache offline. L’esportazione incorpora i dati immagine per mantenere il pacchetto portabile. Le copie personali e le rimozioni esplicite hanno precedenza sui ritratti predefiniti.
+
+I pacchetti del bestiario possono dichiarare una `collection` con identità, nome, edizione e versione. L’importazione la associa ai modelli, l’export personale conserva le provenienze anche tra collection diverse, e il selettore UI filtra senza mescolare statistiche omonime. Gli ID del catalogo base vengono riconosciuti per compatibilità con i vecchi archivi. Un conflitto di identità tra collection abortisce l’intera transazione IndexedDB. I modelli personali possono restare senza collection.

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures.ts';
+import { test, expect, campaignAction, chooseTool, type Page } from './fixtures.ts';
 async function ready(page: Page) {
   await page.goto('/');
   await page.locator('#welcome [data-action=demo]').click();
@@ -36,7 +36,7 @@ async function point(page: Page, x: number, y: number) {
   };
 }
 async function createAt(page: Page, tool: string, x: number, y: number) {
-  await page.locator(`[data-tool=${tool}]`).click();
+  await chooseTool(page, tool);
   const p = await point(page, x, y);
   await page.mouse.click(p.x, p.y);
   await expect(page.locator('#journal-drawer')).toBeVisible();
@@ -104,7 +104,7 @@ test('legacy NPC opens a readable overlay, edits remain drafts across tabs and S
   );
 });
 
-test('new map owners cancel without ghosts; existing records can be reused by pins with atomic undo and redo', async ({
+test('new map owners cancel without ghosts; NPC records can be reused by NPC pins with atomic undo and redo', async ({
   page,
 }) => {
   await ready(page);
@@ -127,18 +127,20 @@ test('new map owners cancel without ghosts; existing records can be reused by pi
   saved = await cached(page);
   expect(saved.campaign.journal[id].name).toBe('Bram');
   await createAt(page, 'pin', 0.35, 0.8);
+  await expect(page.locator(`#journal-binding option[value="${id}"]`)).toHaveCount(0);
+  await page.locator('[data-journal-action=cancel]').click();
+  await createAt(page, 'creature', 0.35, 0.8);
   await page.locator('#journal-binding').selectOption(id);
   await expect(page.locator('#journal-name')).toHaveText('Bram');
   await page.locator('#journal-save').click();
   await expect(page.locator('#journal-save')).toBeDisabled();
   saved = await cached(page);
   expect(Object.keys(saved.campaign.journal)).toHaveLength(1);
-  expect(saved.campaign.maps['01_santuario'].pins.at(-1).journalId).toBe(id);
+  expect(saved.campaign.maps['01_santuario'].creatures.at(-1).journalId).toBe(id);
   await page.locator('#journal-drawer [name=name]').fill('Bram rinominato');
   await page.locator('#journal-save').click();
   await expect(page.locator('#journal-save')).toBeDisabled();
   await page.locator('[data-journal-action=close]').click();
-  await expect(page.locator('.pin-card strong').last()).toHaveText('Bram rinominato');
   await page.locator('[data-tab=entities]').click();
   await expect(page.locator('[data-entity=creatures]').last()).toContainText('Bram rinominato');
 });
@@ -211,9 +213,8 @@ test('unsaved changes guard navigation, links and search work, and the drawer fi
   await expect(page.locator('.journal-relation[data-journal-row]')).toHaveCount(1);
   await page.locator('.journal-relation[data-journal-row]').click();
   await page.locator('[data-journal-action=index]').click();
-  await page.locator('[data-journal-action=new]').click();
+  await page.locator('[data-journal-action="new:place"]').click();
   await page.locator('#journal-drawer [name=name]').fill('Locanda');
-  await page.locator('#journal-drawer [name=kind]').selectOption('place');
   await page.locator('#journal-save').click();
   await expect(page.locator('#journal-save')).toBeDisabled();
   await page.locator('[data-journal-tab=links]').click();
@@ -289,7 +290,7 @@ test('PDFs attached to an NPC write native files, reconnect on Player and remain
       value: async () => dir,
     });
   });
-  await page.locator('header [data-action=open]').click();
+  await campaignAction(page, 'open');
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   await createAt(page, 'creature', 0.4, 0.6);
   await page.locator('#journal-drawer [name=name]').fill('Oste');

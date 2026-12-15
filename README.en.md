@@ -147,3 +147,17 @@ The software license does not change the rights to campaigns, maps or media you 
 The first version is **0.0.1**. The version appears in the footer and manual, including offline. Choose the version in the PR with `npm version patch --no-git-tag-version` (or an explicit version): after merging and passing checks on `main`, GitHub automatically creates the `vVERSION` tag and release. Published versions are not recreated.
 
 See the [release procedure](docs/RELEASING.md) (Italian) and [published releases](https://github.com/GitRealms/Git-Realms/releases).
+
+## Atlas
+
+The **Atlas** link opens [LoreMaps — Faerûn](https://loremaps.net/maps/faerun/) in a new tab. It is an external reference, independent of campaigns, and requires Internet. GitRealms does not distribute or generate this cartography.
+
+## Personal bestiary
+
+Open **Bestiary → Load → Import SRD 5.1 starter**: 32 usable creatures with stats/CR: 30 SRD and two homebrew entries (Pixie and Bullywug). Download the starter JSON or create, edit, import and export your own templates; imports update matching IDs. The library belongs to this browser and is not automatically included in campaign ZIPs: export it separately for backup. Each placed monster is an independent campaign instance with its own portrait and HP. Software is MIT; SRD data is CC BY 4.0: [attribution and sources](docs/SRD-ATTRIBUTION.md).
+
+With **Select**, Ctrl/⌘ C/V copies and pastes elements within the same campaign; Delete removes them. NPC/place copies share their canonical profile, monsters get independent profiles. Paste and delete support undo/redo. Click inside a spell area to select it. See the in-app manual for details.
+
+Reference content is maintained separately in [GitRealms/Bestiary](https://github.com/GitRealms/Bestiary), with one folder per collection and portable JSON packs. The application bundles a pinned starter copy for offline use.
+
+The **Collection** selector separates loaded catalogs and personal templates, including creatures with matching names. Exports retain provenance and edition. An ID already used by another collection rejects the entire import without partial changes.

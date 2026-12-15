@@ -1,0 +1,166 @@
+{
+  "tool": "imagegen built-in",
+  "basePrompt": "Use case: stylized-concept. A square painted fantasy RPG bestiary portrait, hand-painted dark fantasy illustration with visible brushwork and naturalistic anatomy, classic late-1990s computer RPG character portrait feel. One creature only, strongly readable silhouette and distinctive face, appropriate clothing or natural anatomy. Detailed subject, softer contextual environment. No text, labels, frame, interface, watermark, repeated leather shoulder armor or repeated torchlit stone arch backdrop. Non-graphic fantasy imagery. 1024x1024. Subject and scene: ",
+  "portraits": [
+    {
+      "id": "goblin",
+      "file": "public/assets/bestiary/goblin.webp",
+      "subject": "A sly small wiry green goblin scout with long pointed ears, crooked nose, yellow eyes and a chipped tooth, in a ragged indigo sleeveless tunic and mismatched cord bindings, carrying a short hunting bow. Three-quarter bust, looking sideways. Mossy overgrown ruined tower and ferns in cold morning mist, no dungeon arch."
+    },
+    {
+      "id": "kobold",
+      "file": "public/assets/bestiary/kobold.webp",
+      "subject": "A small rust-red reptilian kobold trap-maker with elongated narrow snout, little swept horns, amber eyes and fine scales. Bare scaly shoulders, rough rope tool harness, one tiny brass bell and a sling. Head tilted inquisitively in a cramped mineral mine lit by a blue crystal, warm earth tones."
+    },
+    {
+      "id": "bandit",
+      "file": "public/assets/bestiary/bandit.webp",
+      "subject": "A weathered human woman highway bandit, sharp watchful eyes, curly dark hair, a nicked eyebrow, faded plum scarf and patched olive travel coat, crossbow strap and a discreet knife. No metal armor. Half-length angled pose on a muddy forest road under autumn rain, soft amber distant sunset."
+    },
+    {
+      "id": "cultist",
+      "file": "public/assets/bestiary/cultist.webp",
+      "subject": "An austere older human cultist with a shaved head, pale tired eyes, thin lips, wearing a loose saffron ritual robe with ink-stained fingers and a simple carved wooden amulet. Holding a closed black prayer book. Side-lit in a candle-filled abandoned shrine, deep violet shadows, no plate or leather armor."
+    },
+    {
+      "id": "guard",
+      "file": "public/assets/bestiary/guard.webp",
+      "subject": "A sturdy human town guard with a dark complexion, short graying beard, calm vigilant expression, steel kettle helmet and practical chain shirt with a faded blue town tabard. Spear shaft beside shoulder. Bust turned slightly away on a sunlit stone city wall, banners and distant rooftops, bright sky."
+    },
+    {
+      "id": "orc",
+      "file": "public/assets/bestiary/orc.webp",
+      "subject": "A broad-faced powerful gray-green orc warrior with heavy brow, lower tusks and braided black hair, wearing fur over a single shoulder and crude iron mail, tribal ochre warpaint, gripping a notched axe. Windswept mountain pass, dramatic overcast sky, rugged muted ochre palette."
+    },
+    {
+      "id": "hobgoblin",
+      "file": "public/assets/bestiary/hobgoblin.webp",
+      "subject": "A disciplined orange-red hobgoblin soldier with a flat broad nose, pointed ears, yellow eyes, stern military expression and tied dark topknot, wearing structured dark red lamellar armor and an iron throat guard, long spear. Geometric banners and ordered wooden palisade of a military camp at clear dawn."
+    },
+    {
+      "id": "bugbear",
+      "file": "public/assets/bestiary/bugbear.webp",
+      "subject": "A huge shaggy brown-furred bugbear ambusher with broad muzzle, pointed ears and small cruel eyes, heavy natural furry shoulders, asymmetrical hide vest and rope straps, no plate shoulder armor. Hunched three-quarter upper-body pose, spiked wooden club partially visible. Dense twilight woodland with twisted roots and low green fog."
+    },
+    {
+      "id": "gnoll",
+      "file": "public/assets/bestiary/gnoll.webp",
+      "subject": "A lean savage hyena-headed gnoll with spotted tawny fur, long muzzle, black nose, upright rounded ears and bristling mane, teeth visible without gore. Scavenged bronze neck rings, bone charms, ragged hide sash, no matching leather pauldrons. Rust-red rocky savannah with dry grass, harsh late-afternoon light."
+    },
+    {
+      "id": "lizardfolk",
+      "file": "public/assets/bestiary/lizardfolk.webp",
+      "subject": "A muscular green lizardfolk hunter with a long crocodilian snout, prominent dorsal crest, yellow slit eyes and overlapping wet scales. Bare natural scales, woven reed shoulder sling and shell ornaments, holding a bone-tipped spear. Mangrove swamp, hanging roots and shallow green water in humid dappled light."
+    },
+    {
+      "id": "bullywug",
+      "file": "public/assets/bestiary/bullywug.webp",
+      "subject": "A squat frog humanoid bullywug with huge bulging golden eyes, olive mottled warty skin, broad wide mouth and throat pouch. Woven rushes and a necklace of river shells, no metal or leather armor. Sitting with a crude reed spear in a lily-covered marsh, dragonflies, misty early sunrise."
+    },
+    {
+      "id": "pixie",
+      "file": "public/assets/bestiary/pixie.webp",
+      "subject": "A tiny adult fairy pixie with delicate pointed ears, wild copper hair and four translucent dragonfly wings, a clever lively expression, wearing a simple layered blue petal outfit. Full upper body perched on an oversized toadstool, fern fronds and dew give clear tiny scale. Enchanted moonlit glade with subtle bioluminescent mushrooms."
+    },
+    {
+      "id": "satyr",
+      "file": "public/assets/bestiary/satyr.webp",
+      "subject": "A cheerful adult satyr with curled ram horns, warm brown skin, curly chestnut hair and short beard, wearing a loose deep-green linen scarf and a woven acorn necklace, bare shoulders, holding wooden panpipes. Bust in a sunny late-summer vineyard and oak grove, inviting golden natural light."
+    },
+    {
+      "id": "dryad",
+      "file": "public/assets/bestiary/dryad.webp",
+      "subject": "An ageless adult feminine tree spirit dryad with skin textured like smooth pale birch bark, dark green eyes, flowing willow-leaf hair and branchlike fingers, naturally clothed in living moss and trailing vines, no stitched leather bodice. Emerging from an ancient living tree in a lush spring forest, fresh green reflected light."
+    },
+    {
+      "id": "skeleton",
+      "file": "public/assets/bestiary/skeleton.webp",
+      "subject": "An animated human skeleton with a cracked skull and hollow dark eye sockets, aged ivory bones, scraps of a faded crimson military tabard and a single battered metal shoulder plate, rusted spear. Upper body rising behind a fallen sarcophagus in a dry burial chamber, oblique dusty daylight through a narrow opening. No blood."
+    },
+    {
+      "id": "zombie",
+      "file": "public/assets/bestiary/zombie.webp",
+      "subject": "A shambling human zombie, ashen green-gray skin, sunken cloudy eyes, slack jaw and tangled sparse hair, worn torn linen farmer's shirt and a frayed brown work vest, no armor. Leaning unevenly through a neglected graveyard in steady blue rain, leaning headstones and leafless branches. Eerie but non-graphic, no exposed organs or gore."
+    },
+    {
+      "id": "ghoul",
+      "file": "public/assets/bestiary/ghoul.webp",
+      "subject": "A feral emaciated pale bluish ghoul with long pointed ears, large hungry eyes, a narrow predatory face, elongated claws and sharp teeth. Tattered burial wrappings and bare hunched shoulders, no armor. Crouching in a cold rocky underground crypt with scattered ancient bones and low white mist, sharp cold side lighting, no gore."
+    },
+    {
+      "id": "shadow",
+      "file": "public/assets/bestiary/shadow.webp",
+      "subject": "An incorporeal shadow creature formed from flowing near-black smoke with a vague gaunt humanoid silhouette and dim pale violet eyes, long reaching fingers dissolving into darkness, no clothing, armor or solid skull. Haunted ruined library with scattered pages and a single pale shaft of moonlight, strong silhouette separation."
+    },
+    {
+      "id": "specter",
+      "file": "public/assets/bestiary/specter.webp",
+      "subject": "A translucent spectral figure with a mournful recognizable gaunt human face, hollow pale-blue eyes and windblown silver hair, draped in a tattered ethereal noble robe, body dissolving into luminous cyan mist. Floating in a ruined ballroom with a broken window and distant moon, wistful threatening atmosphere, no solid armor or skeleton face."
+    },
+    {
+      "id": "wolf",
+      "file": "public/assets/bestiary/wolf.webp",
+      "subject": "A natural gray wolf with intelligent amber eyes, dense gray and cream fur, alert upright ears and closed mouth, three-quarter head and chest. Standing in a snow-dusted pine forest at pale winter dawn. Anatomically real wolf, no clothing or armor, subtle breath in cold air."
+    },
+    {
+      "id": "dire-wolf",
+      "file": "public/assets/bestiary/dire-wolf.webp",
+      "subject": "An enormous dark charcoal dire wolf with a massive blocky head, scar across the muzzle, thick ruff, powerful shoulders, icy yellow eyes and bared teeth. Ancient cedar trunks and a shattered wooden fence establish large scale, stormy twilight and wet fur, no armor or jewelry."
+    },
+    {
+      "id": "giant-spider",
+      "file": "public/assets/bestiary/giant-spider.webp",
+      "subject": "A giant dark brown and emerald hunting spider with eight glossy eyes, hairy mandibles and clearly eight long legs, front three-quarter close view showing head and upper body with legs entering frame. Dewy layered webs strung across a cavern opening with roots, subtle cool teal light, anatomically spider-shaped and no humanoid body."
+    },
+    {
+      "id": "giant-rat",
+      "file": "public/assets/bestiary/giant-rat.webp",
+      "subject": "A giant scruffy brown rat with a pointed snout, pink nose, round ears, long fine whiskers and sharp incisors, hunched upper body and paws on a damp brick ledge. Flooded medieval sewer, reflections from a round daylight grate, earthy muted tones. Animal anatomy, no clothing."
+    },
+    {
+      "id": "brown-bear",
+      "file": "public/assets/bestiary/brown-bear.webp",
+      "subject": "A powerful brown bear with shaggy dark umber fur, small rounded ears, deep-set eyes and broad muzzle, calm but imposing, head and full upper shoulders seen three-quarter. Rocky riverbank with salmon-colored dusk reflected on rushing water and autumn birches. Animal anatomy, no armor, no anthropomorphism."
+    },
+    {
+      "id": "stirge",
+      "file": "public/assets/bestiary/stirge.webp",
+      "subject": "A stirge: a small leathery-winged bloodsucking fantasy beast with a long rigid needle-like proboscis, six hooked insect legs, a compact furry batlike body and tiny beady black eyes. Hovering three-quarter close-up above reeds in a misty bog at reddish dusk, wings visibly separate and spread, no blood."
+    },
+    {
+      "id": "ankheg",
+      "file": "public/assets/bestiary/ankheg.webp",
+      "subject": "An ankheg: a massive segmented orange-brown chitinous burrowing insect monster, broad armored head, huge opposing serrated mandibles, long antennae, multifaceted dark eyes and hooked digging forelegs. Rising from cracked farmland soil with falling clods, wheat stubble and a distant barn under clouded daylight. No humanoid torso."
+    },
+    {
+      "id": "cockatrice",
+      "file": "public/assets/bestiary/cockatrice.webp",
+      "subject": "A cockatrice: a small aggressive rooster-headed dragonlike beast with a red comb, sharp beak, scaled serpentine neck, leathery bat wings and a curling reptilian tail, sickly green and bronze feathers and scales. Perched on a crumbling orchard wall at bright misty dawn, profile showing unmistakable rooster face and reptilian body."
+    },
+    {
+      "id": "harpy",
+      "file": "public/assets/bestiary/harpy.webp",
+      "subject": "An adult female harpy with a fierce angular human face, tangled black hair, bare scaled bird shoulders transitioning to brown feathered wings, taloned bird feet, and modest layered plumage naturally covering her torso. Clinging to a coastal cliff ledge, churning sea and gulls, dramatic gray wind and blue-green palette, no leather armor."
+    },
+    {
+      "id": "worg",
+      "file": "public/assets/bestiary/worg.webp",
+      "subject": "A worg: a huge sinister wolf-like beast with coarse black-brown fur, broad heavy muzzle, unnatural cunning red-brown eyes, low jagged ears and oversized fangs. Hunched head and massive shoulders, holding a watchful snarling expression. Burnt woodland with drifting ash and distant amber embers, no armor or rider, no gore."
+    },
+    {
+      "id": "gelatinous-cube",
+      "file": "public/assets/bestiary/gelatinous-cube.webp",
+      "subject": "A gelatinous cube: a large almost perfectly cubical transparent pale-aqua ooze with softly rippling clear surfaces, suspended old coins and a corroded metal helmet visible inside, no face or eyes. Three-quarter view showing three crisp translucent cube faces filling a narrow flagstone dungeon corridor, reflected blue light and wet stone, ominous luminous edges."
+    },
+    {
+      "id": "animated-armor",
+      "file": "public/assets/bestiary/animated-armor.webp",
+      "subject": "An animated empty suit of medieval plate armor with a closed narrow-visored helmet, dark empty interior, dented silver steel, engraved geometric edges and a faded burgundy cloth tabard, holding a vertical longsword, no living face or glowing eyes. Upright half-body portrait in a dust-filled abandoned armory, slanted afternoon light."
+    },
+    {
+      "id": "gargoyle",
+      "file": "public/assets/bestiary/gargoyle.webp",
+      "subject": "A menacing gargoyle carved from weathered gray limestone, broad demonic animal face with blunt horns, heavy brow, pointed ears, stony bat wings and clawed hands, cracks with lichen, no clothing or equipment. Crouching on a high cathedral parapet above a rainy medieval city at blue hour, dramatic stone textures."
+    }
+  ]
+}

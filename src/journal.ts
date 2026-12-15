@@ -15,10 +15,19 @@ import { safeAssetPath, staticImage } from './media-paths.ts';
 
 export const journalKinds: Record<JournalKind, string> = {
   npc: 'NPC',
+  monster: 'Mostro',
   place: 'Luogo',
   item: 'Oggetto',
   event: 'Evento',
 };
+export const newJournalTitles: Record<JournalKind, string> = {
+  npc: 'Nuovo NPC',
+  monster: 'Nuovo mostro',
+  place: 'Nuovo luogo',
+  item: 'Nuovo oggetto',
+  event: 'Nuovo evento',
+};
+export const isCharacterKind = (kind: JournalKind) => kind === 'npc' || kind === 'monster';
 export const attitudes: Record<Attitude, { label: string; glyph: string; color: string }> = {
   friendly: { label: 'Amichevole', glyph: '✦', color: '#c6f34a' },
   neutral: { label: 'Neutrale', glyph: '●', color: '#76cfff' },
@@ -71,6 +80,7 @@ export function validJournalEntry(value: unknown): value is JournalEntry {
         e.stats.maxHp <= 99999 &&
         e.stats.hp <= e.stats.maxHp &&
         typeof e.stats.loot === 'string' &&
+        (e.stats.cr === undefined || (typeof e.stats.cr === 'string' && e.stats.cr.length <= 20)) &&
         (e.stats.defeated === undefined || typeof e.stats.defeated === 'boolean')))
   );
 }
@@ -141,12 +151,12 @@ export function newJournalEntry(
     e.description = (entity as Creature).notes || '';
     if (owner.kind === 'creatures') {
       const c = entity as Creature;
-      e.kind = 'npc';
+      e.kind = kind === 'monster' ? 'monster' : 'npc';
       e.stats = { ac: c.ac, hp: c.hp, maxHp: c.maxHp, loot: c.loot, defeated: c.defeated };
     } else if (owner.kind === 'pins') e.kind = 'place';
     else if (owner.kind === 'markers') e.kind = (entity as Marker).kind === 'npc' ? 'npc' : 'item';
   }
-  if (e.kind === 'npc') e.stats ||= { ac: 10, hp: 10, maxHp: 10, loot: '', defeated: false };
+  if (isCharacterKind(e.kind)) e.stats ||= { ac: 10, hp: 10, maxHp: 10, loot: '', defeated: false };
   return e;
 }
 export function journalAssets(entry: JournalEntry) {
