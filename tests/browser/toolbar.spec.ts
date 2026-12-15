@@ -294,3 +294,90 @@ test('map clipboard preserves entity geometry and undo; Delete stays disabled du
   await page.keyboard.press('Delete');
   await expect(page.locator('#notes-editor')).toHaveValue('Appunti protetti');
 });
+
+test('personal library distinguishes collections, exports provenance and rejects conflicting collection IDs atomically', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.locator('#bestiary-actions-trigger').click();
+  await page.locator('#bestiary-actions [data-action=load-bestiary]').click();
+  await page.locator('[data-beast-action=starter]').click();
+  await expect(page.locator('#bestiary-dialog strong')).toHaveText('32');
+  const beast = {
+    id: 'test-zombie',
+    name: 'Zombie',
+    englishName: 'Zombie',
+    category: 'undead',
+    cr: '1/4',
+    ac: 8,
+    hp: 22,
+    description: 'Synthetic test fixture',
+    notes: '',
+    source: 'Test fixture',
+    incomplete: false,
+  };
+  const pack = {
+    format: 'gitrealms-bestiary',
+    version: 1,
+    name: 'Test',
+    attribution: 'Test attribution',
+    collection: { id: 'test-2024', name: 'Test 2024', edition: '2024', version: '1.0.0' },
+    entries: [beast],
+  };
+  const upload = async (value: unknown) => {
+    const chooser = page.waitForEvent('filechooser');
+    await page.locator('[data-beast-action=import]').click();
+    await (
+      await chooser
+    ).setFiles({
+      name: 'collection.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(value)),
+    });
+  };
+  await upload(pack);
+  await expect(page.locator('#bestiary-dialog strong')).toHaveText('33');
+  // Even earlier requests in this batch must roll back if a later record conflicts.
+  await upload({
+    ...pack,
+    collection: { ...pack.collection, id: 'conflicting' },
+    entries: [{ ...beast, id: 'must-rollback' }, beast],
+  });
+  await expect(page.locator('#toast')).toContainText('Un’altra collection usa già questo ID');
+  await page.locator('[data-beast-action=library]').click();
+  await expect(page.locator('#beast-select option')).toHaveCount(33);
+  await page.locator('#beast-collection').selectOption('test-2024');
+  await expect(page.locator('#beast-select option')).toHaveCount(1);
+  await expect(page.locator('#beast-preview')).toContainText('Test 2024');
+  const download = page.waitForEvent('download');
+  await page.locator('[data-beast-action=export]').click();
+  const saved = await download;
+  const path = await saved.path();
+  const { readFile } = await import('node:fs/promises');
+  const exported = JSON.parse(await readFile(path!, 'utf8'));
+  expect(exported.entries).toHaveLength(33);
+  expect(exported.entries.find((entry: any) => entry.id === 'test-zombie').collection.id).toBe(
+    'test-2024',
+  );
+  expect(exported.entries.some((entry: any) => entry.id === 'must-rollback')).toBe(false);
+  await page.locator('[data-beast-action=new]').click();
+  await page.locator('#beast-form [name=name]').fill('Creatura personale');
+  await page.locator('#beast-form [name=cr]').fill('1');
+  await page.locator('#beast-form [name=ac]').fill('12');
+  await page.locator('#beast-form [name=hp]').fill('20');
+  await page.locator('#beast-form button[type=submit]').click();
+  await expect(page.locator('#beast-collection')).toHaveValue('@personal');
+  await expect(page.locator('#beast-select option:checked')).toContainText('Creatura personale');
+
+  await page.locator('[data-beast-action=close]').first().click();
+  await page.reload();
+  await page.locator('#welcome [data-action=demo]').click();
+  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await page.locator('#create-element').click();
+  await page.locator('#create-menu [data-tool=monster]').click();
+  await page.locator('#beast-collection').selectOption('DND-2014-Starter');
+  await expect(page.locator('#beast-select option')).toHaveCount(32);
+  await page.locator('#beast-search').fill('Zombie');
+  await expect(page.locator('#beast-select option')).toHaveCount(1);
+  await expect(page.locator('#beast-preview')).toContainText('D&D 2014');
+});

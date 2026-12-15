@@ -159,3 +159,5 @@ Open **Bestiary → Load → Import SRD 5.1 starter**: 32 usable creatures with 
 With **Select**, Ctrl/⌘ C/V copies and pastes elements within the same campaign; Delete removes them. NPC/place copies share their canonical profile, monsters get independent profiles. Paste and delete support undo/redo. Click inside a spell area to select it. See the in-app manual for details.
 
 Reference content is maintained separately in [GitRealms/Bestiary](https://github.com/GitRealms/Bestiary), with one folder per collection and portable JSON packs. The application bundles a pinned starter copy for offline use.
+
+The **Collection** selector separates loaded catalogs and personal templates, including creatures with matching names. Exports retain provenance and edition. An ID already used by another collection rejects the entire import without partial changes.

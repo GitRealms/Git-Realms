@@ -682,6 +682,9 @@ oppure	or
 Crea una creatura solo sulla mappa	Create a creature only on this map
 Creatura personalizzata	Custom creature
 Bestiario troppo grande (massimo 64 MB).	Bestiary too large (maximum 64 MB).
+Personali	Personal
+Tutte le collection	All collections
+Un’altra collection usa già questo ID. Nessun dato importato.	Another collection already uses this ID. Nothing was imported.
 `
     .trim()
     .split('\n')

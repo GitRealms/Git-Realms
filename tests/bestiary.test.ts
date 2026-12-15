@@ -171,3 +171,47 @@ test('bundled portraits are portable, populate older starter imports and respect
   assert.equal(restored.entries[1].portrait, undefined);
   assert.equal(restored.entries[1].portraitHidden, true);
 });
+
+test('collection identity survives mixed-library export, legacy starter reads and campaign instances', () => {
+  const old = starterBestiary();
+  delete old.collection;
+  for (const beast of old.entries) delete beast.collection;
+  const migrated = parseBestiary(old);
+  assert.equal(migrated.entries[0].collection!.id, 'DND-2014-Starter');
+  const custom = { ...old.entries[0], id: 'my-creature' };
+  const modern = parseBestiary({
+    ...old,
+    collection: {
+      id: 'test-2024',
+      name: 'Test collection 2024',
+      edition: '2024',
+      version: '2.0.0',
+    },
+    entries: [custom],
+  });
+  assert.equal(modern.entries[0].collection!.edition, '2024');
+  const mixed = parseBestiary({ ...old, entries: [migrated.entries[0], modern.entries[0]] });
+  assert.deepEqual(
+    mixed.entries.map((beast) => beast.collection!.id),
+    ['DND-2014-Starter', 'test-2024'],
+  );
+  assert.deepEqual(parseBestiary(JSON.parse(JSON.stringify(mixed))), mixed);
+  const instance = beastEntry(modern.entries[0], 'instance');
+  assert.match(instance.personality, /Collection: Test collection 2024 · v2.0.0/);
+  assert.equal(validJournalEntry(instance), true);
+  for (const collection of [
+    { id: '__proto__', name: 'Bad' },
+    { id: '../escape', name: 'Bad' },
+    { id: 'bad', name: '' },
+    { id: 'bad', name: 'Bad', edition: 2024 },
+  ]) {
+    assert.throws(() => parseBestiary({ ...old, collection }));
+    assert.throws(() => parseBestiary({ ...old, entries: [{ ...custom, collection }] }));
+  }
+});
+test('maximum allowed template text always fits a valid campaign profile', () => {
+  const template = starterBestiary().entries[0];
+  template.notes = 'n'.repeat(80000);
+  template.source = 's'.repeat(10000);
+  assert.equal(validJournalEntry(beastEntry(template, 'long-text')), true);
+});

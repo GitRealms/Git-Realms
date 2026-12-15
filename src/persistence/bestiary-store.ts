@@ -1,4 +1,4 @@
-import { parseBestiary, srdAttribution, withStarterPortraits } from '../bestiary.ts';
+import { parseBestiary, srdAttribution, withStarterPortraits, collectionFor } from '../bestiary.ts';
 import type { BeastTemplate, BestiaryPack } from '../bestiary.ts';
 const open = () =>
   new Promise<IDBDatabase>((resolve, reject) => {
@@ -48,11 +48,26 @@ export async function importBestiary(pack: BestiaryPack) {
   try {
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(['creatures', 'credits'], 'readwrite');
-      for (const entry of valid.entries) tx.objectStore('creatures').put(entry);
+      let conflict: Error | undefined;
+      for (const entry of valid.entries) {
+        const store = tx.objectStore('creatures');
+        const request = store.get(entry.id);
+        request.onsuccess = () => {
+          const existing = request.result as BeastTemplate | undefined;
+          const previous = existing && collectionFor(existing);
+          if (previous && entry.collection && previous.id !== entry.collection.id) {
+            conflict = new Error('Un’altra collection usa già questo ID. Nessun dato importato.');
+            tx.abort();
+            return;
+          }
+          store.put(entry);
+        };
+      }
       if (valid.attribution) tx.objectStore('credits').put(valid.attribution, valid.attribution);
       tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject(tx.error || new Error('Importazione bestiario interrotta.'));
+      tx.onerror = () => reject(conflict || tx.error);
+      tx.onabort = () =>
+        reject(conflict || tx.error || new Error('Importazione bestiario interrotta.'));
     });
   } finally {
     db.close();

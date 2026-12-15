@@ -317,3 +317,5 @@ Dal menu superiore apri **Bestiario → Carica → Importa base SRD 5.1**: 32 cr
 Con **Seleziona**, Ctrl/⌘ C/V copia e incolla elementi nella stessa campagna e Canc li elimina. Le copie di NPC/luoghi riusano la scheda; i mostri hanno una nuova scheda. Entrambe le operazioni supportano annulla/ripristina. Le aree incantesimo si selezionano cliccando al loro interno. Il manuale in app spiega comandi e limiti.
 
 Il catalogo dei contenuti è mantenuto separatamente in [GitRealms/Bestiary](https://github.com/GitRealms/Bestiary), con una cartella per collection e pacchetti JSON portabili. L’app include una copia iniziale per l’uso offline.
+
+Il selettore **Collection** distingue i cataloghi caricati e i modelli personali, anche se hanno creature con lo stesso nome. Provenienza ed edizione si conservano nelle esportazioni; un ID già usato da un’altra collection blocca tutta l’importazione senza modifiche parziali.

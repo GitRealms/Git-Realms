@@ -2,6 +2,37 @@ import starter from './data/bestiary-srd51.json' with { type: 'json' };
 import { newJournalEntry } from './journal.ts';
 import type { JournalEntry } from './types.ts';
 
+export interface BestiaryCollection {
+  id: string;
+  name: string;
+  edition?: string;
+  version?: string;
+}
+const starterCollection: BestiaryCollection = {
+  id: 'DND-2014-Starter',
+  name: 'D&D 2014 · Starter',
+  edition: '2014',
+  version: '0.1.0',
+};
+const starterIds = new Set(starter.entries.map((beast) => beast.id));
+function validCollection(v: unknown): v is BestiaryCollection {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
+  const c = v as BestiaryCollection;
+  return (
+    typeof c.id === 'string' &&
+    /^[A-Za-z0-9._-]{1,200}$/.test(c.id) &&
+    !['__proto__', 'prototype', 'constructor'].includes(c.id) &&
+    typeof c.name === 'string' &&
+    !!c.name.trim() &&
+    c.name.length <= 200 &&
+    [c.edition, c.version].every(
+      (value) => value === undefined || (typeof value === 'string' && value.length <= 100),
+    )
+  );
+}
+/** Known starter IDs retain their collection when opening pre-collection browser libraries. */
+export const collectionFor = (beast: BeastTemplate): BestiaryCollection | undefined =>
+  beast.collection || (starterIds.has(beast.id) ? starterCollection : undefined);
 export interface BeastTemplate {
   id: string;
   name: string;
@@ -14,6 +45,7 @@ export interface BeastTemplate {
   notes: string;
   source: string;
   incomplete: boolean;
+  collection?: BestiaryCollection;
   /** Portable bitmap only. Never fetch an imported external URL. */
   portrait?: string;
   /** Explicitly removed default art must not reappear when reopening the library. */
@@ -25,10 +57,12 @@ export interface BestiaryPack {
   name: string;
   attribution: string;
   entries: BeastTemplate[];
+  collection?: BestiaryCollection;
 }
 export const maxBestiaryBytes = 64 * 1024 * 1024;
 export const srdAttribution = starter.attribution;
-export const starterBestiary = (): BestiaryPack => structuredClone(starter) as BestiaryPack;
+export const starterBestiary = (): BestiaryPack =>
+  parseBestiary({ ...starter, collection: starterCollection });
 export const validBeast = (v: unknown): v is BeastTemplate => {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
   const b = v as BeastTemplate;
@@ -36,13 +70,14 @@ export const validBeast = (v: unknown): v is BeastTemplate => {
     ['id', 'name', 'englishName', 'category', 'cr', 'description', 'notes', 'source'].every(
       (k) =>
         typeof (v as Record<string, unknown>)[k] === 'string' &&
-        (v as Record<string, string>)[k].length <= (k === 'notes' ? 100000 : 10000),
+        (v as Record<string, string>)[k].length <= (k === 'notes' ? 80000 : 10000),
     ) &&
     b.id.length > 0 &&
     b.id.length < 500 &&
     b.name.trim().length > 0 &&
     !['__proto__', 'prototype', 'constructor'].includes(b.id) &&
     typeof b.incomplete === 'boolean' &&
+    (b.collection === undefined || validCollection(b.collection)) &&
     (b.ac === null ? b.incomplete : Number.isInteger(b.ac) && b.ac >= 0 && b.ac <= 100) &&
     (b.hp === null ? b.incomplete : Number.isInteger(b.hp) && b.hp > 0 && b.hp <= 99999) &&
     (b.incomplete || !!b.cr.trim()) &&
@@ -67,10 +102,26 @@ export function parseBestiary(value: unknown): BestiaryPack {
     !Array.isArray(p.entries) ||
     p.entries.length > 2000 ||
     !p.entries.every(validBeast) ||
+    (p.collection !== undefined && !validCollection(p.collection)) ||
     new Set(p.entries.map((b) => b.id)).size !== p.entries.length
   )
     throw new Error('Bestiario non valido. Nessun dato importato.');
-  return structuredClone(p);
+  const result = structuredClone(p);
+  result.entries = result.entries.map((beast) => {
+    const collection = beast.collection || result.collection || collectionFor(beast);
+    if (!collection) return beast;
+    // Only the known catalog metadata is carried into personal libraries.
+    return {
+      ...beast,
+      collection: {
+        id: collection.id,
+        name: collection.name,
+        ...(collection.edition ? { edition: collection.edition } : {}),
+        ...(collection.version ? { version: collection.version } : {}),
+      },
+    };
+  });
+  return result;
 }
 /** An instance has its own identity, HP and notes; it cannot edit the library template. */
 export function beastEntry(template: BeastTemplate, id: string): JournalEntry {
@@ -82,6 +133,9 @@ export function beastEntry(template: BeastTemplate, id: string): JournalEntry {
   e.description = template.description;
   e.personality =
     template.notes +
+    (template.collection
+      ? `\n\nCollection: ${template.collection.name}${template.collection.version ? ` · v${template.collection.version}` : ''}`
+      : '') +
     (template.source ? `\n\n${template.source}` : '') +
     (template.source === 'SRD 5.1 · CC BY 4.0' ? `\n${srdAttribution}` : '');
   e.attitude = 'hostile';
