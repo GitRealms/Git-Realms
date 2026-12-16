@@ -627,7 +627,9 @@ export class Stage {
     ) => {
       ctx.save();
       ctx.translate(item.x * w, item.y * h);
-      ctx.globalAlpha = secret ? 0.65 : 1;
+      // Symbols, portraits and numbers face the screen, independently of map rotation.
+      ctx.rotate(-this.transform.angle);
+      ctx.globalAlpha = 1;
       ctx.shadowColor = '#0009';
       ctx.shadowBlur = 6 / scale;
       ctx.fillStyle = '#1b2025';
@@ -701,10 +703,12 @@ export class Stage {
     const attitudeBadge = (item: Point, attitude: { color: string; glyph: string }) => {
       if (this.player) return;
       ctx.save();
+      ctx.translate(item.x * w, item.y * h);
+      ctx.rotate(-this.transform.angle);
       ctx.fillStyle = attitude.color;
       ctx.font = `bold ${11 / scale}px system-ui`;
       ctx.textAlign = 'center';
-      ctx.fillText(attitude.glyph, item.x * w + 12 / scale, item.y * h + 15 / scale);
+      ctx.fillText(attitude.glyph, 12 / scale, 15 / scale);
       ctx.restore();
     };
     for (const d of this.map!.doors) {
