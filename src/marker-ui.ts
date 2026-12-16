@@ -33,7 +33,7 @@ function detailFields(kind: MarkerKind, details: Marker['details']) {
 export function markerEditorHTML(marker: Marker) {
   return `<label class="form-field">Nome<input name="name" value="${e(marker.name || '')}" required maxlength="100"></label><label class="form-field">Tipo<select name="kind">${options(
     Object.entries(markerDefinitions)
-      .filter(([kind]) => marker.kind === 'trap' || kind !== 'trap')
+      .filter(([kind]) => (marker.kind === 'trap' ? kind === 'trap' : kind !== 'trap'))
       .map(([k, v]) => [k, v.label]),
     marker.kind || 'trap',
   )}</select></label><div id="marker-detail-fields">${detailFields(marker.kind || 'trap', marker.kind === 'trap' ? trapDetails(marker) : marker.details || markerDefinitions[marker.kind || 'trap'].defaults())}</div>${memo('Note del Master', 'notes', marker.notes || '')}<p class="file-warning">Note e NPC restano riservati al Master.</p>`;

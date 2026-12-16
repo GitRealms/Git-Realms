@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect, campaignAction, type Page } from './fixtures.ts';
+import { dismiss } from './fixtures.ts';
 
 // Discrete colors make actual SVG playback observable through the Player fog layer.
 function animatedSvg() {
@@ -134,7 +135,7 @@ test('handout preview is private, presentation reconnects and returns to the exa
   await player.setViewportSize({ width: 1440, height: 1000 });
   await player.reload();
   await expect(player.locator('#player-handout')).toBeVisible();
-  await page.keyboard.press('Escape');
+  await dismiss(page);
   await expect(page.locator('#handout-status')).toBeVisible();
   await expect(page.locator('#handout-title')).toContainText('Lettera segreta');
   await page.locator('#handout-status [data-action=stop-handout]').click();
@@ -152,7 +153,7 @@ test('handout preview is private, presentation reconnects and returns to the exa
   await page.locator('.media-card').click();
   await page.locator('#media-present').click();
   await expect(player.locator('#player-handout')).toBeVisible();
-  await page.keyboard.press('Escape');
+  await dismiss(page);
   await expect(page.locator('#handout-status')).toBeVisible();
   await page.screenshot({ path: 'test-results/handouts-master.png', fullPage: true });
   await player.screenshot({ path: 'test-results/handout-player.png' });
@@ -411,7 +412,7 @@ test('gallery deletion confirms, stops a presented image and persists to cache a
   await expect(page.locator('.media-card')).toHaveCount(0);
   await expect(player.locator('#player-handout')).toBeHidden();
   await expect(player.locator('#curtain')).toBeHidden();
-  await page.keyboard.press('Escape');
+  await dismiss(page);
   await saved(page);
   await page.locator('[data-action=campaign-menu]').click();
   const downloading = page.waitForEvent('download');
@@ -476,14 +477,14 @@ test('new effects accept SVG only, support CSS animation, and protect assets use
   await page.locator('.media-card').click();
   await page.locator('#media-delete').click();
   await expect(page.locator('#toast')).toContainText('Il file è usato');
-  await page.keyboard.press('Escape');
+  await dismiss(page);
   await page.locator('[data-action=undo]').click();
   await expect(page.locator('.animated-effect')).toHaveCount(0);
   await page.locator('.rail [data-action=media]').click();
   await page.locator('.media-card').click();
   await page.locator('#media-delete').click();
   await expect(page.locator('#toast')).toContainText('Il file è usato');
-  await page.keyboard.press('Escape');
+  await dismiss(page);
   await saved(page);
   await page.reload();
   await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
@@ -505,7 +506,7 @@ test('ZIP retains gallery animations imported without ever placing them on a map
     .locator('#media-input')
     .setInputFiles({ name: 'Unused.svg', mimeType: 'image/svg+xml', buffer: animatedSvg() });
   await expect(page.locator('.media-card')).toHaveCount(1);
-  await page.keyboard.press('Escape');
+  await dismiss(page);
   expect((await saved(page)).effects).toHaveLength(0);
   await page.locator('[data-action=campaign-menu]').click();
   const downloading = page.waitForEvent('download');

@@ -53,6 +53,7 @@ export function createJournalDrawer(parent: HTMLElement, options: Options) {
   const body = get('#journal-body');
   const form = get<HTMLFormElement>('#journal-form');
   const chooser = document.createElement('dialog');
+  chooser.addEventListener('cancel', (event) => event.preventDefault());
   chooser.className = 'journal-dialog';
   document.body.append(chooser);
   let initial: JournalEntry | null = null;
@@ -293,7 +294,7 @@ export function createJournalDrawer(parent: HTMLElement, options: Options) {
       const existing = Object.values(options.campaign().journal || {}).filter(
         (entry) => entry.id !== d.id && entry.kind === d.kind && d.kind !== 'monster',
       );
-      body.innerHTML = `${target?.fresh && d.kind !== 'monster' ? `<label class="journal-field">Collega una scheda esistente<select id="journal-binding"><option value="">${tr(newJournalTitles[d.kind])}</option>${existing.map((entry) => `<option data-user-text value="${e(entry.id)}">${e(entry.name)}</option>`).join('')}</select></label>` : ''}<div class="journal-portrait-row"><div class="journal-portrait">${d.portrait && file(d.portrait) ? `<img src="${e(url(d.portrait))}" alt="${e(d.name)}">` : `<span>${icon(isCharacterKind(d.kind) ? 'creature' : 'book')}</span>`}</div><div><span class="journal-muted">${isCharacterKind(d.kind) ? 'Ritratto del personaggio' : 'Immagine della scheda'}</span><div class="journal-portrait-actions">${d.portrait ? button('Mostra ai giocatori', 'portrait-present') : ''}${button(d.portrait ? 'Cambia immagine' : 'Carica immagine', 'portrait-upload', 'text-button')}${d.portrait ? button('Rimuovi immagine', 'portrait-remove', 'text-button') : ''}</div></div></div>${area('Descrizione breve', 'description', d.description)}<div class="journal-grid">${input('Nome', 'name', d.name, 'text', 'required maxlength="200"')}<div class="journal-field"><span>Tipo</span><strong>${tr(journalKinds[d.kind])}</strong></div>${input('Ruolo', 'role', d.role)}${
+      body.innerHTML = `${target?.fresh && d.kind !== 'monster' ? `<label class="journal-field">Collega una scheda esistente<select id="journal-binding"><option value="">${tr(newJournalTitles[d.kind])}</option>${existing.map((entry) => `<option data-user-text value="${e(entry.id)}">${e(entry.name)}</option>`).join('')}</select></label>` : ''}<div class="journal-portrait-row"><div class="journal-portrait">${d.portrait && file(d.portrait) ? `<img src="${e(url(d.portrait))}" alt="${e(d.name)}">` : `<span>${icon(isCharacterKind(d.kind) ? 'creature' : 'book')}</span>`}</div><div><span class="journal-muted">${isCharacterKind(d.kind) ? 'Ritratto del personaggio' : 'Immagine della scheda'}</span><div class="journal-portrait-actions">${d.portrait ? button('Mostra ai giocatori', 'portrait-present') : ''}${button(d.portrait ? 'Cambia immagine' : 'Carica immagine', 'portrait-upload', 'text-button')}${d.portrait ? button('Rimuovi immagine', 'portrait-remove', 'text-button') : ''}</div></div></div>${isCharacterKind(d.kind) ? `<label class="journal-checkbox"><input type="checkbox" name="showOnMap" ${d.showOnMap ? 'checked' : ''}>${tr('Mostra il pin sulla mappa dei giocatori')}</label><p class="journal-muted">${tr('Condivide solo ritratto o simbolo, coperto dalla nebbia. Nome, statistiche e note restano privati. Vale per tutti i pin collegati a questa scheda.')}</p>` : ''}${area('Descrizione breve', 'description', d.description)}<div class="journal-grid">${input('Nome', 'name', d.name, 'text', 'required maxlength="200"')}<div class="journal-field"><span>Tipo</span><strong>${tr(journalKinds[d.kind])}</strong></div>${input('Ruolo', 'role', d.role)}${
         isCharacterKind(d.kind)
           ? `<label class="journal-field">Atteggiamento verso il gruppo<select name="attitude">${Object.entries(
               attitudes,
@@ -355,7 +356,8 @@ export function createJournalDrawer(parent: HTMLElement, options: Options) {
       return;
     }
     if (!draft) return;
-    if (input.name === 'newFact') newFact = input.value;
+    if (input.name === 'showOnMap') draft.showOnMap = input.checked;
+    else if (input.name === 'newFact') newFact = input.value;
     else if (input.dataset.journalFact) {
       const fact = draft.facts.find((f) => f.id === input.dataset.journalFact);
       if (fact) fact.text = input.value;

@@ -82,19 +82,27 @@ export function mountTopMenus() {
   }
 }
 export function mountCreationMenu() {
-  const trigger = document.querySelector<HTMLButtonElement>('#create-element')!;
-  const menu = document.querySelector<HTMLElement>('#create-menu')!;
-  const control = mountPopoverMenu(trigger, menu, 'right');
+  const controls = [
+    { trigger: '#create-element', menu: '#create-menu', label: 'Aggiungi pin' },
+    { trigger: '#create-area', menu: '#create-area-menu', label: 'Aggiungi area' },
+  ].map((group) => {
+    const trigger = document.querySelector<HTMLButtonElement>(group.trigger)!;
+    const menu = document.querySelector<HTMLElement>(group.menu)!;
+    return { ...group, trigger, menu, control: mountPopoverMenu(trigger, menu, 'right') };
+  });
   return {
-    ...control,
+    close: () => controls.map((g) => g.control.close()).some(Boolean),
+    isOpen: () => controls.some((g) => g.control.isOpen()),
     update(tool: Tool) {
-      const active = creationTools.find((item) => item.id === tool);
-      trigger.classList.toggle('active', !!active);
-      trigger.title = active
-        ? `${tr('Aggiungi elemento')} · ${tr(active.label)}`
-        : tr('Aggiungi elemento');
-      for (const item of menu.querySelectorAll<HTMLElement>('[data-tool]'))
-        item.setAttribute('aria-checked', String(item.dataset.tool === tool));
+      for (const { trigger, menu, label } of controls) {
+        const active = creationTools.find(
+          (item) => item.id === tool && menu.querySelector(`[data-tool="${item.id}"]`),
+        );
+        trigger.classList.toggle('active', !!active);
+        trigger.title = active ? `${tr(label)} · ${tr(active.label)}` : tr(label);
+        for (const item of menu.querySelectorAll<HTMLElement>('[data-tool]'))
+          item.setAttribute('aria-checked', String(item.dataset.tool === tool));
+      }
     },
   };
 }

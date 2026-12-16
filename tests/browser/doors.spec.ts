@@ -1,4 +1,5 @@
 import { test, expect, chooseTool, type Page } from './fixtures.ts';
+import { dismiss } from './fixtures.ts';
 async function ready(page: Page) {
   await page.goto('/');
   await page.locator('#welcome [data-action=demo]').click();
@@ -42,7 +43,7 @@ async function saved(page: Page) {
   });
 }
 async function open(page: Page, id: string) {
-  await page.keyboard.press('Escape');
+  await dismiss(page);
   await page.locator('[data-tab=entities]').click();
   await page.locator(`[data-entity=doors][data-id="${id}"]`).click();
   await expect(page.locator('[data-door-controls]')).toBeVisible();
@@ -150,7 +151,7 @@ test('jamb handles align one door, drafts cancel and attached traps share one ow
   const door = map.doors.at(-1),
     id = door.id;
   await drag(page, [0.35, 0.6], [0.35, 0.7]);
-  await page.keyboard.press('Escape');
+  await dismiss(page);
   map = await saved(page);
   expect(map.doors).toHaveLength(4);
   const aligned = map.doors.find((d: any) => d.id === id);
@@ -178,7 +179,7 @@ test('jamb handles align one door, drafts cancel and attached traps share one ow
     await page.mouse.click(p.x, p.y);
   }
   await page.keyboard.press('Enter');
-  await page.keyboard.press('Escape');
+  await dismiss(page);
   map = await saved(page);
   const area = map.doors.find((d: any) => d.id === id).components.trap.area;
   expect(area.shape).toBe('polygon');
@@ -251,7 +252,7 @@ test('map selection, dragging and jamb alignment stay direct while cards and fog
   await expect(page.locator('[data-door-controls]')).toBeVisible();
   await drag(page, [0.325, 0.65], [0.4, 0.7]);
   expect(await current()).toEqual(moved);
-  await page.keyboard.press('Escape');
+  await dismiss(page);
   await page.locator('[data-tab=entities]').click();
   await page.locator('[data-entity=creatures][data-id=creature-1]').click();
   await expect(page.locator('#journal-drawer')).toBeVisible();
@@ -267,7 +268,7 @@ test('map selection, dragging and jamb alignment stay direct while cards and fog
   await page.mouse.click(p.x, p.y);
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-door-controls]')).toBeVisible();
-  await page.keyboard.press('Escape');
+  await dismiss(page);
   await page.mouse.click(p.x, p.y);
   await page.locator('#contextbar [data-action=edit-selected]').click();
   await expect(page.locator('[data-door-controls]')).toBeVisible();

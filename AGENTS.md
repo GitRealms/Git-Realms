@@ -5,7 +5,7 @@
 Preferire, dove possibile, meno pulsanti d’azione e più controlli che descrivono lo stato dell’elemento.
 
 - Usare checkbox per caratteristiche facoltative (es. trappola associata a una porta) e radio/select per stati alternativi (es. aperta, chiusa, bloccata).
-- Raccogliere la configurazione dello stesso elemento in un unico pop-up, con un solo **Salva**. I controlli modificano una bozza; **Annulla** ed Esc la scartano.
+- Raccogliere la configurazione dello stesso elemento in un unico pop-up, con un solo **Salva**. I controlli modificano una bozza; **Annulla** e la X la scartano. I modal non si chiudono con clic sullo spazio vuoto o sullo sfondo, né con Esc; i menu e i gesti sulla mappa mantengono Esc.
 - Applicare e sincronizzare lo stato ai giocatori soltanto dopo Salva, con una sola modifica annullabile. Non aggiungere pulsanti separati per ogni cambio di stato quando basta un controllo nel modulo.
 - Tenere indipendenti meccanica e visibilità: aprire una porta non fa scattare una trappola; rivelare la porta non rivela la trappola. Indicare chiaramente cosa vedono i giocatori.
 - Mostrare soltanto i campi pertinenti alle caratteristiche abilitate e raccogliere i dettagli meno frequenti in sezioni espandibili.
@@ -29,3 +29,6 @@ Questa è una preferenza di progettazione, non un obbligo di convertire indiscri
 - Drawer sovrapposto, largo circa metà finestra, testo principale a 16 px, espansione facoltativa e quattro tab: Scheda, Situazione, Materiali, Legami. L’apertura non cambia l’inquadratura. Salva/Annulla sempre raggiungibili; una sola bozza tra le tab.
 - I file caricati nella bozza entrano nella campagna solo al salvataggio. Immagini e PDF si mostrano con un comando esplicito dalla scheda. Trasmettere solo il file scelto; nessuna informazione dell’NPC. Il comando per chiudere la presentazione resta raggiungibile anche col drawer aperto.
 - Atteggiamenti NPC: amichevole verde ✦, neutrale azzurro ●, ostile rosso ◆; colore e simbolo insieme, solo al Master.
+
+- Creazione distinta in Aggiungi pin (NPC, Creatura, Porta, Tesoro, Pericolo, Info) e Aggiungi area (Trappola, Area incantesimo). Tesoro è uno scrigno privato, senza passare dalla trappola.
+- NPC e creature usano il ritratto nel pin; senza ritratto: faccina con ? per NPC e teschio per creature. La condivisione sulla mappa Player richiede consenso esplicito nella scheda e Salva; la nebbia copre tutto il pin e i dati della scheda restano privati.

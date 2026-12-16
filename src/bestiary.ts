@@ -153,9 +153,7 @@ export async function withStarterPortraits(pack: BestiaryPack): Promise<Bestiary
   )
     return pack;
   // Keep the image pack out of the main software bundle. Vite precaches it for offline use.
-  const { default: images } = await import('./data/bestiary-portraits.json', {
-    with: { type: 'json' },
-  });
+  const { default: images } = await import('./data/bestiary-art.ts');
   const portraits: Record<string, string> = images;
   return {
     ...pack,

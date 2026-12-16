@@ -5,11 +5,8 @@ export type ShowDialog = (title: string, content: string, actions: string, wide?
 
 /** Bind lifetime handlers once, independently of form clicks and dialog replacements. */
 export function createDialog(modal: HTMLDialogElement): ShowDialog {
-  modal.addEventListener('click', (event) => {
-    if (event.target === modal && modal.dataset.busy !== 'true') modal.close();
-  });
   modal.addEventListener('cancel', (event) => {
-    if (modal.dataset.busy === 'true') event.preventDefault();
+    event.preventDefault(); // Drafts close only through explicit controls, never Escape/backdrop.
   });
   return (title, content, actions, wide = false) => {
     modal.classList.toggle('wide', wide);

@@ -47,6 +47,12 @@ Premi **Carica mappe** sopra la mappa oppure nel catalogo miniature. Funziona an
 
 La mappa importata si apre subito coperta dalla nebbia; il tavolo vuoto e le mappe precedenti restano nel selettore. Le immagini vengono copiate in `maps/` con nomi univoci per evitare sovrascritture, salvate con la campagna e incluse nello ZIP. Puoi usare **Rivela tutto** per renderla visibile ai giocatori.
 
+## Inserimento di pin e aree
+
+Sotto Immagini e animazioni, **Aggiungi pin (+)** contiene NPC, Creatura, Porta, Tesoro, Pericolo e Info; **Aggiungi area** contiene Trappola e Area incantesimo. Tesoro si piazza con un clic e mostra un piccolo scrigno solo al Master. Le trappole si disegnano come poligoni, senza convertirle in pin di altro tipo.
+
+I pin NPC e creatura mostrano il ritratto; senza immagine, rispettivamente una faccina con punto interrogativo e un teschio. Le opzioni di condivisione si applicano solo al salvataggio della scheda e si possono revocare. La X o Annulla chiudono i modal: clic sullo spazio vuoto, sfondo ed Esc conservano la bozza aperta.
+
 ## Lingua e manuale
 
 Il selettore **IT / EN** in alto cambia interfaccia e manuale senza ricaricare. La preferenza viene ricordata e condivisa con la finestra Player; entrambe le lingue funzionano offline. Nomi, titoli e appunti della campagna non vengono tradotti. Il manuale si apre dal pulsante **?** nella barra laterale o da **Manuale d’uso** in basso.
@@ -147,7 +153,7 @@ Il pulsante **Manuale d’uso** in fondo alla schermata (oppure l’icona **?** 
 
 La finestra Player mostra solo la mappa, su nero puro, senza barre né pannelli. All’avvio invia `REQUEST_FULL_SYNC`. Mappa, giorno/notte, pan, zoom, rotazione, nebbia, porte, laser, righello, aree, atmosfera e sipario si sincronizzano via BroadcastChannel. Le pennellate viaggiano come segmenti, senza ricodificare PNG a ogni movimento. Una coda mantiene l’ordine fra snapshot completi e modifiche successive.
 
-Il messaggio Player contiene solo una lista esplicita di campi pubblici: mai PF, CA, nomi delle creature, bottino, requisiti, pin o note. I passaggi segreti restano esclusi finché non vengono aperti. Creature, PNG e segnalini comuni restano esclusi dal payload Player; per le trappole condivise sono inclusi solo ID, posizione, stato e geometria; la nebbia copre le porte nelle zone inesplorate. Non è un sistema di autenticazione: entrambe le finestre appartengono allo stesso browser e alla stessa origine.
+Il messaggio Player contiene solo una lista esplicita di campi pubblici: mai PF, CA, nomi delle creature, bottino, requisiti, pin o note. I passaggi segreti restano esclusi finché non vengono aperti. Creature e NPC sono esclusi per impostazione predefinita: la checkbox **Mostra il pin sulla mappa dei giocatori** nella scheda, seguita da Salva, condivide soltanto posizione e ritratto/simbolo sotto la nebbia. Nome, atteggiamento e statistiche rimangono privati. I tesori e gli altri segnalini comuni restano esclusi dal payload Player; per le trappole condivise sono inclusi solo ID, posizione, stato e geometria; la nebbia copre le porte nelle zone inesplorate. Non è un sistema di autenticazione: entrambe le finestre appartengono allo stesso browser e alla stessa origine.
 
 | Comando                                      | Azione                                         |
 | -------------------------------------------- | ---------------------------------------------- |

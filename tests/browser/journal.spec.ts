@@ -1,4 +1,5 @@
 import { test, expect, campaignAction, chooseTool, type Page } from './fixtures.ts';
+import { dismiss } from './fixtures.ts';
 async function ready(page: Page) {
   await page.goto('/');
   await page.locator('#welcome [data-action=demo]').click();
@@ -64,7 +65,7 @@ test('legacy NPC opens a readable overlay, edits remain drafts across tabs and S
     '16px',
   );
   await page.locator('.rail [data-action=help]').click();
-  await page.keyboard.press('Escape');
+  await dismiss(page);
   await expect(page.locator('#modal')).not.toBeVisible();
   await expect(page.locator('#journal-drawer')).toBeVisible();
   const player = await context.newPage();

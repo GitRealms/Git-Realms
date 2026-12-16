@@ -1,4 +1,5 @@
 import { test, expect, chooseTool, type Page } from './fixtures.ts';
+import { dismiss } from './fixtures.ts';
 
 async function ready(page: Page) {
   await page.goto('/');
@@ -176,7 +177,7 @@ test('polygon areas, area selection, shared dragging, cancel and undo/redo reuse
   expect(
     (await cached(page)).markers.find((m: any) => m.name === 'Geometria').details.area,
   ).toEqual(original);
-  await page.keyboard.press('Escape');
+  await dismiss(page);
   await page.locator('[data-tab=entities]').click();
   await page.locator('[data-entity=markers]').filter({ hasText: 'Geometria' }).click();
   await draw(page, [0.25, 0.45], [0.4, 0.6]);
@@ -213,7 +214,7 @@ test('polygon areas, area selection, shared dragging, cancel and undo/redo reuse
   await page.locator('[data-action=trap-area]').click();
   await clickMap(page, 0.1, 0.1);
   await clickMap(page, 0.2, 0.1);
-  await page.keyboard.press('Escape');
+  await dismiss(page);
   expect((await cached(page)).markers.find((m: any) => m.name === 'Geometria')).toEqual(moved);
   await page.locator(`[data-entity=markers][data-id="${trap.id}"]`).click();
   await page.locator('[data-action=trap-area-remove]').click();
@@ -226,35 +227,31 @@ test('polygon areas, area selection, shared dragging, cancel and undo/redo reuse
   expect((await cached(page)).markers.some((m: any) => m.id === trap.id)).toBe(true);
 });
 
-test('registered fields retain drafts across marker variants, English UI protects authored text and changing type removes public trap geometry', async ({
+test('area traps keep their type, private authored text and public geometry while English configuration stays a draft', async ({
   page,
 }) => {
   await ready(page);
   await page.locator('#language-select').selectOption('en');
   await addTrap(page, 'Armata');
   await expect(page.locator('#modal')).toContainText('Trap status');
+  await expect(page.locator('[name=kind] option')).toHaveCount(1);
+  await expect(page.locator('[name=kind]')).toHaveValue('trap');
   await page.locator('[name=markerDetail-trigger]').fill('Innesco originale');
   await page.locator('[name=markerDetail-showPlayers]').check();
-  await page.locator('[name=kind]').selectOption('npc');
-  await expect(page.locator('[name=markerDetail-trigger]')).toHaveCount(0);
-  await page.locator('[name=kind]').selectOption('trap');
+  await page.mouse.click(2, 2);
+  await page.keyboard.press('Escape');
   await expect(page.locator('[name=markerDetail-trigger]')).toHaveValue('Innesco originale');
-  await expect(page.locator('[name=markerDetail-showPlayers]')).toBeChecked();
   await saveTrap(page);
   await expect(page.locator('.popover-heading h3')).toHaveText('Armata');
   await expect(page.locator('[data-action=trap-visibility]')).toHaveText('Hide from players');
   const trap = (await cached(page)).markers.find((m: any) => m.name === 'Armata');
+  expect(trap.kind).toBe('trap');
+  expect(trap.details.area.shape).toBe('polygon');
   await page.locator('[data-action=edit-selected]').click();
-  await page.locator('[name=kind]').selectOption('npc');
-  await page.locator('#modal button[type=submit]').click();
-  const npc = (await cached(page)).markers.find((m: any) => m.id === trap.id);
-  expect(npc.kind).toBe('npc');
-  expect(npc.details).toEqual({});
-  await page.keyboard.press('ControlOrMeta+z');
-  const restored = (await cached(page)).markers.find((m: any) => m.id === trap.id);
-  expect(restored.kind).toBe('trap');
-  expect(restored.details.trigger).toBe('Innesco originale');
-  expect(restored.details.showPlayers).toBe(true);
+  await page.locator('[name=markerDetail-trigger]').fill('Bozza da annullare');
+  await dismiss(page);
+  const unchanged = (await cached(page)).markers.find((m: any) => m.id === trap.id);
+  expect(unchanged).toEqual(trap);
   await page.locator('[data-action=help]').first().click();
   await expect(page.locator('.manual')).toContainText('Trap');
 });
@@ -271,7 +268,7 @@ test('new trap draws a polygon before configuration and cancellation never creat
   await page.keyboard.press('Enter');
   await expect(page.locator('#toast')).toContainText('almeno tre vertici');
   await page.keyboard.press('Backspace');
-  await page.keyboard.press('Escape');
+  await dismiss(page);
   expect((await cached(page)).markers).toEqual(before);
   await addTrap(page, 'Da annullare');
   expect((await cached(page)).markers).toEqual(before);

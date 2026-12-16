@@ -136,6 +136,24 @@ export class Fog {
 
 export class Stage {
   journal: Record<string, JournalEntry> = {};
+  characterKinds: Record<string, 'npc' | 'monster'> = {};
+  private portraits = new Map<string, { blob: Blob; url: string; image: HTMLImageElement }>();
+  setPortraitAssets(images: Record<string, Blob>) {
+    for (const [id, asset] of this.portraits) {
+      if (images[id] === asset.blob) continue;
+      asset.image.onload = null;
+      URL.revokeObjectURL(asset.url);
+      this.portraits.delete(id);
+    }
+    for (const [id, blob] of Object.entries(images)) {
+      if (this.portraits.has(id)) continue;
+      const image = new Image();
+      const url = URL.createObjectURL(blob);
+      image.onload = () => this.render();
+      this.portraits.set(id, { blob, url, image });
+      image.src = url;
+    }
+  }
   element: HTMLElement;
   player: boolean;
   onFrame: () => void;
@@ -416,6 +434,7 @@ export class Stage {
     this.scheduler.request();
   }
   dispose() {
+    this.setPortraitAssets({});
     this.scheduler.dispose();
     this.observer.disconnect();
     for (const asset of this.assets.values()) URL.revokeObjectURL(asset.url);
@@ -598,6 +617,7 @@ export class Stage {
       color: string,
       secret: boolean,
       selected: boolean,
+      portrait?: HTMLImageElement,
     ) => {
       ctx.save();
       ctx.translate(item.x * w, item.y * h);
@@ -618,11 +638,82 @@ export class Stage {
         ctx.arc(0, 0, radius + 4 / scale, 0, Math.PI * 2);
         ctx.stroke();
       }
+      if (portrait?.complete && portrait.naturalWidth) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, radius - 1 / scale, 0, Math.PI * 2);
+        ctx.clip();
+        const side = Math.min(portrait.naturalWidth, portrait.naturalHeight);
+        ctx.drawImage(
+          portrait,
+          (portrait.naturalWidth - side) / 2,
+          (portrait.naturalHeight - side) / 2,
+          side,
+          side,
+          -radius,
+          -radius,
+          radius * 2,
+          radius * 2,
+        );
+        ctx.restore();
+        ctx.restore();
+        return;
+      }
+      if (glyph === 'chest') {
+        ctx.save();
+        ctx.scale(1 / scale, 1 / scale);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(-8, -3, 16, 10);
+        ctx.beginPath();
+        ctx.moveTo(-8, -3);
+        ctx.lineTo(-8, -6);
+        ctx.quadraticCurveTo(0, -13, 8, -6);
+        ctx.lineTo(8, -3);
+        ctx.moveTo(-4, -8);
+        ctx.lineTo(-4, 7);
+        ctx.moveTo(4, -8);
+        ctx.lineTo(4, 7);
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.fillRect(-2, -4, 4, 5);
+        ctx.restore();
+        ctx.restore();
+        return;
+      }
+      if (glyph === 'npc') {
+        ctx.save();
+        ctx.scale(1 / scale, 1 / scale);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(-3, -4, 4, 0, Math.PI * 2);
+        ctx.moveTo(-10, 9);
+        ctx.arc(-3, 9, 7, Math.PI, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.font = 'bold 12px system-ui';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('?', 7, -3);
+        ctx.restore();
+        ctx.restore();
+        return;
+      }
       ctx.fillStyle = color;
       ctx.font = `600 ${15 / scale}px system-ui`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(glyph, 0, 0);
+      ctx.restore();
+    };
+    const attitudeBadge = (item: Point, attitude: { color: string; glyph: string }) => {
+      if (this.player) return;
+      ctx.save();
+      ctx.fillStyle = attitude.color;
+      ctx.font = `bold ${11 / scale}px system-ui`;
+      ctx.textAlign = 'center';
+      ctx.fillText(attitude.glyph, item.x * w + 12 / scale, item.y * h + 15 / scale);
       ctx.restore();
     };
     for (const d of this.map!.doors) {
@@ -641,18 +732,22 @@ export class Stage {
       this.drawDoor(ctx, d, w, h, scale, this.selected === d.id);
     }
     for (const c of this.map!.creatures) {
-      if (this.player) continue;
       const entry = c.journalId ? this.journal[c.journalId] : undefined;
+      const kind = this.player ? this.characterKinds[c.id] : entry?.kind || 'npc';
+      if (this.player && !this.characterKinds[c.id]) continue;
       const attitude =
         entry && isCharacterKind(entry.kind) ? attitudes[entry.attitude] : attitudes.neutral;
       const defeated = entry?.stats?.defeated ?? c.defeated;
       token(
         c,
-        defeated ? '◆' : attitude.glyph,
-        defeated ? '#d9bc7c' : attitude.color,
-        true,
+        kind === 'monster' ? '☠' : 'npc',
+        this.player ? '#b7c9d1' : defeated ? '#d9bc7c' : attitude.color,
+        !this.player && !entry?.showOnMap,
         this.selected === c.id,
+        this.portraits.get(c.id)?.image,
       );
+      // Attitude remains a private, color-and-symbol cue even when a portrait is present.
+      if (kind === 'npc') attitudeBadge(c, attitude);
     }
     for (const m of this.map!.markers) {
       const definition = markerDefinitions[m.kind];
@@ -667,11 +762,13 @@ export class Stage {
             : null;
       token(
         m,
-        attitude?.glyph || definition.glyph,
+        m.kind === 'treasure' ? 'chest' : m.kind === 'npc' ? 'npc' : definition.glyph,
         attitude?.color || (trap ? trapStatuses[trap.status].color : definition.color),
-        !this.player,
+        !this.player && !(m.kind === 'npc' && entry?.showOnMap),
         this.selected === m.id,
+        this.portraits.get(m.id)?.image,
       );
+      if (attitude) attitudeBadge(m, attitude);
     }
     if (!this.player)
       for (const p of this.map!.pins) {

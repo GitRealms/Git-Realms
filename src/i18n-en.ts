@@ -1,6 +1,11 @@
 // Interface copy only. Authored campaign content is excluded by the translation layer.
 export const english = new Map<string, string>(
   `
+Pin sotto la nebbia	Pin under fog
+Aggiungi pin	Add pin
+Aggiungi area	Add area
+Mostra il pin sulla mappa dei giocatori	Show pin on the players’ map
+Condivide solo ritratto o simbolo, coperto dalla nebbia. Nome, statistiche e note restano privati. Vale per tutti i pin collegati a questa scheda.	Shares only the portrait or symbol, covered by fog. Name, statistics and notes remain private. Applies to every pin linked to this record.
 Elimina file	Delete file
 Versione di GitRealms	GitRealms version
 File eliminato.	File deleted.

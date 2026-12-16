@@ -29,6 +29,8 @@ const paths: Record<string, string> = {
   brush: '<path d="m14 4 6 6M8 14l9-11 4 4-11 9Z"/><path d="M9 15c-5-3-6 2-6 5 4 0 8-1 6-5Z"/>',
   fog: '<path d="M5 14a5 5 0 1 1 3-9 6 6 0 0 1 11 4 3 3 0 0 1 0 6M3 18h18M6 22h12M3 14h10"/>',
   door: '<path d="M4 21h16M6 21V4l12-2v19M6 5H4v16m10-9v2"/>',
+  chest:
+    '<path d="M3 11V8a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v3M3 11h18v9H3ZM7 4v16m10-16v16"/><rect x="10" y="10" width="4" height="5" rx="1"/>',
   npc: '<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>',
   creature:
@@ -108,7 +110,8 @@ export const tools: { id: Tool; icon: string; name: string; key: string }[] = [
   { id: 'creature', icon: 'npc', name: 'Piazza NPC', key: 'N' },
   { id: 'monster', icon: 'creature', name: 'Piazza creatura dal bestiario', key: 'B' },
   { id: 'trap', icon: 'trap', name: 'Trappola', key: 'H' },
-  { id: 'marker', icon: 'marker', name: 'Segnalino', key: 'T' },
+  { id: 'marker', icon: 'marker', name: 'Pericolo', key: 'T' },
+  { id: 'treasure', icon: 'chest', name: 'Tesoro', key: 'L' },
   { id: 'pin', icon: 'info', name: 'Info', key: 'P' },
   { id: 'ruler', icon: 'ruler', name: 'Righello', key: 'M' },
   { id: 'spell', icon: 'spell', name: 'Area incantesimo', key: 'A' },
@@ -119,6 +122,8 @@ export const creationTools = (
     ['creature', 'NPC'],
     ['monster', 'Creatura'],
     ['door', 'Porta'],
+    ['treasure', 'Tesoro'],
+    ['marker', 'Pericolo'],
     ['trap', 'Trappola'],
     ['pin', 'Info'],
     ['spell', 'Area incantesimo'],
@@ -128,12 +133,36 @@ const toolButton = (t: (typeof tools)[number]) =>
   `<button type="button" class="tool-button ${t.id === 'select' ? 'active' : ''}" data-tool="${t.id}" title="${t.name} (${t.key})" aria-label="${t.name}" aria-pressed="${t.id === 'select'}">${icon(t.icon)}</button>`;
 
 export function mapToolsHTML() {
+  const groups = [
+    { id: 'create-element', menu: 'create-menu', label: 'Aggiungi pin', icon: 'plus', area: false },
+    {
+      id: 'create-area',
+      menu: 'create-area-menu',
+      label: 'Aggiungi area',
+      icon: 'spell',
+      area: true,
+    },
+  ];
+  const groupItems = (area: boolean) =>
+    creationTools.filter((t) => ['trap', 'spell'].includes(t.id) === area);
   return `<div class="map-tools" role="toolbar" aria-label="Strumenti mappa">${tools
     .filter((t) => ['select', 'reveal', 'cover'].includes(t.id))
     .map(toolButton)
     .join(
       '',
-    )}<span class="tool-divider"></span><button type="button" id="create-element" class="tool-button" popovertarget="create-menu" title="Aggiungi elemento" aria-label="Aggiungi elemento" aria-haspopup="menu" aria-controls="create-menu" aria-expanded="false">${icon('plus')}</button><span class="tool-divider"></span>${toolButton(tools.find((t) => t.id === 'ruler')!)}</div><div id="create-menu" popover="auto" role="menu" aria-label="Aggiungi elemento" class="creation-menu">${creationTools.map((t) => `<button type="button" role="menuitemradio" class="creation-item" data-tool="${t.id}" aria-checked="false" title="${t.name} (${t.key})">${icon(t.icon)}<span>${t.label}</span><kbd>${t.key}</kbd></button>`).join('')}</div>`;
+    )}<span class="tool-divider"></span>${groups.map((g) => `<button type="button" id="${g.id}" class="tool-button" popovertarget="${g.menu}" title="${g.label}" aria-label="${g.label}" aria-haspopup="menu" aria-controls="${g.menu}" aria-expanded="false">${icon(g.icon)}</button>`).join('')}<span class="tool-divider"></span>${toolButton(tools.find((t) => t.id === 'ruler')!)}</div>${groups
+    .map(
+      (g) =>
+        `<div id="${g.menu}" popover="auto" role="menu" aria-label="${g.label}" class="creation-menu">${groupItems(
+          g.area,
+        )
+          .map(
+            (t) =>
+              `<button type="button" role="menuitemradio" class="creation-item" data-tool="${t.id}" aria-checked="false" title="${t.name} (${t.key})">${icon(t.icon)}<span>${t.label}</span><kbd>${t.key}</kbd></button>`,
+          )
+          .join('')}</div>`,
+    )
+    .join('')}`;
 }
 
 function topMenu(

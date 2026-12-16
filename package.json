@@ -1,6 +1,6 @@
 {
   "name": "gitrealms",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -19,7 +19,8 @@
     "test:e2e": "npm run build && playwright test",
     "typecheck:tests": "tsc --project tsconfig.tests.json",
     "test:coverage": "node --experimental-strip-types --experimental-test-coverage --test-coverage-include=\"src/**\" --test tests/*.test.ts",
-    "check": "npm run typecheck && npm run typecheck:tests && npm run lint && npm run format:check && npm test && npm run test:e2e"
+    "check": "npm run typecheck && npm run typecheck:tests && npm run lint && npm run format:check && npm test && npm run test:e2e && npm run test:dev",
+    "test:dev": "playwright test --config playwright.dev.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

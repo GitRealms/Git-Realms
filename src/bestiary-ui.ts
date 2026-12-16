@@ -235,7 +235,7 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
       });
   });
   modal.addEventListener('cancel', (event) => {
-    if (busy) event.preventDefault();
+    event.preventDefault();
   });
   modal.addEventListener('click', (event) => {
     const action = (event.target as Element).closest<HTMLElement>('[data-beast-action]')?.dataset

@@ -155,6 +155,7 @@ export interface JournalEntry {
   facts: { id: string; text: string }[];
   materials: string[];
   portrait?: string;
+  showOnMap?: boolean;
   links: { id: string; reason: string }[];
   stats?: { ac: number; hp: number; maxHp: number; loot: string; defeated?: boolean; cr?: string };
 }
@@ -202,6 +203,7 @@ export type Tool =
   | 'creature'
   | 'monster'
   | 'marker'
+  | 'treasure'
   | 'trap'
   | 'pin'
   | 'ruler'
@@ -237,7 +239,7 @@ export interface PlayerState {
   > & {
     trap?: { status: TrapDetails['status']; area: AreaGeometry | null };
   })[];
-  creatures: [];
+  creatures: { id: string; x: number; y: number; appearance: 'npc' | 'monster' }[];
   markers: PublicMarker[];
   spells: Spell[];
   effects: Omit<AnimatedEffect, 'name' | 'file'>[];

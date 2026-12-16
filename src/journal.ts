@@ -60,6 +60,7 @@ export function validJournalEntry(value: unknown): value is JournalEntry {
     e.materials.length <= 2000 &&
     e.materials.every((p) => safeAssetPath(p, 'handouts')) &&
     new Set(e.materials).size === e.materials.length &&
+    (e.showOnMap === undefined || typeof e.showOnMap === 'boolean') &&
     (e.portrait === undefined ||
       (safeAssetPath(e.portrait, 'handouts') && staticImage(e.portrait))) &&
     Array.isArray(e.links) &&

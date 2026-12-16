@@ -161,3 +161,9 @@ With **Select**, Ctrl/⌘ C/V copies and pastes elements within the same campaig
 Reference content is maintained separately in [GitRealms/Bestiary](https://github.com/GitRealms/Bestiary), with one folder per collection and portable JSON packs. The application bundles a pinned starter copy for offline use.
 
 The **Collection** selector separates loaded catalogs and personal templates, including creatures with matching names. Exports retain provenance and edition. An ID already used by another collection rejects the entire import without partial changes.
+
+## Pins, areas and portrait visibility
+
+**Add pin (+)** groups NPC, Creature, Door, Treasure, Danger and Info; **Add area** groups Trap and Spell area. Treasure places a private chest with a single click; traps start with a polygon. Portraits identify character pins, with a question-mark face for NPCs and skull for creatures when no portrait exists.
+
+Player map sharing is off by default. Check **Show pin on the players’ map** in the profile and Save to share only the portrait or symbol and position, under fog. Names, attitudes, statistics and notes remain private. Unchecking revokes sharing. Treasures remain private. Dialogs require the X or explicit Cancel to close: padding, backdrop clicks and Escape leave drafts open.
