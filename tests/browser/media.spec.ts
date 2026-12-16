@@ -216,7 +216,8 @@ test('SVGs animate below fog, drag and resize, remain anchored to the locked TV 
   await expect(page.locator('#entity-popover')).toBeHidden();
   await page.locator('[data-tab=entities]').click();
   await page.locator('[data-entity=effects]').first().click();
-  await page.locator('[data-action=effect-visible]').click();
+  await page.locator('#modal [name=visible]').uncheck();
+  await page.locator('#dialog-form button[type=submit]').click();
   await expect(player.locator('.animated-effect')).toHaveCount(0);
   await page.locator('[data-action=undo]').click();
   await expect(player.locator('.animated-effect')).toHaveCount(1);

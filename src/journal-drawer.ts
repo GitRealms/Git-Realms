@@ -1,3 +1,4 @@
+import { layoutDrawer, mountDrawer } from './drawer.ts';
 import { clone, escapeHTML as e, uid } from './model.ts';
 import {
   attitudes,
@@ -54,7 +55,8 @@ export function createJournalDrawer(parent: HTMLElement, options: Options) {
   const form = get<HTMLFormElement>('#journal-form');
   const chooser = document.createElement('dialog');
   chooser.addEventListener('cancel', (event) => event.preventDefault());
-  chooser.className = 'journal-dialog';
+  chooser.classList.add('journal-dialog');
+  mountDrawer(chooser);
   document.body.append(chooser);
   let initial: JournalEntry | null = null;
   let target: JournalTarget | null = null,
@@ -101,6 +103,7 @@ export function createJournalDrawer(parent: HTMLElement, options: Options) {
     chooser
       .querySelector('[data-journal-dialog-close]')!
       .addEventListener('click', () => chooser.close());
+    layoutDrawer(chooser);
     chooser.showModal();
   }
   async function save() {

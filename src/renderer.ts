@@ -1,3 +1,4 @@
+import { loadEntityIcon } from './entity-icons.ts';
 import { isCharacterKind, attitudes } from './journal.ts';
 import type { JournalEntry } from './types.ts';
 import { areaPoints, markerDefinitions, trapDetails, trapStatuses } from './entities.ts';
@@ -136,6 +137,10 @@ export class Fog {
 
 export class Stage {
   journal: Record<string, JournalEntry> = {};
+  private iconImages = {
+    chest: loadEntityIcon('chest', () => this.render()),
+    creature: loadEntityIcon('creature', () => this.render()),
+  };
   characterKinds: Record<string, 'npc' | 'monster'> = {};
   private portraits = new Map<string, { blob: Blob; url: string; image: HTMLImageElement }>();
   setPortraitAssets(images: Record<string, Blob>) {
@@ -435,6 +440,7 @@ export class Stage {
   }
   dispose() {
     this.setPortraitAssets({});
+    for (const image of Object.values(this.iconImages)) image.onload = null;
     this.scheduler.dispose();
     this.observer.disconnect();
     for (const asset of this.assets.values()) URL.revokeObjectURL(asset.url);
@@ -659,25 +665,10 @@ export class Stage {
         ctx.restore();
         return;
       }
-      if (glyph === 'chest') {
-        ctx.save();
-        ctx.scale(1 / scale, 1 / scale);
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(-8, -3, 16, 10);
-        ctx.beginPath();
-        ctx.moveTo(-8, -3);
-        ctx.lineTo(-8, -6);
-        ctx.quadraticCurveTo(0, -13, 8, -6);
-        ctx.lineTo(8, -3);
-        ctx.moveTo(-4, -8);
-        ctx.lineTo(-4, 7);
-        ctx.moveTo(4, -8);
-        ctx.lineTo(4, 7);
-        ctx.stroke();
-        ctx.fillStyle = color;
-        ctx.fillRect(-2, -4, 4, 5);
-        ctx.restore();
+      if (glyph === 'chest' || glyph === 'creature') {
+        const image = this.iconImages[glyph];
+        if (image.complete && image.naturalWidth)
+          ctx.drawImage(image, -radius, -radius, radius * 2, radius * 2);
         ctx.restore();
         return;
       }
@@ -740,7 +731,7 @@ export class Stage {
       const defeated = entry?.stats?.defeated ?? c.defeated;
       token(
         c,
-        kind === 'monster' ? '☠' : 'npc',
+        kind === 'monster' ? 'creature' : 'npc',
         this.player ? '#b7c9d1' : defeated ? '#d9bc7c' : attitude.color,
         !this.player && !entry?.showOnMap,
         this.selected === c.id,

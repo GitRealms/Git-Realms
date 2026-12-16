@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './src/journal.css';
+@import './src/drawer.css';
 @source './src';
 @theme {
   --color-acid: #c6f34a;
@@ -2673,6 +2674,25 @@
     }
     .header-actions .app-menu-trigger > .icon {
       display: none;
+    }
+  }
+}
+
+@layer components {
+  .contextbar:has([data-action='trap-area']) {
+    flex-wrap: wrap;
+  }
+  .contextbar:has([data-action='trap-area']) .context-hint {
+    display: none;
+  }
+}
+
+@layer components {
+  @media (max-width: 650px) {
+    .contextbar:has([data-action='trap-area']) {
+      height: auto;
+      min-height: 53px;
+      padding-block: 6px;
     }
   }
 }

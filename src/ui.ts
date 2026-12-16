@@ -1,3 +1,4 @@
+import { entityArtwork } from './entity-icons.ts';
 import { escapeHTML as e } from './model.ts';
 import type { Tool } from './types.ts';
 import { appVersion } from './version.ts';
@@ -29,12 +30,8 @@ const paths: Record<string, string> = {
   brush: '<path d="m14 4 6 6M8 14l9-11 4 4-11 9Z"/><path d="M9 15c-5-3-6 2-6 5 4 0 8-1 6-5Z"/>',
   fog: '<path d="M5 14a5 5 0 1 1 3-9 6 6 0 0 1 11 4 3 3 0 0 1 0 6M3 18h18M6 22h12M3 14h10"/>',
   door: '<path d="M4 21h16M6 21V4l12-2v19M6 5H4v16m10-9v2"/>',
-  chest:
-    '<path d="M3 11V8a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v3M3 11h18v9H3ZM7 4v16m10-16v16"/><rect x="10" y="10" width="4" height="5" rx="1"/>',
   npc: '<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>',
-  creature:
-    '<path d="M7 6 4 3v8c0 6 3 10 8 10s8-4 8-10V3l-3 3M8 15h.01M16 15h.01m-6 3h4"/><path d="m9 7 3 2 3-2"/>',
   trap: '<path d="m12 3 10 18H2Z"/><path d="m8 12 8 6m0-6-8 6"/>',
   marker: '<path d="m12 3 10 18H2Z"/><path d="M12 9v5m0 3h.01"/>',
   pin: '<path d="m15 3 6 6-4 1-3 5-5-5 5-3Z"/><path d="m9 15-6 6m5-12 7 7"/>',
@@ -63,9 +60,11 @@ const paths: Record<string, string> = {
   wifi: '<path d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0m-11 4a6 6 0 0 1 8 0m-4 4h.01"/>',
 };
 export const icon = (name: string, cls = '') =>
-  name === 'brand'
-    ? `<img class="icon brand-mark ${cls}" src="./assets/brand-fantasy.png" width="20" height="20" alt="" aria-hidden="true">`
-    : `<svg class="icon ${cls}" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.map}</svg>`;
+  name === 'chest' || name === 'creature'
+    ? `<svg class="icon entity-artwork ${cls}" width="20" height="20" viewBox="0 0 32 32" aria-hidden="true">${entityArtwork[name]}</svg>`
+    : name === 'brand'
+      ? `<img class="icon brand-mark ${cls}" src="./assets/brand-fantasy.png" width="20" height="20" alt="" aria-hidden="true">`
+      : `<svg class="icon ${cls}" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.map}</svg>`;
 const iconButton = (action: string, label: string, glyph: string, attributes = '') =>
   `<button type="button" class="icon-button" data-action="${e(action)}" title="${e(label)}" aria-label="${e(label)}" ${attributes}>${icon(glyph)}</button>`;
 
