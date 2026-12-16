@@ -196,6 +196,13 @@ test('fog method cancels drafts, validates polygons, retains brush settings and 
   });
   await page.locator('[data-shape=square]').click();
   await page.locator('[data-fog-mode=polygon]').click();
+  // Responsive fog controls may resize the canvas beside the wider inspector.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
   const click = async (x: number, y: number) => {
     const p = await point(page, x, y);
     await page.mouse.click(p.x, p.y);

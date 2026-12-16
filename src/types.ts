@@ -239,7 +239,7 @@ export interface PlayerState {
   > & {
     trap?: { status: TrapDetails['status']; area: AreaGeometry | null };
   })[];
-  creatures: { id: string; x: number; y: number; appearance: 'npc' | 'monster' }[];
+  creatures: { id: string; x: number; y: number }[];
   markers: PublicMarker[];
   spells: Spell[];
   effects: Omit<AnimatedEffect, 'name' | 'file'>[];

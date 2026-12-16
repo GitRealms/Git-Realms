@@ -180,7 +180,7 @@ test('undoing a binding-only edit preserves newer profile content and refuses to
   assert.equal(c.maps.m.pins[0].journalId, 'another');
 });
 
-test('character map sharing is explicit, detached and contains only geometry and neutral appearance', () => {
+test('character map sharing is explicit, detached and contains only geometry without portraits or attitude', () => {
   const c = testSession().campaign;
   const entry = newJournalEntry('npc-portrait', 'npc');
   Object.assign(entry, {
@@ -207,12 +207,12 @@ test('character map sharing is explicit, detached and contains only geometry and
   entry.showOnMap = true;
   assert.equal(validJournalEntry(entry), true);
   const snapshot = playerState(c);
-  assert.deepEqual(snapshot.creatures, [{ id: 'npc-pin', x: 0.3, y: 0.4, appearance: 'npc' }]);
+  assert.deepEqual(snapshot.creatures, [{ id: 'npc-pin', x: 0.3, y: 0.4 }]);
   assert.doesNotMatch(JSON.stringify(snapshot), /Private|Secret|private.png|journalId|personality/);
   snapshot.creatures[0].x = 0.9;
   assert.equal(c.maps.m.creatures[0].x, 0.3);
   entry.kind = 'monster';
-  assert.equal(playerState(c).creatures[0].appearance, 'monster');
+  assert.deepEqual(playerState(c).creatures, [{ id: 'npc-pin', x: 0.3, y: 0.4 }]);
   entry.kind = 'item';
   assert.deepEqual(playerState(c).creatures, []);
   assert.equal(validJournalEntry({ ...entry, showOnMap: 'yes' }), false);

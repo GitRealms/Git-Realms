@@ -352,7 +352,7 @@ export function playerState(campaign: Campaign): PlayerState {
     creatures: [...m.creatures, ...m.markers.filter((m) => m.kind === 'npc')].flatMap((c) => {
       const entry = c.journalId ? campaign.journal?.[c.journalId] : undefined;
       return entry && (entry.kind === 'npc' || entry.kind === 'monster') && entry.showOnMap
-        ? [{ id: c.id, x: c.x, y: c.y, appearance: entry.kind }]
+        ? [{ id: c.id, x: c.x, y: c.y }]
         : [];
     }),
     markers: [

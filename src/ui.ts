@@ -177,7 +177,7 @@ export function masterShell() {
     <a class="brand-symbol" href="./" title="GitRealms">${icon('brand')}</a>
     <div class="rail-divider"></div>
     <button class="rail-button active" data-action="maps" title="Mappe della campagna" aria-label="Mappe della campagna">${icon('map')}</button>
-    <button class="rail-button" data-action="entities" title="Elementi sulla mappa" aria-label="Elementi sulla mappa">${icon('creature')}</button>
+    <button class="rail-button" data-action="entities" title="Elementi sulla mappa" aria-label="Elementi sulla mappa">${icon('pin')}</button>
     <button class="rail-button" data-action="journal" title="Taccuino della campagna (Ctrl/⌘ K)" aria-label="Taccuino della campagna">${icon('book')}</button>
     <button class="rail-button" data-action="media" title="Immagini e animazioni" aria-label="Immagini e animazioni">${icon('image')}</button><div class="rail-divider"></div>${mapToolsHTML()}<div class="rail-bottom"><button class="rail-button" data-action="help" title="Guida e scorciatoie" aria-label="Guida e scorciatoie">${icon('help')}</button><span class="avatar">GM</span></div>
   </aside>
@@ -232,10 +232,10 @@ export function masterShell() {
         </div>
         <div class="contextbar" id="contextbar"></div>
       </main>
-      <aside class="inspector shrink-0 flex-col" id="inspector" aria-label="Pannello del Master">
-        <div class="inspector-header"><div><span class="eyebrow">DIETRO LO SCHERMO</span><h2>La scena</h2></div><button class="icon-button" data-action="sidebar" title="Chiudi pannello" aria-label="Chiudi pannello">${icon('chevron')}</button></div>
-        <div class="inspector-tabs" role="tablist"><button id="tab-notes" role="tab" aria-selected="true" data-tab="notes">${icon('book')} Appunti</button><button id="tab-entities" role="tab" aria-selected="false" data-tab="entities">${icon('creature')} Elementi <span id="entity-count">0</span></button></div>
-        <div id="notes-panel" class="inspector-scroll" role="tabpanel" aria-labelledby="tab-notes">
+      <aside class="inspector panel-frame shrink-0 flex-col" id="inspector" aria-label="Pannello del Master">
+        <div class="inspector-header panel-heading"><div><span class="eyebrow">DIETRO LO SCHERMO</span><h2>La scena</h2></div><button class="icon-button" data-action="sidebar" title="Chiudi pannello" aria-label="Chiudi pannello">${icon('close')}</button></div>
+        <div class="inspector-tabs" role="tablist"><button id="tab-notes" role="tab" aria-selected="true" data-tab="notes">${icon('book')} Appunti</button><button id="tab-entities" role="tab" aria-selected="false" data-tab="entities">${icon('pin')} Elementi <span id="entity-count">0</span></button></div>
+        <div id="notes-panel" class="inspector-scroll panel-body" role="tabpanel" aria-labelledby="tab-notes">
           <div class="private-label">${icon('lock')} Solo tu puoi leggere questi appunti</div>
           <div class="notes-heading flex items-center justify-between"><h3>Note della scena</h3><button class="text-button" data-action="edit-notes">Modifica</button></div>
           <div id="notes-preview" class="notes-preview"></div>
@@ -245,8 +245,8 @@ export function masterShell() {
           <div id="pin-list"></div>
           <div class="session-tip"><span>${icon('bolt')}</span><div><strong>Un dettaglio accende il mondo.</strong><p>Tieni premuto <kbd>Shift</kbd> e clicca sulla mappa per indicare un punto ai giocatori.</p></div></div>
         </div>
-        <div id="entities-panel" class="inspector-scroll" role="tabpanel" aria-labelledby="tab-entities" hidden><div class="private-label">${icon('eyeoff')} Note e NPC restano riservati al Master.</div><div id="entity-list"></div></div>
-        <div class="inspector-footer">${icon('brand')} <span>Tu racconti. Il mondo prende vita.</span></div>
+        <div id="entities-panel" class="inspector-scroll panel-body" role="tabpanel" aria-labelledby="tab-entities" hidden><div class="private-label">${icon('eyeoff')} Note e NPC restano riservati al Master.</div><div id="entity-list"></div></div>
+        <div class="inspector-footer panel-footer">${icon('brand')} <span>Tu racconti. Il mondo prende vita.</span></div>
       </aside>
     </div>
     <footer class="statusbar"><span><span class="status-dot"></span><span id="connection-status">Pronto anche offline</span></span><span class="shortcuts"><kbd>Spazio</kbd> + trascina per muovere <i>·</i> <kbd>Scroll</kbd> per zoomare</span><div class="flex items-center gap-3"><span class="text-xs" id="app-version" title="Versione di GitRealms"><span data-user-text>v${e(appVersion)}</span></span><button class="text-button" data-action="help">Manuale d’uso ${icon('help')}</button></div></footer>

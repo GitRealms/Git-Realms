@@ -83,9 +83,7 @@ export async function bootPlayer() {
           : {}),
       })),
     };
-    stage.characterKinds = Object.fromEntries(
-      (state.creatures || []).map((c) => [c.id, c.appearance]),
-    );
+    stage.publicCharacters = new Set((state.creatures || []).map((c) => c.id));
     const image = images[state.phase];
     if (image) stage.set(image, fog, map);
   };
@@ -116,7 +114,6 @@ export async function bootPlayer() {
       fog = nextFog;
       state = next;
       stage.setEffectAssets(message.effectImages || {});
-      stage.setPortraitAssets(message.portraits || {});
       showHandout(presented);
       stage.measure = null;
       stage.calibration = !!message.calibration;
@@ -127,7 +124,6 @@ export async function bootPlayer() {
     ) {
       if (message.type === 'EFFECTS') {
         stage.setEffectAssets(message.images || {});
-        stage.setPortraitAssets(message.portraits || {});
       }
       state = message.state;
       update();

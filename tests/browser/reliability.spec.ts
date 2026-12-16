@@ -195,6 +195,13 @@ test('brushing fog with two animated SVGs avoids rebuilding status and touching 
   await expect(page.locator('.animated-effect')).toHaveCount(2);
   await page.locator('[data-tool=reveal]').click();
   await page.locator('#brush-size').fill('450');
+  // Measure brush mutations only after responsive layout has reached the renderer.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
   const result = await page.evaluate(async () => {
     const canvas = document.querySelector<HTMLCanvasElement>('#stage canvas')!;
     const bounds = canvas.getBoundingClientRect();

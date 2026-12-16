@@ -282,18 +282,17 @@ test('polygon traps render no redundant circular marker on Master or Player', ()
   }
 });
 
-test('pin artwork, portraits and private attitude badges stay upright at every map quarter turn', () => {
+test('pin symbols and numbers stay upright even when a profile has a portrait at every map quarter turn', () => {
   for (const rotation of [0, 90, 180, 270]) {
     for (const variant of ['treasure', 'monster', 'npc', 'portrait', 'info']) {
       for (const player of [false, true]) {
         if (player && (variant === 'treasure' || variant === 'info')) continue;
         const stage = stageView(player, rotation);
         stage.journal = {};
-        stage.characterKinds = {};
+        stage.publicCharacters = new Set();
         const image = { complete: true, naturalWidth: 32, naturalHeight: 32 };
         Object.assign(stage, {
           iconImages: { chest: image, creature: image },
-          portraits: new Map(),
         });
         if (variant === 'treasure')
           stage.map!.markers.push({
@@ -324,7 +323,7 @@ test('pin artwork, portraits and private attitude badges stay upright at every m
             defeated: false,
           });
           const kind = variant === 'monster' ? 'monster' : 'npc';
-          stage.characterKinds.pin = kind;
+          stage.publicCharacters.add('pin');
           stage.journal.entry = {
             id: 'entry',
             kind,
@@ -339,7 +338,7 @@ test('pin artwork, portraits and private attitude badges stay upright at every m
             materials: [],
             links: [],
           };
-          if (variant === 'portrait') (stage as any).portraits.set('pin', { image });
+          if (variant === 'portrait') stage.journal.entry.portrait = 'handouts/private.png';
         }
         let angle = stage.transform.angle;
         const stack: number[] = [];
@@ -356,6 +355,7 @@ test('pin artwork, portraits and private attitude badges stay upright at every m
             },
             drawImage: () => drawn.push(angle),
             fillText: () => drawn.push(angle),
+            fill: () => drawn.push(angle),
           },
           { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
         ) as unknown as CanvasRenderingContext2D;
@@ -372,6 +372,79 @@ test('pin artwork, portraits and private attitude badges stay upright at every m
           'the world transform must be restored for map geometry',
         );
       }
+    }
+  }
+});
+
+test('NPC and monster pins use attitude symbols and colored borders, ignoring portraits and defeated status', () => {
+  for (const kind of ['npc', 'monster'] as const) {
+    for (const [attitude, color] of [
+      ['hostile', '#f06565'],
+      ['neutral', '#76cfff'],
+      ['friendly', '#75d691'],
+    ] as const) {
+      const stage = stageView(false, 0);
+      stage.selected = 'pin';
+      stage.publicCharacters = new Set();
+      const skull = { complete: true, naturalWidth: 32, naturalHeight: 32 };
+      Object.assign(stage, { iconImages: { creature: skull } });
+      stage.journal = {
+        entry: {
+          id: 'entry',
+          kind,
+          attitude,
+          name: '',
+          description: '',
+          role: '',
+          alignment: '',
+          personality: '',
+          location: '',
+          facts: [],
+          materials: [],
+          links: [],
+          portrait: 'handouts/portrait.png',
+          stats: { ac: 10, hp: 0, maxHp: 10, loot: '', defeated: true },
+        },
+      };
+      stage.map!.creatures.push({
+        id: 'pin',
+        x: 0.5,
+        y: 0.5,
+        journalId: 'entry',
+        name: '',
+        notes: '',
+        visible: false,
+        ac: 10,
+        hp: 0,
+        maxHp: 10,
+        loot: '',
+        defeated: true,
+      });
+      const strokes: string[] = [];
+      const images: unknown[] = [];
+      const context = new Proxy(
+        {
+          strokeStyle: '',
+          stroke() {
+            strokes.push(this.strokeStyle);
+          },
+          drawImage(image: unknown) {
+            images.push(image);
+          },
+        },
+        { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
+      ) as unknown as CanvasRenderingContext2D;
+      stage.drawEntities(context, 1000, 1600, 1);
+      assert.equal(
+        strokes[0],
+        color,
+        'selection and defeated status must not replace the attitude border',
+      );
+      assert.deepEqual(
+        images,
+        attitude === 'hostile' ? [skull] : [],
+        'only hostility uses the skull; profile portraits are never rendered',
+      );
     }
   }
 });

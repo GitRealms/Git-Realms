@@ -29,9 +29,9 @@ export const newJournalTitles: Record<JournalKind, string> = {
 };
 export const isCharacterKind = (kind: JournalKind) => kind === 'npc' || kind === 'monster';
 export const attitudes: Record<Attitude, { label: string; glyph: string; color: string }> = {
-  friendly: { label: 'Amichevole', glyph: '✦', color: '#c6f34a' },
+  friendly: { label: 'Amichevole', glyph: '✦', color: '#75d691' },
   neutral: { label: 'Neutrale', glyph: '●', color: '#76cfff' },
-  hostile: { label: 'Ostile', glyph: '◆', color: '#fa8b86' },
+  hostile: { label: 'Ostile', glyph: '◆', color: '#f06565' },
 };
 const dictionary = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === 'object' && !Array.isArray(v);

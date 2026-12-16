@@ -504,7 +504,6 @@ async function bootMaster() {
     save.dirty();
     stage.journal = campaign.journal || {};
     stage.setEffectAssets(effectImages(false));
-    stage.setPortraitAssets(portraitImages(false));
     stage.render();
     if (sidebar) renderSidebar();
     const signature = publicAssetSignature();
@@ -513,7 +512,6 @@ async function bootMaster() {
       sync.send('EFFECTS', {
         state: playerState(campaign),
         images: effectImages(true),
-        portraits: portraitImages(true),
       });
     } else sync.send('STATE', { state: playerState(campaign) });
   }
@@ -527,7 +525,6 @@ async function bootMaster() {
     const handout = presentedHandout?.blob || null,
       effectAssets = effectImages(true);
     effectSignature = publicAssetSignature();
-    const portraits = portraitImages(true);
     sync.full(async () => ({
       state,
       images,
@@ -535,7 +532,6 @@ async function bootMaster() {
       calibration: calibrationActive,
       handout,
       effectImages: effectAssets,
-      portraits,
     }));
   }
   function send(type: string, payload: Record<string, unknown>) {
@@ -596,7 +592,6 @@ async function bootMaster() {
       areaTarget = null;
       stage.journal = campaign.journal || {};
       stage.setEffectAssets(effectImages(false));
-      stage.setPortraitAssets(portraitImages(false));
       stage.set(runtime.images[next.phase]!, runtime.fog, next);
       $('#welcome').hidden = true;
       document.querySelectorAll<HTMLButtonElement>('[data-needs-map]').forEach((node) => {
@@ -692,6 +687,7 @@ async function bootMaster() {
         kind: 'creatures' as const,
         ...entityDefinitions.creatures,
         label: 'NPC',
+        glyph: 'npc',
         items: scene.creatures.filter((c) => entryFor(campaign, c)?.kind !== 'monster'),
       },
       {
@@ -720,6 +716,14 @@ async function bootMaster() {
                     ? { ...(entity as Creature), ...entryFor(campaign, entity)?.stats }
                     : null;
                 const publicPin = publicPins.has(item.id);
+                const character =
+                  group.kind === 'creatures' ||
+                  (group.kind === 'markers' && (item as Marker).kind === 'npc');
+                const rowGlyph = character
+                  ? entryFor(campaign, item)?.attitude === 'hostile'
+                    ? 'creature'
+                    : 'npc'
+                  : group.glyph;
                 const marker = group.kind === 'markers' ? (entity as Marker) : null;
                 const secret = door ? !doorDiscovered(door) : false;
                 const trap = door
@@ -744,7 +748,7 @@ async function bootMaster() {
                     : trap
                       ? `<span>Trappola</span> · <span>${trapStatuses[trap.status].label}</span> · <span>${trap.showPlayers ? 'Condivisa' : 'Solo Master'}</span>`
                       : 'Solo Master';
-                return `<div class="entity-row">${icon(group.glyph)}<button class="entity-select" data-entity="${group.kind}" data-id="${e(item.id)}"><span>${e(entityTitle(campaign, group.kind, item))}<small>${detail}</small></span></button>${group.kind === 'doors' ? `<button class="icon-button" data-toggle="doors" data-id="${e(item.id)}" title="Apri / chiudi porta" aria-label="${secret ? 'Rivela' : 'Apri o chiudi'} ${e(entityTitle(campaign, group.kind, item))}">${icon(secret ? 'eyeoff' : 'eye')}</button>` : `<span class="master-only-mark" title="${publicPin ? 'Pin sotto la nebbia' : 'Solo Master'}">${icon(publicPin ? 'eye' : 'lock')}</span>`}</div>`;
+                return `<div class="entity-row">${icon(rowGlyph)}<button class="entity-select" data-entity="${group.kind}" data-id="${e(item.id)}"><span>${e(entityTitle(campaign, group.kind, item))}<small>${detail}</small></span></button>${group.kind === 'doors' ? `<button class="icon-button" data-toggle="doors" data-id="${e(item.id)}" title="Apri / chiudi porta" aria-label="${secret ? 'Rivela' : 'Apri o chiudi'} ${e(entityTitle(campaign, group.kind, item))}">${icon(secret ? 'eyeoff' : 'eye')}</button>` : `<span class="master-only-mark" title="${publicPin ? 'Pin sotto la nebbia' : 'Solo Master'}">${icon(publicPin ? 'eye' : 'lock')}</span>`}</div>`;
               })
               .join('') ||
             '<p class="empty-state">Nessun elemento. Usa gli strumenti sulla mappa.</p>'
@@ -1268,26 +1272,10 @@ async function bootMaster() {
     send('CALIBRATION', { active });
   }
   function publicAssetSignature() {
-    const owners = new Map([...map().creatures, ...map().markers].map((c) => [c.id, c]));
-    return JSON.stringify([
+    return JSON.stringify(
       map()
         .effects.filter((e) => e.visible)
         .map((e) => [e.id, e.file]),
-      playerState(campaign).creatures.map((c) => {
-        const owner = owners.get(c.id)!;
-        return [c.id, owner.journalId && campaign.journal?.[owner.journalId]?.portrait];
-      }),
-    ]);
-  }
-  function portraitImages(publicOnly: boolean): Record<string, Blob> {
-    const allowed = publicOnly ? new Set(playerState(campaign).creatures.map((c) => c.id)) : null;
-    return Object.fromEntries(
-      [...map().creatures, ...map().markers.filter((m) => m.kind === 'npc')].flatMap((c) => {
-        if (allowed && !allowed.has(c.id)) return [];
-        const entry = c.journalId ? campaign.journal?.[c.journalId] : undefined;
-        const blob = entry?.portrait ? session.files.get(entry.portrait) : undefined;
-        return blob ? [[c.id, publicOnly ? blob.slice(0, blob.size, blob.type) : blob]] : [];
-      }),
     );
   }
   function effectImages(publicOnly: boolean): Record<string, Blob> {

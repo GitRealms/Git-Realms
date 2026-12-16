@@ -12,13 +12,13 @@ export function layoutDrawer(dialog: HTMLDialogElement) {
   const actions =
     container.querySelector<HTMLElement>(':scope > .dialog-actions, :scope > footer') ||
     document.createElement('footer');
-  heading.classList.add('drawer-heading');
+  heading.classList.add('drawer-heading', 'panel-heading');
   const title = heading.querySelector('h2')!;
   title.id ||= 'journal-choice-title';
   dialog.setAttribute('aria-labelledby', title.id);
-  actions.classList.add('drawer-actions');
+  actions.classList.add('drawer-actions', 'panel-footer');
   const body = document.createElement('div');
-  body.className = 'drawer-body';
+  body.className = 'drawer-body panel-body';
   for (const node of [...container.childNodes])
     if (node !== heading && node !== actions) body.append(node);
   frame.classList.add('drawer-layout');
@@ -67,7 +67,7 @@ function positionDrawer(dialog: HTMLDialogElement) {
 }
 
 export function mountDrawer(dialog: HTMLDialogElement) {
-  dialog.classList.add('dm-drawer');
+  dialog.classList.add('dm-drawer', 'panel-frame');
   dialog.addEventListener('cancel', (event) => event.preventDefault());
   let observed: Element | null = null;
   const observer = new ResizeObserver(() => {

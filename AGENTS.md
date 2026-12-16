@@ -31,6 +31,8 @@ Questa è una preferenza di progettazione, non un obbligo di convertire indiscri
 - Atteggiamenti NPC: amichevole verde ✦, neutrale azzurro ●, ostile rosso ◆; colore e simbolo insieme, solo al Master.
 
 - Creazione distinta in Aggiungi pin (NPC, Creatura, Porta, Tesoro, Pericolo, Info) e Aggiungi area (Trappola, Area incantesimo). Tesoro è uno scrigno privato, senza passare dalla trappola.
-- NPC e creature usano il ritratto nel pin; senza ritratto: faccina con ? per NPC e teschio per creature. La condivisione sulla mappa Player richiede consenso esplicito nella scheda e Salva; la nebbia copre tutto il pin e i dati della scheda restano privati.
+- I pin NPC e creatura dipendono dall’atteggiamento: ostile = teschio con bordo rosso, neutrale = omino con bordo azzurro, amichevole = omino con bordo verde. Non usare avatar nei pin; i ritratti restano nella scheda e nella presentazione esplicita. La condivisione sulla mappa Player richiede consenso e Salva: solo un simbolo neutrale e la posizione, coperti dalla nebbia, senza atteggiamento o dati privati.
 
 - Creazione e modifica usano drawer destri con larghezza e tipografia coerenti con il taccuino, intestazione e azioni fisse, solo contenuto scorrevole ed espansione esplicita. Anche bestiario, importazione e conferme seguono questa presentazione. Trappole e animazioni non hanno un pannello rapido separato: lo stato si modifica nella bozza e si salva.
+
+- Dietro lo schermo, taccuino e drawer di creazione/modifica condividono larghezza, tipografia e componenti di cornice. I comandi per chiudere un drawer usano sempre la X. Le anteprime di Immagini e animazioni conservano le proporzioni originali.

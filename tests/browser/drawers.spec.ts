@@ -19,8 +19,11 @@ test('creation, editing, bestiary and confirmations use the same right drawer ge
   await ready(page);
   const stage = await rect(page, '#stage canvas');
   await page.locator('[data-tab=entities]').click();
+  const inspector = await rect(page, '#inspector');
   await page.locator('[data-entity=creatures]').first().click();
   const reference = await rect(page, '#journal-drawer');
+  expect(inspector.width).toBeCloseTo(reference.width, 0);
+  await expect(page.locator('#inspector [aria-label="Chiudi pannello"] svg')).toHaveCount(1);
   await page.locator('[data-journal-action=close]').click();
   const matches = async (selector: string) => {
     const panel = await rect(page, selector);

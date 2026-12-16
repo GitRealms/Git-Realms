@@ -88,7 +88,7 @@ test('treasure is a private chest pin created directly, with one undoable save a
   expect((await snapshot(page)).maps[saved.activeMap].markers).toHaveLength(map.markers.length);
 });
 
-test('NPC portrait sharing is opt-in and saved, stripped of private data, hidden by fog and revoked on uncheck', async ({
+test('NPC pin sharing uses an anonymous neutral symbol, never the portrait, and respects fog and revocation', async ({
   page,
   context,
 }) => {
@@ -123,10 +123,10 @@ test('NPC portrait sharing is opt-in and saved, stripped of private data, hidden
   await expect(page.locator('#journal-save')).toBeDisabled();
   await expect.poll(() => player.evaluate(() => (window as any).state.creatures.length)).toBe(1);
   const state = await player.evaluate(() => (window as any).state);
-  expect(Object.keys(state.creatures[0]).sort()).toEqual(['appearance', 'id', 'x', 'y']);
+  expect(Object.keys(state.creatures[0]).sort()).toEqual(['id', 'x', 'y']);
   expect(JSON.stringify(state)).not.toContain('Nome privato');
-  await expect.poll(() => player.evaluate(() => (window as any).portraits)).toEqual(['creature-1']);
-  // Read the displayed Player pixel; fog must cover the portrait, not just its anchor.
+  expect(await player.evaluate(() => (window as any).portraits)).toBeUndefined();
+  // Read the displayed Player pixel; fog must cover the symbol, not just its anchor.
   const { x, y } = state.creatures[0];
   const colorAtNpc = async () => {
     const r = (await player.locator('#stage canvas').boundingBox())!;
@@ -134,7 +134,7 @@ test('NPC portrait sharing is opt-in and saved, stripped of private data, hidden
     const png = await player.screenshot({
       clip: {
         x: Math.floor(r.x + r.width / 2 + (x - 0.5) * 1500 * scale),
-        y: Math.floor(r.y + r.height / 2 + (y - 0.5) * 1080 * scale),
+        y: Math.floor(r.y + r.height / 2 + (y - 0.5) * 1080 * scale + 6),
         width: 1,
         height: 1,
       },
@@ -159,10 +159,10 @@ test('NPC portrait sharing is opt-in and saved, stripped of private data, hidden
   await expect.poll(colorAtNpc).toEqual([0, 0, 0]);
   await page.locator('[data-action=reveal-all]').click();
   await page.locator('[data-action=confirm-reveal]').click();
-  await expect.poll(colorAtNpc).toEqual([255, 0, 255]);
+  await expect.poll(colorAtNpc).toEqual([233, 238, 223]);
   await page.locator('[data-entity=creatures][data-id=creature-1]').click();
   await page.locator('[name=showOnMap]').uncheck();
   await page.locator('#journal-save').click();
   await expect.poll(() => player.evaluate(() => (window as any).state.creatures)).toEqual([]);
-  await expect.poll(() => player.evaluate(() => (window as any).portraits)).toEqual([]);
+  expect(await player.evaluate(() => (window as any).portraits)).toBeUndefined();
 });

@@ -81,11 +81,15 @@
     width: fit-content;
   }
   .media-gallery {
+    grid-auto-rows: max-content;
+    align-items: start;
     max-height: 46dvh;
     overflow-y: auto;
     align-content: start;
   }
   .media-card {
+    min-height: min-content;
+    align-self: start;
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -96,13 +100,27 @@
   .media-card.current {
     border-color: var(--accent);
   }
-  .media-card img {
+  .media-thumbnail {
+    flex: none;
+    position: relative;
+    display: block;
     width: 100%;
-    height: 100px;
-    object-fit: contain;
+    aspect-ratio: 4 / 3;
     background: #101719;
+    overflow: hidden;
+  }
+  .media-thumbnail img {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
   }
   .media-card strong {
+    flex: none;
     padding: 8px;
     font-size: 10px;
     font-weight: 500;
@@ -120,10 +138,13 @@
   .media-preview-image img {
     position: absolute;
     inset: 0;
+    margin: auto;
     min-width: 0;
     min-height: 0;
-    width: 100%;
-    height: 100%;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
     object-fit: contain;
   }
   @media (max-width: 780px) {
@@ -1061,7 +1082,6 @@
     font-size: 18px;
   }
   .inspector {
-    width: 309px;
     flex-shrink: 0;
     min-width: 0;
     min-height: 0;
@@ -1070,7 +1090,6 @@
     background: #1c2226;
     display: flex;
     flex-direction: column;
-    transition: width 0.2s;
   }
   .editor.sidebar-hidden .inspector {
     display: none;
@@ -1777,9 +1796,6 @@
     margin-bottom: 20px;
   }
   @media (min-width: 1600px) {
-    .inspector {
-      width: 340px;
-    }
     .inspector-scroll {
       padding: 24px;
     }
@@ -1798,9 +1814,6 @@
     }
   }
   @media (max-width: 1200px) {
-    .inspector {
-      width: 277px;
-    }
     .local-badge {
       display: none;
     }
@@ -1842,9 +1855,6 @@
   @media (max-width: 1000px) {
     .contextbar:has(.fog-mode) {
       min-height: 53px;
-    }
-    .inspector {
-      width: 255px;
     }
     .inspector-scroll {
       padding: 15px;
