@@ -63,7 +63,7 @@ test('one compact map toolbar has action tooltips, a map count and a synchronize
   await page.screenshot({ path: 'test-results/master-compact-toolbar.png' });
 });
 
-test('creation tools live below media in the rail, share one + menu and support keyboard dismissal', async ({
+test('creation tools live below media in the rail, separate pin and area menus and support keyboard dismissal', async ({
   page,
 }) => {
   await page.goto('/');
@@ -83,9 +83,9 @@ test('creation tools live below media in the rail, share one + menu and support 
     'NPCN',
     'CreaturaB',
     'PortaD',
-    'TrappolaH',
+    'TesoroL',
+    'PericoloT',
     'InfoP',
-    'Area incantesimoA',
   ]);
   const npcIcon = await menu.locator('[data-tool=creature] svg').innerHTML();
   expect(await menu.locator('[data-tool=monster] svg').innerHTML()).not.toBe(npcIcon);
@@ -100,7 +100,7 @@ test('creation tools live below media in the rail, share one + menu and support 
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(menu).not.toBeVisible();
-  await expect(plus).toHaveAttribute('title', 'Aggiungi elemento · Porta');
+  await expect(plus).toHaveAttribute('title', 'Aggiungi pin · Porta');
   await expect(page.locator('#contextbar')).toContainText('Crea una porta');
   await expect(page.locator('#stage canvas')).toBeFocused();
   await page.keyboard.press('v');
@@ -246,8 +246,8 @@ test('map clipboard preserves entity geometry and undo; Delete stays disabled du
   await page.goto('/');
   await page.locator('#welcome [data-action=demo]').click();
   await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
-  await page.locator('#create-element').click();
-  await page.locator('#create-menu [data-tool=spell]').click();
+  await page.locator('#create-area').click();
+  await page.locator('#create-area-menu [data-tool=spell]').click();
   const rect = (await page.locator('#stage canvas').boundingBox())!;
   const x = rect.x + rect.width * 0.55,
     y = rect.y + rect.height * 0.55;

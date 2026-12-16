@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect, campaignAction, type Page } from './fixtures.ts';
+import { dismiss } from './fixtures.ts';
 
 // Discrete colors make actual SVG playback observable through the Player fog layer.
 function animatedSvg() {
@@ -134,7 +135,7 @@ test('handout preview is private, presentation reconnects and returns to the exa
   await player.setViewportSize({ width: 1440, height: 1000 });
   await player.reload();
   await expect(player.locator('#player-handout')).toBeVisible();
-  await page.keyboard.press('Escape');
+  await dismiss(page);
   await expect(page.locator('#handout-status')).toBeVisible();
   await expect(page.locator('#handout-title')).toContainText('Lettera segreta');
   await page.locator('#handout-status [data-action=stop-handout]').click();
@@ -152,7 +153,7 @@ test('handout preview is private, presentation reconnects and returns to the exa
   await page.locator('.media-card').click();
   await page.locator('#media-present').click();
   await expect(player.locator('#player-handout')).toBeVisible();
-  await page.keyboard.press('Escape');
+  await dismiss(page);
   await expect(page.locator('#handout-status')).toBeVisible();
   await page.screenshot({ path: 'test-results/handouts-master.png', fullPage: true });
   await player.screenshot({ path: 'test-results/handout-player.png' });
@@ -193,8 +194,10 @@ test('SVGs animate below fog, drag and resize, remain anchored to the locked TV 
     )
     .toBe(true);
   await page.locator('[data-tool=select]').click();
+  // Fog controls can wrap beside the wider inspector: use the current canvas geometry.
+  const dragStart = await point(page, 0.25, 0.25);
   const end = await point(page, 0.35, 0.28);
-  await page.mouse.move(center.x, center.y);
+  await page.mouse.move(dragStart.x, dragStart.y);
   await page.mouse.down();
   await page.mouse.move(end.x, end.y, { steps: 6 });
   await page.mouse.up();
@@ -215,7 +218,8 @@ test('SVGs animate below fog, drag and resize, remain anchored to the locked TV 
   await expect(page.locator('#entity-popover')).toBeHidden();
   await page.locator('[data-tab=entities]').click();
   await page.locator('[data-entity=effects]').first().click();
-  await page.locator('[data-action=effect-visible]').click();
+  await page.locator('#modal [name=visible]').uncheck();
+  await page.locator('#dialog-form button[type=submit]').click();
   await expect(player.locator('.animated-effect')).toHaveCount(0);
   await page.locator('[data-action=undo]').click();
   await expect(player.locator('.animated-effect')).toHaveCount(1);
@@ -411,7 +415,7 @@ test('gallery deletion confirms, stops a presented image and persists to cache a
   await expect(page.locator('.media-card')).toHaveCount(0);
   await expect(player.locator('#player-handout')).toBeHidden();
   await expect(player.locator('#curtain')).toBeHidden();
-  await page.keyboard.press('Escape');
+  await dismiss(page);
   await saved(page);
   await page.locator('[data-action=campaign-menu]').click();
   const downloading = page.waitForEvent('download');
@@ -476,14 +480,14 @@ test('new effects accept SVG only, support CSS animation, and protect assets use
   await page.locator('.media-card').click();
   await page.locator('#media-delete').click();
   await expect(page.locator('#toast')).toContainText('Il file è usato');
-  await page.keyboard.press('Escape');
+  await dismiss(page);
   await page.locator('[data-action=undo]').click();
   await expect(page.locator('.animated-effect')).toHaveCount(0);
   await page.locator('.rail [data-action=media]').click();
   await page.locator('.media-card').click();
   await page.locator('#media-delete').click();
   await expect(page.locator('#toast')).toContainText('Il file è usato');
-  await page.keyboard.press('Escape');
+  await dismiss(page);
   await saved(page);
   await page.reload();
   await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
@@ -505,7 +509,7 @@ test('ZIP retains gallery animations imported without ever placing them on a map
     .locator('#media-input')
     .setInputFiles({ name: 'Unused.svg', mimeType: 'image/svg+xml', buffer: animatedSvg() });
   await expect(page.locator('.media-card')).toHaveCount(1);
-  await page.keyboard.press('Escape');
+  await dismiss(page);
   expect((await saved(page)).effects).toHaveLength(0);
   await page.locator('[data-action=campaign-menu]').click();
   const downloading = page.waitForEvent('download');
@@ -514,4 +518,89 @@ test('ZIP retains gallery animations imported without ever placing them on a map
   const entries = zipEntries(await readFile((await download.path())!));
   const path = [...entries.keys()].find((path) => path.startsWith('effects/'))!;
   expect(entries.get(path)!.equals(animatedSvg())).toBe(true);
+});
+
+test('portrait, landscape and square images retain natural proportions in gallery thumbnails and previews', async ({
+  page,
+}) => {
+  await ready(page);
+  for (const mode of ['handouts', 'effects']) {
+    await page.locator('.rail [data-action=media]').click();
+    await page.locator(`[data-media-mode=${mode}]`).click();
+    await page.locator('#media-input').setInputFiles([
+      ...[
+        [120, 30, 'wide'],
+        [30, 120, 'tall'],
+        [60, 60, 'square'],
+      ].map(([width, height, name]) => ({
+        name: `${name}.svg`,
+        mimeType: 'image/svg+xml',
+        buffer: Buffer.from(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#75d691"/></svg>`,
+        ),
+      })),
+    ]);
+    for (const [width, height] of [
+      [1280, 720],
+      [390, 844],
+    ]) {
+      await page.setViewportSize({ width, height });
+      for (const [name, ratio] of [
+        ['wide', 4],
+        ['tall', 0.25],
+        ['square', 1],
+      ] as const) {
+        const card = page.locator('.media-card').filter({ hasText: name });
+        await expect(card).toHaveCount(1);
+        await card.click();
+        for (const image of [card.locator('img'), page.locator('#media-preview-image')]) {
+          await expect
+            .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
+            .toBeGreaterThan(0);
+          await expect
+            .poll(async () => {
+              const r = (await image.boundingBox())!;
+              return r.width / r.height;
+            })
+            .toBeCloseTo(ratio, 2);
+        }
+      }
+    }
+    await page.locator('#modal [data-action=close-modal]').first().click();
+    await page.setViewportSize({ width: 1280, height: 720 });
+  }
+});
+
+test('a large media library scrolls without compressing thumbnails into thin rows', async ({
+  page,
+}) => {
+  await ready(page);
+  await page.locator('.rail [data-action=media]').click();
+  const existing = await page.locator('.media-card').count();
+  await page.locator('#media-input').setInputFiles(
+    Array.from({ length: 80 }, (_, i) => ({
+      name: `portrait-${String(i).padStart(2, '0')}.svg`,
+      mimeType: 'image/svg+xml',
+      buffer: letter,
+    })),
+  );
+  await expect(page.locator('.media-card')).toHaveCount(existing + 80);
+  for (const [width, height] of [
+    [1720, 1150],
+    [1280, 720],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const gallery = page.locator('.media-gallery');
+    await expect.poll(() => gallery.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    const first = page.locator('.media-card').filter({ hasText: 'Portrait 00' });
+    const last = page.locator('.media-card').filter({ hasText: 'Portrait 79' });
+    for (const card of [first, last]) {
+      await card.click();
+      const image = card.locator('img');
+      await expect.poll(async () => (await image.boundingBox())!.height).toBeGreaterThan(40);
+      await expect.poll(async () => (await card.boundingBox())!.height).toBeGreaterThan(80);
+      await expect(page.locator('#media-preview-image')).toBeVisible();
+    }
+  }
 });

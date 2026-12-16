@@ -47,6 +47,16 @@ Premi **Carica mappe** sopra la mappa oppure nel catalogo miniature. Funziona an
 
 La mappa importata si apre subito coperta dalla nebbia; il tavolo vuoto e le mappe precedenti restano nel selettore. Le immagini vengono copiate in `maps/` con nomi univoci per evitare sovrascritture, salvate con la campagna e incluse nello ZIP. Puoi usare **Rivela tutto** per renderla visibile ai giocatori.
 
+## Drawer del Master
+
+Creazione, modifica, bestiario, importazione e conferme usano pannelli a destra, come le schede del taccuino: testo a 16 px, espansione facoltativa, intestazione e azioni sempre visibili. Scorre soltanto il contenuto. X e Annulla sono comandi espliciti; i clic sullo sfondo ed Esc non scartano le bozze. Le trappole e le animazioni hanno un unico modulo di modifica. Ridisegna/Rimuovi area restano nella barra della mappa dopo la selezione della trappola.
+
+## Inserimento di pin e aree
+
+Sotto Immagini e animazioni, **Aggiungi pin (+)** contiene NPC, Creatura, Porta, Tesoro, Pericolo e Info; **Aggiungi area** contiene Trappola e Area incantesimo. Tesoro si piazza con un clic e mostra un piccolo scrigno solo al Master. Le trappole si disegnano come poligoni, senza convertirle in pin di altro tipo.
+
+I pin NPC e creatura usano l’atteggiamento: ostile = teschio con bordo rosso, neutrale = omino con bordo azzurro, amichevole = omino con bordo verde. I ritratti restano nelle schede e non vengono usati nei pin. Le opzioni di condivisione si applicano solo al salvataggio della scheda e si possono revocare. La X o Annulla chiudono i modal: clic sullo spazio vuoto, sfondo ed Esc conservano la bozza aperta.
+
 ## Lingua e manuale
 
 Il selettore **IT / EN** in alto cambia interfaccia e manuale senza ricaricare. La preferenza viene ricordata e condivisa con la finestra Player; entrambe le lingue funzionano offline. Nomi, titoli e appunti della campagna non vengono tradotti. Il manuale si apre dal pulsante **?** nella barra laterale o da **Manuale d’uso** in basso.
@@ -147,7 +157,7 @@ Il pulsante **Manuale d’uso** in fondo alla schermata (oppure l’icona **?** 
 
 La finestra Player mostra solo la mappa, su nero puro, senza barre né pannelli. All’avvio invia `REQUEST_FULL_SYNC`. Mappa, giorno/notte, pan, zoom, rotazione, nebbia, porte, laser, righello, aree, atmosfera e sipario si sincronizzano via BroadcastChannel. Le pennellate viaggiano come segmenti, senza ricodificare PNG a ogni movimento. Una coda mantiene l’ordine fra snapshot completi e modifiche successive.
 
-Il messaggio Player contiene solo una lista esplicita di campi pubblici: mai PF, CA, nomi delle creature, bottino, requisiti, pin o note. I passaggi segreti restano esclusi finché non vengono aperti. Creature, PNG e segnalini comuni restano esclusi dal payload Player; per le trappole condivise sono inclusi solo ID, posizione, stato e geometria; la nebbia copre le porte nelle zone inesplorate. Non è un sistema di autenticazione: entrambe le finestre appartengono allo stesso browser e alla stessa origine.
+Il messaggio Player contiene solo una lista esplicita di campi pubblici: mai PF, CA, nomi delle creature, bottino, requisiti, pin o note. I passaggi segreti restano esclusi finché non vengono aperti. Creature e NPC sono esclusi per impostazione predefinita: la checkbox **Mostra il pin sulla mappa dei giocatori** nella scheda, seguita da Salva, condivide soltanto posizione e omino neutrale sotto la nebbia; non trasmette ritratti. Nome, atteggiamento e statistiche rimangono privati. I tesori e gli altri segnalini comuni restano esclusi dal payload Player; per le trappole condivise sono inclusi solo ID, posizione, stato e geometria; la nebbia copre le porte nelle zone inesplorate. Non è un sistema di autenticazione: entrambe le finestre appartengono allo stesso browser e alla stessa origine.
 
 | Comando                                      | Azione                                         |
 | -------------------------------------------- | ---------------------------------------------- |
@@ -184,7 +194,7 @@ In **Configurazione della porta**, **Colori personalizzati** permette di sceglie
 
 ### Trappole: prima il poligono, poi la configurazione
 
-Con **Trappola (H)** clicca i vertici dell’area e termina con Invio, doppio clic o Completa. Solo allora si apre il popup per nome, innesco, scoperta/CD, disinnesco/CD, effetto e note. Salva crea un unico elemento con la sua area; Annulla scarta tutto. Lo strumento Porta crea sempre una porta, con trappola facoltativa: per una trappola autonoma usa Trappola. Il pannello rapido gestisce **Armata, Scoperta, Disinnescata, Scattata**: cambiare lo stato non esegue tiri, applica danni o condivide automaticamente la trappola.
+Con **Trappola (H)** clicca i vertici dell’area e termina con Invio, doppio clic o Completa. Solo allora si apre il drawer per nome, innesco, scoperta/CD, disinnesco/CD, effetto e note. Salva crea un unico elemento con la sua area; Annulla scarta tutto. Lo strumento Porta crea sempre una porta, con trappola facoltativa: per una trappola autonoma usa Trappola. Il drawer di modifica gestisce **Armata, Scoperta, Disinnescata, Scattata**, applicati con Salva: cambiare lo stato non esegue tiri, applica danni o condivide automaticamente la trappola.
 
 Le nuove aree sono sempre poligoni: **Ridisegna area** permette di posizionare nuovi vertici e completare con Invio/doppio clic. Le aree rettangolari e circolari delle vecchie campagne rimangono compatibili. Backspace corregge un vertice ed Esc annulla. L’area colorata segue il pin quando trascini uno dei due con Seleziona. **Ridisegna area** permette di cambiarne forma e dimensioni; **Rimuovi area** mantiene il solo pin.
 
@@ -206,7 +216,7 @@ Per rimuovere un’immagine dalla galleria, selezionala e premi **Elimina file**
 
 Trascina un file **SVG** dal computer sulla mappa Master. Verrà copiato in `effects/` e posizionato nel punto di rilascio. Puoi anche usare la scheda **Animazioni sulla mappa** della galleria, importare SVG con **Aggiungi file…**, quindi **Piazza sulla mappa**. Le SVG presenti in `effects/` e nelle sue sottocartelle vengono caricate insieme alla campagna.
 
-Con **Seleziona (V)**, clicca un’animazione per selezionarla, trascinala per spostarla e usa il quadratino in basso a destra per ridimensionarla mantenendo le proporzioni. Un doppio clic apre il pannello rapido, che permette di nasconderla, mostrarla, ruotarla di 90°, modificarla o eliminarla. **Modifica** regola nome riservato al Master, larghezza, opacità, rotazione e visibilità. Le operazioni sulla mappa supportano annulla/ripristina. Un’animazione nascosta resta visibile attenuata al Master.
+Con **Seleziona (V)**, clicca un’animazione per selezionarla, trascinala per spostarla e usa il quadratino in basso a destra per ridimensionarla mantenendo le proporzioni. Un doppio clic apre il drawer di modifica: configura la visibilità e la rotazione, poi Salva, oppure elimina l’animazione. Il modulo regola nome riservato al Master, larghezza, opacità, rotazione e visibilità. Le operazioni sulla mappa supportano annulla/ripristina. Un’animazione nascosta resta visibile attenuata al Master.
 
 Il rendering ha livelli distinti: **mappa → SVG → griglia/nebbia → strumenti**. Il browser riproduce le SVG native; la nebbia Player nera le copre nelle zone inesplorate e il Master le vede attraverso la nebbia semitrasparente. Pan, zoom, rotazione e scala fisica usano la stessa trasformazione per tutti i livelli. Quando la TV è bloccata, muovere la vista Master non sposta le animazioni sulla TV.
 

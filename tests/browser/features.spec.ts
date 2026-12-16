@@ -1,4 +1,5 @@
 import { test, expect, campaignAction, type Page } from './fixtures.ts';
+import { dismiss } from './fixtures.ts';
 
 async function ready(page: Page) {
   await page.goto('/');
@@ -195,6 +196,13 @@ test('fog method cancels drafts, validates polygons, retains brush settings and 
   });
   await page.locator('[data-shape=square]').click();
   await page.locator('[data-fog-mode=polygon]').click();
+  // Responsive fog controls may resize the canvas beside the wider inspector.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
   const click = async (x: number, y: number) => {
     const p = await point(page, x, y);
     await page.mouse.click(p.x, p.y);
@@ -207,7 +215,7 @@ test('fog method cancels drafts, validates polygons, retains brush settings and 
   await page.keyboard.press('Enter');
   await expect(page.locator('#toast')).toContainText('dimensioni valide');
   expect(await pixel(player, 0.25, 0.27)).toBe('0,0,0');
-  await page.keyboard.press('Escape');
+  await dismiss(page);
   await click(0.21, 0.22);
   await click(0.35, 0.22);
   await click(0.35, 0.39);

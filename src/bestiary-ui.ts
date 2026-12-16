@@ -1,3 +1,4 @@
+import { layoutDrawer, mountDrawer } from './drawer.ts';
 import {
   beastEntry,
   maxBestiaryBytes,
@@ -21,7 +22,7 @@ import { getLanguage, tr } from './i18n.ts';
 export function createBestiary(options: { report: (error: unknown) => void }) {
   const modal = document.createElement('dialog');
   modal.id = 'bestiary-dialog';
-  modal.className = 'wide';
+  mountDrawer(modal);
   document.body.append(modal);
   let pack: BestiaryPack;
   let draft: BeastTemplate | null = null;
@@ -77,6 +78,7 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
     new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   function render() {
     renderContent();
+    layoutDrawer(modal);
     reflectBusy();
   }
   function renderContent() {
@@ -235,7 +237,7 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
       });
   });
   modal.addEventListener('cancel', (event) => {
-    if (busy) event.preventDefault();
+    event.preventDefault();
   });
   modal.addEventListener('click', (event) => {
     const action = (event.target as Element).closest<HTMLElement>('[data-beast-action]')?.dataset

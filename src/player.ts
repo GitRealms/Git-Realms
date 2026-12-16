@@ -46,7 +46,19 @@ export async function bootPlayer() {
       rooms: [],
       effects: (state.effects || []).map((effect) => ({ ...effect, name: '', file: '' })),
       playerView: { ...defaultPlayerView(), table: state.table || defaultPlayerView().table },
-      creatures: [],
+      creatures: (state.creatures || []).map((c) => ({
+        id: c.id,
+        x: c.x,
+        y: c.y,
+        name: '',
+        notes: '',
+        ac: 0,
+        hp: 0,
+        maxHp: 1,
+        loot: '',
+        visible: true,
+        defeated: false,
+      })),
       markers: (state.markers || []).map((marker) => ({
         id: marker.id,
         x: marker.x,
@@ -71,6 +83,7 @@ export async function bootPlayer() {
           : {}),
       })),
     };
+    stage.publicCharacters = new Set((state.creatures || []).map((c) => c.id));
     const image = images[state.phase];
     if (image) stage.set(image, fog, map);
   };
@@ -109,7 +122,9 @@ export async function bootPlayer() {
       (message.type === 'STATE' || message.type === 'EFFECTS') &&
       state?.mapId === message.state.mapId
     ) {
-      if (message.type === 'EFFECTS') stage.setEffectAssets(message.images || {});
+      if (message.type === 'EFFECTS') {
+        stage.setEffectAssets(message.images || {});
+      }
       state = message.state;
       update();
     } else if (message.mapId === state?.mapId) {

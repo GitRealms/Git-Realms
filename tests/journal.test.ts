@@ -179,3 +179,41 @@ test('undoing a binding-only edit preserves newer profile content and refuses to
   assert.throws(() => applyJournalPatch(c, patch, 'redo', 'm'), /altrove/);
   assert.equal(c.maps.m.pins[0].journalId, 'another');
 });
+
+test('character map sharing is explicit, detached and contains only geometry without portraits or attitude', () => {
+  const c = testSession().campaign;
+  const entry = newJournalEntry('npc-portrait', 'npc');
+  Object.assign(entry, {
+    name: 'Private NPC',
+    portrait: 'handouts/private.png',
+    personality: 'Secret plan',
+  });
+  c.journal = { [entry.id]: entry };
+  c.maps.m.creatures.push({
+    id: 'npc-pin',
+    x: 0.3,
+    y: 0.4,
+    journalId: entry.id,
+    name: entry.name,
+    notes: 'Private notes',
+    loot: 'Key',
+    ac: 17,
+    hp: 12,
+    maxHp: 12,
+    visible: true,
+    defeated: false,
+  });
+  assert.deepEqual(playerState(c).creatures, []); // Legacy visibility is insufficient.
+  entry.showOnMap = true;
+  assert.equal(validJournalEntry(entry), true);
+  const snapshot = playerState(c);
+  assert.deepEqual(snapshot.creatures, [{ id: 'npc-pin', x: 0.3, y: 0.4 }]);
+  assert.doesNotMatch(JSON.stringify(snapshot), /Private|Secret|private.png|journalId|personality/);
+  snapshot.creatures[0].x = 0.9;
+  assert.equal(c.maps.m.creatures[0].x, 0.3);
+  entry.kind = 'monster';
+  assert.deepEqual(playerState(c).creatures, [{ id: 'npc-pin', x: 0.3, y: 0.4 }]);
+  entry.kind = 'item';
+  assert.deepEqual(playerState(c).creatures, []);
+  assert.equal(validJournalEntry({ ...entry, showOnMap: 'yes' }), false);
+});

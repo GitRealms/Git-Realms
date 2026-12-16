@@ -1,5 +1,5 @@
 import { escapeHTML as e } from './model.ts';
-import { markerDefinitions, markerFields, trapDetails, trapStatuses } from './entities.ts';
+import { markerDefinitions, markerFields, trapDetails } from './entities.ts';
 import type { Marker, MarkerKind } from './types.ts';
 
 const options = (values: [string, string][], selected: string) =>
@@ -33,7 +33,7 @@ function detailFields(kind: MarkerKind, details: Marker['details']) {
 export function markerEditorHTML(marker: Marker) {
   return `<label class="form-field">Nome<input name="name" value="${e(marker.name || '')}" required maxlength="100"></label><label class="form-field">Tipo<select name="kind">${options(
     Object.entries(markerDefinitions)
-      .filter(([kind]) => marker.kind === 'trap' || kind !== 'trap')
+      .filter(([kind]) => (marker.kind === 'trap' ? kind === 'trap' : kind !== 'trap'))
       .map(([k, v]) => [k, v.label]),
     marker.kind || 'trap',
   )}</select></label><div id="marker-detail-fields">${detailFields(marker.kind || 'trap', marker.kind === 'trap' ? trapDetails(marker) : marker.details || markerDefinitions[marker.kind || 'trap'].defaults())}</div>${memo('Note del Master', 'notes', marker.notes || '')}<p class="file-warning">Note e NPC restano riservati al Master.</p>`;
@@ -66,24 +66,4 @@ export function mountMarkerEditor(form: HTMLFormElement, marker: Marker) {
     );
   });
   return read;
-}
-export function trapPanelHTML(marker: Marker) {
-  const d = trapDetails(marker);
-  const sections: [string, string][] = [
-    ['Innesco', d.trigger],
-    ['Scoperta / CD', d.detection],
-    ['Disinnesco / CD', d.disarm],
-    ['Effetto / Danni', d.effect],
-    ['Note del Master', marker.notes],
-  ];
-  const memos = sections
-    .filter(([, text]) => text)
-    .map(
-      ([label, text]) => `<p><strong>${label}</strong><span data-user-text>${e(text)}</span></p>`,
-    )
-    .join('');
-  return `<label class="form-field">Stato della trappola<select id="trap-status">${options(
-    Object.entries(trapStatuses).map(([k, v]) => [k, v.label]),
-    d.status,
-  )}</select></label><div class="popover-actions"><button type="button" class="button" data-action="trap-visibility" aria-pressed="${d.showPlayers}">${d.showPlayers ? 'Nascondi ai giocatori' : 'Mostra ai giocatori'}</button><button type="button" class="button" data-action="edit-selected">Modifica</button></div><div class="popover-actions"><button type="button" class="button" data-action="trap-area">${d.area ? 'Ridisegna area' : 'Disegna area'}</button>${d.area ? '<button type="button" class="button" data-action="trap-area-remove">Rimuovi area</button>' : ''}<button type="button" class="button" data-action="delete-selected">Elimina</button></div>${memos ? `<details class="trap-details"><summary>Dettagli della trappola</summary><div class="trap-summary">${memos}</div></details>` : ''}<p class="file-warning">Nome, CD, effetti e note restano privati. Mostrare la trappola non rimuove la nebbia.</p>`;
 }

@@ -34,12 +34,25 @@ export { expect };
 export type { Page } from '@playwright/test';
 
 export async function chooseTool(page: import('@playwright/test').Page, tool: string) {
-  if (['door', 'creature', 'monster', 'trap', 'pin', 'spell'].includes(tool))
-    await page.locator('#create-element').click();
+  if (['door', 'creature', 'monster', 'marker', 'treasure', 'trap', 'pin', 'spell'].includes(tool))
+    await page
+      .locator(['trap', 'spell'].includes(tool) ? '#create-area' : '#create-element')
+      .click();
   await page.locator(`[data-tool=${tool}]`).click();
 }
 
 export async function campaignAction(page: import('@playwright/test').Page, action: string) {
   await page.locator('#campaign-actions-trigger').click();
   await page.locator(`#campaign-actions [data-action=${action}]`).click();
+}
+
+/** Explicit close for a dialog; Escape retains its map/drawer behavior. */
+export async function dismiss(page: import('@playwright/test').Page) {
+  const close = page
+    .locator(
+      'dialog[open] [data-action="close-modal"], dialog[open] [data-beast-action="close"], dialog[open] [data-journal-dialog-close]',
+    )
+    .first();
+  if (await close.isVisible()) await close.click();
+  else await page.keyboard.press('Escape');
 }

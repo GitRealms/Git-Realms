@@ -1,3 +1,4 @@
+import { layoutDrawer, mountDrawer } from './drawer.ts';
 import { clone, escapeHTML as e, uid } from './model.ts';
 import {
   attitudes,
@@ -44,16 +45,18 @@ const button = (text: string, action: string, cls = '') =>
 export function createJournalDrawer(parent: HTMLElement, options: Options) {
   const root = document.createElement('aside');
   root.id = 'journal-drawer';
-  root.className = 'journal-drawer';
+  root.className = 'journal-drawer panel-frame';
   root.hidden = true;
   root.setAttribute('aria-label', 'Taccuino del Master');
-  root.innerHTML = `<form id="journal-form"><header class="journal-header"><div class="journal-top"><button class="icon-button" type="button" data-journal-action="back" title="Indietro" aria-label="Indietro">←</button><button class="text-button" type="button" data-journal-action="index">Taccuino</button><span class="journal-header-actions"><button type="button" class="icon-button" data-journal-action="expand" title="Espandi la scheda" aria-label="Espandi la scheda">${icon('fit')}</button><button type="button" class="icon-button" data-journal-action="close" title="Chiudi" aria-label="Chiudi">${icon('close')}</button></span></div><h2 id="journal-name" data-user-text></h2><div id="journal-meta"></div></header><nav id="journal-tabs" class="journal-tabs" role="tablist" aria-label="Contenuti della scheda"></nav><div id="journal-body" class="journal-body"></div><footer class="journal-footer"><span id="journal-status" role="status"></span><div>${button('Annulla', 'cancel')}<button class="button primary" type="submit" id="journal-save">Salva</button></div></footer></form>`;
+  root.innerHTML = `<form id="journal-form"><header class="journal-header panel-heading"><div class="journal-top"><button class="icon-button" type="button" data-journal-action="back" title="Indietro" aria-label="Indietro">←</button><button class="text-button" type="button" data-journal-action="index">Taccuino</button><span class="journal-header-actions"><button type="button" class="icon-button" data-journal-action="expand" title="Espandi la scheda" aria-label="Espandi la scheda">${icon('fit')}</button><button type="button" class="icon-button" data-journal-action="close" title="Chiudi" aria-label="Chiudi">${icon('close')}</button></span></div><h2 id="journal-name" data-user-text></h2><div id="journal-meta"></div></header><nav id="journal-tabs" class="journal-tabs" role="tablist" aria-label="Contenuti della scheda"></nav><div id="journal-body" class="journal-body panel-body"></div><footer class="journal-footer panel-footer"><span id="journal-status" role="status"></span><div>${button('Annulla', 'cancel')}<button class="button primary" type="submit" id="journal-save">Salva</button></div></footer></form>`;
   parent.append(root);
   const get = <T extends HTMLElement = HTMLElement>(q: string) => root.querySelector<T>(q)!;
   const body = get('#journal-body');
   const form = get<HTMLFormElement>('#journal-form');
   const chooser = document.createElement('dialog');
-  chooser.className = 'journal-dialog';
+  chooser.addEventListener('cancel', (event) => event.preventDefault());
+  chooser.classList.add('journal-dialog');
+  mountDrawer(chooser);
   document.body.append(chooser);
   let initial: JournalEntry | null = null;
   let target: JournalTarget | null = null,
@@ -100,6 +103,7 @@ export function createJournalDrawer(parent: HTMLElement, options: Options) {
     chooser
       .querySelector('[data-journal-dialog-close]')!
       .addEventListener('click', () => chooser.close());
+    layoutDrawer(chooser);
     chooser.showModal();
   }
   async function save() {
@@ -293,7 +297,7 @@ export function createJournalDrawer(parent: HTMLElement, options: Options) {
       const existing = Object.values(options.campaign().journal || {}).filter(
         (entry) => entry.id !== d.id && entry.kind === d.kind && d.kind !== 'monster',
       );
-      body.innerHTML = `${target?.fresh && d.kind !== 'monster' ? `<label class="journal-field">Collega una scheda esistente<select id="journal-binding"><option value="">${tr(newJournalTitles[d.kind])}</option>${existing.map((entry) => `<option data-user-text value="${e(entry.id)}">${e(entry.name)}</option>`).join('')}</select></label>` : ''}<div class="journal-portrait-row"><div class="journal-portrait">${d.portrait && file(d.portrait) ? `<img src="${e(url(d.portrait))}" alt="${e(d.name)}">` : `<span>${icon(isCharacterKind(d.kind) ? 'creature' : 'book')}</span>`}</div><div><span class="journal-muted">${isCharacterKind(d.kind) ? 'Ritratto del personaggio' : 'Immagine della scheda'}</span><div class="journal-portrait-actions">${d.portrait ? button('Mostra ai giocatori', 'portrait-present') : ''}${button(d.portrait ? 'Cambia immagine' : 'Carica immagine', 'portrait-upload', 'text-button')}${d.portrait ? button('Rimuovi immagine', 'portrait-remove', 'text-button') : ''}</div></div></div>${area('Descrizione breve', 'description', d.description)}<div class="journal-grid">${input('Nome', 'name', d.name, 'text', 'required maxlength="200"')}<div class="journal-field"><span>Tipo</span><strong>${tr(journalKinds[d.kind])}</strong></div>${input('Ruolo', 'role', d.role)}${
+      body.innerHTML = `${target?.fresh && d.kind !== 'monster' ? `<label class="journal-field">Collega una scheda esistente<select id="journal-binding"><option value="">${tr(newJournalTitles[d.kind])}</option>${existing.map((entry) => `<option data-user-text value="${e(entry.id)}">${e(entry.name)}</option>`).join('')}</select></label>` : ''}<div class="journal-portrait-row"><div class="journal-portrait">${d.portrait && file(d.portrait) ? `<img src="${e(url(d.portrait))}" alt="${e(d.name)}">` : `<span>${icon(isCharacterKind(d.kind) ? (d.attitude === 'hostile' ? 'creature' : 'npc') : 'book')}</span>`}</div><div><span class="journal-muted">${isCharacterKind(d.kind) ? 'Ritratto del personaggio' : 'Immagine della scheda'}</span><div class="journal-portrait-actions">${d.portrait ? button('Mostra ai giocatori', 'portrait-present') : ''}${button(d.portrait ? 'Cambia immagine' : 'Carica immagine', 'portrait-upload', 'text-button')}${d.portrait ? button('Rimuovi immagine', 'portrait-remove', 'text-button') : ''}</div></div></div>${isCharacterKind(d.kind) ? `<label class="journal-checkbox"><input type="checkbox" name="showOnMap" ${d.showOnMap ? 'checked' : ''}>${tr('Mostra il pin sulla mappa dei giocatori')}</label><p class="journal-muted">${tr('Condivide solo un simbolo neutrale coperto dalla nebbia. Ritratto, atteggiamento, nome, statistiche e note restano privati. Vale per tutti i pin collegati a questa scheda.')}</p>` : ''}${area('Descrizione breve', 'description', d.description)}<div class="journal-grid">${input('Nome', 'name', d.name, 'text', 'required maxlength="200"')}<div class="journal-field"><span>Tipo</span><strong>${tr(journalKinds[d.kind])}</strong></div>${input('Ruolo', 'role', d.role)}${
         isCharacterKind(d.kind)
           ? `<label class="journal-field">Atteggiamento verso il gruppo<select name="attitude">${Object.entries(
               attitudes,
@@ -355,7 +359,8 @@ export function createJournalDrawer(parent: HTMLElement, options: Options) {
       return;
     }
     if (!draft) return;
-    if (input.name === 'newFact') newFact = input.value;
+    if (input.name === 'showOnMap') draft.showOnMap = input.checked;
+    else if (input.name === 'newFact') newFact = input.value;
     else if (input.dataset.journalFact) {
       const fact = draft.facts.find((f) => f.id === input.dataset.journalFact);
       if (fact) fact.text = input.value;

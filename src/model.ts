@@ -348,8 +348,13 @@ export function playerState(campaign: Campaign): PlayerState {
             }
           : {}),
       })),
-    // Physical miniatures are used on the TV; legacy visibility flags are ignored.
-    creatures: [],
+    // Explicit journal opt-in only; legacy visible flags never reveal private characters.
+    creatures: [...m.creatures, ...m.markers.filter((m) => m.kind === 'npc')].flatMap((c) => {
+      const entry = c.journalId ? campaign.journal?.[c.journalId] : undefined;
+      return entry && (entry.kind === 'npc' || entry.kind === 'monster') && entry.showOnMap
+        ? [{ id: c.id, x: c.x, y: c.y }]
+        : [];
+    }),
     markers: [
       ...m.markers
         .filter((marker) => marker.kind === 'trap' && trapDetails(marker).showPlayers)

@@ -28,7 +28,7 @@ test('Player can open first and another Master tab stays read-only until the own
   await expect(player.locator('#curtain')).toBeHidden();
 });
 
-test('dialog backdrop remains dismissible after form interactions and dialog replacements', async ({
+test('dialog backdrop preserves input after form interactions and dialog replacements', async ({
   page,
 }) => {
   await ready(page);
@@ -38,6 +38,10 @@ test('dialog backdrop remains dismissible after form interactions and dialog rep
     await page.locator('[data-media-mode=effects]').click();
     await page.locator('#media-search').fill('Portal');
     await page.mouse.click(5, 5);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#modal')).toBeVisible();
+    await expect(page.locator('#media-search')).toHaveValue('Portal');
+    await page.locator('#modal [data-action=close-modal]').first().click();
     await expect(page.locator('#modal')).not.toBeVisible();
   }
 });
@@ -191,6 +195,13 @@ test('brushing fog with two animated SVGs avoids rebuilding status and touching 
   await expect(page.locator('.animated-effect')).toHaveCount(2);
   await page.locator('[data-tool=reveal]').click();
   await page.locator('#brush-size').fill('450');
+  // Measure brush mutations only after responsive layout has reached the renderer.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
   const result = await page.evaluate(async () => {
     const canvas = document.querySelector<HTMLCanvasElement>('#stage canvas')!;
     const bounds = canvas.getBoundingClientRect();

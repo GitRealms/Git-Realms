@@ -40,7 +40,7 @@ import {
   trapStatuses,
   validArea,
 } from './entities.ts';
-import { markerEditorHTML, mountMarkerEditor, trapPanelHTML } from './marker-ui.ts';
+import { markerEditorHTML, mountMarkerEditor } from './marker-ui.ts';
 import type {
   AnyEntity,
   BrushStroke,
@@ -58,7 +58,6 @@ import type {
   Tool,
   AnimatedEffect,
   AreaGeometry,
-  TrapDetails,
 } from './types.ts';
 import {
   clamp,
@@ -507,14 +506,13 @@ async function bootMaster() {
     stage.setEffectAssets(effectImages(false));
     stage.render();
     if (sidebar) renderSidebar();
-    const signature = JSON.stringify(
-      map()
-        .effects.filter((effect) => effect.visible)
-        .map((effect) => [effect.id, effect.file]),
-    );
+    const signature = publicAssetSignature();
     if (signature !== effectSignature) {
       effectSignature = signature;
-      sync.send('EFFECTS', { state: playerState(campaign), images: effectImages(true) });
+      sync.send('EFFECTS', {
+        state: playerState(campaign),
+        images: effectImages(true),
+      });
     } else sync.send('STATE', { state: playerState(campaign) });
   }
   function fullSync() {
@@ -526,11 +524,7 @@ async function bootMaster() {
     const fog = brushBefore || currentRuntime.fog.blob();
     const handout = presentedHandout?.blob || null,
       effectAssets = effectImages(true);
-    effectSignature = JSON.stringify(
-      map()
-        .effects.filter((effect) => effect.visible)
-        .map((effect) => [effect.id, effect.file]),
-    );
+    effectSignature = publicAssetSignature();
     sync.full(async () => ({
       state,
       images,
@@ -693,6 +687,7 @@ async function bootMaster() {
         kind: 'creatures' as const,
         ...entityDefinitions.creatures,
         label: 'NPC',
+        glyph: 'npc',
         items: scene.creatures.filter((c) => entryFor(campaign, c)?.kind !== 'monster'),
       },
       {
@@ -707,6 +702,7 @@ async function bootMaster() {
     $('#entity-count').textContent = String(
       groups.reduce((sum, group) => sum + group.items.length, 0) + scene.effects.length,
     );
+    const publicPins = new Set(playerState(campaign).creatures.map((c) => c.id));
     $('#entity-list').innerHTML = groups
       .map(
         (group) =>
@@ -719,6 +715,15 @@ async function bootMaster() {
                   group.kind === 'creatures'
                     ? { ...(entity as Creature), ...entryFor(campaign, entity)?.stats }
                     : null;
+                const publicPin = publicPins.has(item.id);
+                const character =
+                  group.kind === 'creatures' ||
+                  (group.kind === 'markers' && (item as Marker).kind === 'npc');
+                const rowGlyph = character
+                  ? entryFor(campaign, item)?.attitude === 'hostile'
+                    ? 'creature'
+                    : 'npc'
+                  : group.glyph;
                 const marker = group.kind === 'markers' ? (entity as Marker) : null;
                 const secret = door ? !doorDiscovered(door) : false;
                 const trap = door
@@ -739,11 +744,11 @@ async function bootMaster() {
                             ? 'Chiusa a chiave'
                             : 'Chiusa') + (trap ? ' · Trappola' : '')
                   : creature
-                    ? `${creature.defeated ? 'Bottino' : `CA ${creature.ac} · ${creature.hp}/${creature.maxHp} PF`} · Solo Master`
+                    ? `${creature.defeated ? 'Bottino' : `CA ${creature.ac} · ${creature.hp}/${creature.maxHp} PF`} · ${publicPin ? 'Pin sotto la nebbia' : 'Solo Master'}`
                     : trap
                       ? `<span>Trappola</span> · <span>${trapStatuses[trap.status].label}</span> · <span>${trap.showPlayers ? 'Condivisa' : 'Solo Master'}</span>`
                       : 'Solo Master';
-                return `<div class="entity-row">${icon(group.glyph)}<button class="entity-select" data-entity="${group.kind}" data-id="${e(item.id)}"><span>${e(entityTitle(campaign, group.kind, item))}<small>${detail}</small></span></button>${group.kind === 'doors' ? `<button class="icon-button" data-toggle="doors" data-id="${e(item.id)}" title="Apri / chiudi porta" aria-label="${secret ? 'Rivela' : 'Apri o chiudi'} ${e(entityTitle(campaign, group.kind, item))}">${icon(secret ? 'eyeoff' : 'eye')}</button>` : `<span class="master-only-mark" title="Solo Master · Statuetta fisica">${icon('lock')}</span>`}</div>`;
+                return `<div class="entity-row">${icon(rowGlyph)}<button class="entity-select" data-entity="${group.kind}" data-id="${e(item.id)}"><span>${e(entityTitle(campaign, group.kind, item))}<small>${detail}</small></span></button>${group.kind === 'doors' ? `<button class="icon-button" data-toggle="doors" data-id="${e(item.id)}" title="Apri / chiudi porta" aria-label="${secret ? 'Rivela' : 'Apri o chiudi'} ${e(entityTitle(campaign, group.kind, item))}">${icon(secret ? 'eyeoff' : 'eye')}</button>` : `<span class="master-only-mark" title="${publicPin ? 'Pin sotto la nebbia' : 'Solo Master'}">${icon(publicPin ? 'eye' : 'lock')}</span>`}</div>`;
               })
               .join('') ||
             '<p class="empty-state">Nessun elemento. Usa gli strumenti sulla mappa.</p>'
@@ -753,10 +758,6 @@ async function bootMaster() {
     if (scene.effects.length)
       $('#entity-list').innerHTML +=
         `<h3 class="entity-section-title">${icon('flame')} Animazioni (${scene.effects.length})</h3>${scene.effects.map((effect) => `<div class="entity-row">${icon('flame')}<button class="entity-select" data-entity="effects" data-id="${e(effect.id)}"><span>${e(effect.name)}<small>${effect.visible ? 'Sotto la nebbia' : 'Solo Master'}</small></span></button></div>`).join('')}`;
-    const inspecting = !$('#entity-popover').hidden;
-    if (inspecting && selected?.kind === 'effects') showEffect(selected.item as AnimatedEffect);
-    if (inspecting && selected?.kind === 'markers' && (selected.item as Marker).kind === 'trap')
-      showTrap(selected.item as Marker);
   }
   function setTab(tab: string) {
     for (const name of ['notes', 'entities']) {
@@ -804,13 +805,17 @@ async function bootMaster() {
     $('#entity-popover').hidden = true;
     if (tool === 'select')
       $('#contextbar').innerHTML = actions
-        ? `<span class="context-hint">Trascina per spostare. Usa le maniglie per ridimensionare. Doppio clic o Invio per modificare.</span>${button('Modifica', 'edit-selected')}${kind === 'spells' ? '' : button('Scheda e materiali', 'journal-selected')}${button('Elimina (Canc)', 'delete-selected', 'danger')}`
+        ? `<span class="context-hint">Trascina per spostare. Usa le maniglie per ridimensionare. Doppio clic o Invio per modificare.</span>${button('Modifica', 'edit-selected')}${kind === 'markers' && (item as Marker).kind === 'trap' ? `${button('Ridisegna area', 'trap-area')}${(item as Marker).details && trapDetails(item as Marker).area ? button('Rimuovi area', 'trap-area-remove') : ''}` : ''}${kind === 'spells' || (kind === 'markers' && (item as Marker).kind === 'trap') ? '' : button('Scheda e materiali', 'journal-selected')}${button('Elimina (Canc)', 'delete-selected', 'danger')}`
         : brushContext(tool, brushSize, brushShape, fogMode);
     stage.render();
   }
+  modal.addEventListener('close', () => {
+    if (!modal.open && !journal.isOpen && selected && tool === 'select')
+      selectEntity(selected.kind, selected.item);
+  });
   function chooseEntity(kind: EntityKind, item: AnyEntity) {
     selectEntity(kind, item, false);
-    if (kind === 'effects') showEffect(item as AnimatedEffect);
+    if (kind === 'effects') editEffect(item as AnimatedEffect);
     else if (
       kind === 'creatures' ||
       kind === 'pins' ||
@@ -818,24 +823,10 @@ async function bootMaster() {
     )
       openJournal(kind, item);
     else if (kind === 'doors') doorDialog(item as Door);
-    else if (kind === 'markers' && (item as Marker).kind === 'trap') showTrap(item as Marker);
     else editEntity(kind, item);
     if (tool === 'select' && !$('#entity-popover').hidden)
       $('#contextbar').innerHTML =
         '<span class="context-hint">Scheda aperta: chiudila per spostare gli oggetti sulla mappa.</span>';
-  }
-  function showTrap(marker: Marker) {
-    const pop = $('#entity-popover');
-    pop.hidden = false;
-    pop.innerHTML = `<div class="popover-heading"><h3>${e(marker.name)}</h3><button class="icon-button" type="button" data-action="close-popover" aria-label="Chiudi">${icon('close')}</button></div>${trapPanelHTML(marker)}`;
-    pop.querySelector<HTMLSelectElement>('#trap-status')!.addEventListener('change', (event) => {
-      if (marker.kind !== 'trap') return;
-      marker.details = {
-        ...trapDetails(marker),
-        status: (event.target as HTMLSelectElement).value as TrapDetails['status'],
-      };
-      changed({ label: 'Stato della trappola' });
-    });
   }
   function selectedTrap() {
     return selected?.kind === 'markers' && (selected.item as Marker).kind === 'trap'
@@ -897,7 +888,7 @@ async function bootMaster() {
     stage.draftRegion = null;
     setTool('select');
     changed({ label: 'Area della trappola' });
-    chooseEntity('markers', marker);
+    selectEntity('markers', marker);
   }
   function doorDialog(door: Door) {
     editDoor(door);
@@ -1072,7 +1063,7 @@ async function bootMaster() {
       selected = null;
       $('#entity-popover').hidden = true;
       changed();
-      if (kind === 'markers' && (item as Marker).kind === 'trap') chooseEntity(kind, item);
+      if (kind === 'markers' && (item as Marker).kind === 'trap') selectEntity(kind, item);
     });
   }
 
@@ -1280,6 +1271,13 @@ async function bootMaster() {
     calibrationActive = active;
     send('CALIBRATION', { active });
   }
+  function publicAssetSignature() {
+    return JSON.stringify(
+      map()
+        .effects.filter((e) => e.visible)
+        .map((e) => [e.id, e.file]),
+    );
+  }
   function effectImages(publicOnly: boolean): Record<string, Blob> {
     return Object.fromEntries(
       (map()?.effects || [])
@@ -1330,17 +1328,12 @@ async function bootMaster() {
     changed({ label: 'Aggiungi animazione' });
     return effect;
   }
-  function showEffect(effect: AnimatedEffect) {
-    const pop = $('#entity-popover');
-    pop.hidden = false;
-    pop.innerHTML = `<div class="popover-heading"><h3>${e(effect.name)}</h3><button class="icon-button" data-action="close-popover" aria-label="Chiudi animazione">${icon('close')}</button></div><p class="popover-meta">${effect.visible ? 'Visibile nella zona esplorata' : 'Solo Master'} · ${Math.round(effect.width * 100)}% della mappa</p><p class="popover-notes">Chiudi la scheda per spostare o ridimensionare l’animazione sulla mappa.</p><div class="popover-actions">${button(effect.visible ? 'Nascondi' : 'Mostra', 'effect-visible')}${button('Ruota +90°', 'effect-rotate')}</div><div class="popover-actions">${button('Modifica', 'edit-selected')}${button('Elimina', 'delete-selected')}</div>`;
-  }
   function editEffect(effect: AnimatedEffect) {
     selected = { kind: 'effects', item: effect };
     dialog(
       'Modifica animazione',
-      `${field('Nome riservato al Master', 'name', effect.name, 'text', 'required maxlength="100"')}${field('Larghezza (% della mappa)', 'width', effect.width * 100, 'number', 'min="0.5" max="200" step="0.1" required')}${field('Rotazione (gradi)', 'rotation', effect.rotation, 'number', 'min="-360" max="360" step="1" required')}${field('Opacità (%)', 'opacity', effect.opacity * 100, 'number', 'min="0" max="100" step="1" required')}<label class="form-field checkbox"><input type="checkbox" name="visible" ${effect.visible ? 'checked' : ''}>Visibile ai giocatori nelle zone esplorate</label>`,
-      `${button('Annulla', 'close-modal')}<button type="submit" class="button primary">Salva animazione</button>`,
+      `${field('Nome riservato al Master', 'name', effect.name, 'text', 'required maxlength="100"')}${field('Larghezza (% della mappa)', 'width', effect.width * 100, 'number', 'min="0.5" max="200" step="any" required')}${field('Rotazione (gradi)', 'rotation', effect.rotation, 'number', 'min="-360" max="360" step="any" required')}${field('Opacità (%)', 'opacity', effect.opacity * 100, 'number', 'min="0" max="100" step="any" required')}<label class="form-field checkbox"><input type="checkbox" name="visible" ${effect.visible ? 'checked' : ''}>Visibile ai giocatori nelle zone esplorate</label>`,
+      `${button('Elimina', 'delete-selected', 'danger')}${button('Annulla', 'close-modal')}<button type="submit" class="button primary">Salva animazione</button>`,
     );
     $('#dialog-form').addEventListener('submit', (event) => {
       event.preventDefault();
@@ -1623,20 +1616,6 @@ async function bootMaster() {
     'journal-selected': () => {
       if (selected) openJournal(selected.kind, selected.item);
     },
-    'effect-visible': () => {
-      if (selected?.kind === 'effects') {
-        const effect = selected.item as AnimatedEffect;
-        effect.visible = !effect.visible;
-        changed({ label: 'Visibilità animazione' });
-      }
-    },
-    'effect-rotate': () => {
-      if (selected?.kind === 'effects') {
-        const effect = selected.item as AnimatedEffect;
-        effect.rotation = (effect.rotation + 90) % 360;
-        changed({ label: 'Ruota animazione' });
-      }
-    },
     'import-maps': () =>
       mapImportDialog(modal, dialog, async (imported) => {
         await save.flush();
@@ -1773,18 +1752,13 @@ async function bootMaster() {
     'confirm-cover': () => fillFog(true),
     undo: () => stepHistory('undo'),
     redo: () => stepHistory('redo'),
-    'trap-visibility': () => {
-      const marker = selectedTrap();
-      if (!marker || marker.kind !== 'trap') return;
-      marker.details = { ...trapDetails(marker), showPlayers: !trapDetails(marker).showPlayers };
-      changed({ label: 'Visibilità trappola' });
-    },
     'trap-area': beginTrapArea,
     'trap-area-remove': () => {
       const marker = selectedTrap();
       if (!marker || marker.kind !== 'trap') return;
       marker.details = { ...trapDetails(marker), area: null };
       changed({ label: 'Rimuovi area trappola' });
+      selectEntity('markers', marker);
     },
     'close-modal': () => modal.close(),
     'close-popover': () => {
@@ -2381,6 +2355,7 @@ async function bootMaster() {
       door: 'doors',
       creature: 'creatures',
       marker: 'markers',
+      treasure: 'markers',
       trap: 'markers',
       pin: 'pins',
       spell: 'spells',
@@ -2391,7 +2366,23 @@ async function bootMaster() {
       else chooseMonster();
       return;
     }
-    if (kind) editEntity(kind, undefined, p);
+    if (kind)
+      editEntity(
+        kind,
+        tool === 'treasure' || tool === 'marker'
+          ? ({
+              id: uid(),
+              ...p,
+              kind: tool === 'treasure' ? 'treasure' : 'danger',
+              name: '',
+              notes: '',
+              visible: false,
+              details: {},
+            } as Marker)
+          : undefined,
+        p,
+        true,
+      );
     else {
       selected = null;
       stage.selected = null;
@@ -2450,6 +2441,7 @@ async function bootMaster() {
       void save.flush().catch(report);
       return;
     }
+    if (document.querySelector('dialog[open]')) return;
     if (editing || loading || !stage.map || journal.isOpen || bestiary.isOpen) return;
     if (event.code === 'Space') {
       event.preventDefault();

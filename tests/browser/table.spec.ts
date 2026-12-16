@@ -1,4 +1,5 @@
 import { test, expect, campaignAction, chooseTool, type Page } from './fixtures.ts';
+import { dismiss } from './fixtures.ts';
 
 async function ready(page: Page) {
   await page.goto('/');
@@ -85,7 +86,7 @@ test('Master and Player: full sync, phase, viewport, fog, curtain, creature and 
   await page.mouse.down();
   await page.mouse.move(end.x, end.y);
   await page.mouse.up();
-  await page.keyboard.press('Escape');
+  await dismiss(page);
   await page.locator('[data-action=zoom-in]').click();
   await expect(page.locator('#zoom-label')).toHaveText('120%');
   await page.locator('[data-action=fit]').click();

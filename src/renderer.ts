@@ -1,3 +1,4 @@
+import { loadEntityIcon } from './entity-icons.ts';
 import { isCharacterKind, attitudes } from './journal.ts';
 import type { JournalEntry } from './types.ts';
 import { areaPoints, markerDefinitions, trapDetails, trapStatuses } from './entities.ts';
@@ -136,6 +137,11 @@ export class Fog {
 
 export class Stage {
   journal: Record<string, JournalEntry> = {};
+  private iconImages = {
+    chest: loadEntityIcon('chest', () => this.render()),
+    creature: loadEntityIcon('creature', () => this.render()),
+  };
+  publicCharacters = new Set<string>();
   element: HTMLElement;
   player: boolean;
   onFrame: () => void;
@@ -416,6 +422,7 @@ export class Stage {
     this.scheduler.request();
   }
   dispose() {
+    for (const image of Object.values(this.iconImages)) image.onload = null;
     this.scheduler.dispose();
     this.observer.disconnect();
     for (const asset of this.assets.values()) URL.revokeObjectURL(asset.url);
@@ -601,12 +608,14 @@ export class Stage {
     ) => {
       ctx.save();
       ctx.translate(item.x * w, item.y * h);
-      ctx.globalAlpha = secret ? 0.65 : 1;
+      // Symbols, portraits and numbers face the screen, independently of map rotation.
+      ctx.rotate(-this.transform.angle);
+      ctx.globalAlpha = 1;
       ctx.shadowColor = '#0009';
       ctx.shadowBlur = 6 / scale;
       ctx.fillStyle = '#1b2025';
-      ctx.strokeStyle = selected ? '#e5ffbd' : color;
-      ctx.lineWidth = (selected ? 3 : 1.5) / scale;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2 / scale;
       ctx.beginPath();
       ctx.arc(0, 0, radius, 0, Math.PI * 2);
       ctx.fill();
@@ -617,6 +626,35 @@ export class Stage {
         ctx.beginPath();
         ctx.arc(0, 0, radius + 4 / scale, 0, Math.PI * 2);
         ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      if (selected) {
+        ctx.strokeStyle = '#e5ffbd';
+        ctx.beginPath();
+        ctx.arc(0, 0, radius + 6 / scale, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      if (glyph === 'chest' || glyph === 'creature') {
+        const image = this.iconImages[glyph];
+        if (image.complete && image.naturalWidth)
+          ctx.drawImage(image, -radius, -radius, radius * 2, radius * 2);
+        ctx.restore();
+        return;
+      }
+      if (glyph === 'npc') {
+        ctx.save();
+        ctx.scale(1 / scale, 1 / scale);
+        ctx.fillStyle = '#e9eedf';
+        ctx.beginPath();
+        ctx.arc(0, -4, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(0, 9, 8, Math.PI, Math.PI * 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        ctx.restore();
+        return;
       }
       ctx.fillStyle = color;
       ctx.font = `600 ${15 / scale}px system-ui`;
@@ -641,16 +679,15 @@ export class Stage {
       this.drawDoor(ctx, d, w, h, scale, this.selected === d.id);
     }
     for (const c of this.map!.creatures) {
-      if (this.player) continue;
       const entry = c.journalId ? this.journal[c.journalId] : undefined;
+      if (this.player && !this.publicCharacters.has(c.id)) continue;
       const attitude =
-        entry && isCharacterKind(entry.kind) ? attitudes[entry.attitude] : attitudes.neutral;
-      const defeated = entry?.stats?.defeated ?? c.defeated;
+        !this.player && entry && isCharacterKind(entry.kind) ? entry.attitude : 'neutral';
       token(
         c,
-        defeated ? '◆' : attitude.glyph,
-        defeated ? '#d9bc7c' : attitude.color,
-        true,
+        attitude === 'hostile' ? 'creature' : 'npc',
+        attitudes[attitude].color,
+        !this.player && !entry?.showOnMap,
         this.selected === c.id,
       );
     }
@@ -667,9 +704,15 @@ export class Stage {
             : null;
       token(
         m,
-        attitude?.glyph || definition.glyph,
+        m.kind === 'treasure'
+          ? 'chest'
+          : m.kind === 'npc'
+            ? entry?.attitude === 'hostile'
+              ? 'creature'
+              : 'npc'
+            : definition.glyph,
         attitude?.color || (trap ? trapStatuses[trap.status].color : definition.color),
-        !this.player,
+        !this.player && !(m.kind === 'npc' && entry?.showOnMap),
         this.selected === m.id,
       );
     }
@@ -679,7 +722,7 @@ export class Stage {
         const attitude = entry && isCharacterKind(entry.kind) ? attitudes[entry.attitude] : null;
         token(
           p,
-          attitude?.glyph || String(p.number),
+          attitude ? (entry!.attitude === 'hostile' ? 'creature' : 'npc') : String(p.number),
           attitude?.color || '#b7c9d1',
           false,
           this.selected === p.id,

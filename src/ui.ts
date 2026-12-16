@@ -1,3 +1,4 @@
+import { entityArtwork } from './entity-icons.ts';
 import { escapeHTML as e } from './model.ts';
 import type { Tool } from './types.ts';
 import { appVersion } from './version.ts';
@@ -31,8 +32,6 @@ const paths: Record<string, string> = {
   door: '<path d="M4 21h16M6 21V4l12-2v19M6 5H4v16m10-9v2"/>',
   npc: '<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>',
-  creature:
-    '<path d="M7 6 4 3v8c0 6 3 10 8 10s8-4 8-10V3l-3 3M8 15h.01M16 15h.01m-6 3h4"/><path d="m9 7 3 2 3-2"/>',
   trap: '<path d="m12 3 10 18H2Z"/><path d="m8 12 8 6m0-6-8 6"/>',
   marker: '<path d="m12 3 10 18H2Z"/><path d="M12 9v5m0 3h.01"/>',
   pin: '<path d="m15 3 6 6-4 1-3 5-5-5 5-3Z"/><path d="m9 15-6 6m5-12 7 7"/>',
@@ -61,9 +60,11 @@ const paths: Record<string, string> = {
   wifi: '<path d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0m-11 4a6 6 0 0 1 8 0m-4 4h.01"/>',
 };
 export const icon = (name: string, cls = '') =>
-  name === 'brand'
-    ? `<img class="icon brand-mark ${cls}" src="./assets/brand-fantasy.png" width="20" height="20" alt="" aria-hidden="true">`
-    : `<svg class="icon ${cls}" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.map}</svg>`;
+  name === 'chest' || name === 'creature'
+    ? `<svg class="icon entity-artwork ${cls}" width="20" height="20" viewBox="0 0 32 32" aria-hidden="true">${entityArtwork[name]}</svg>`
+    : name === 'brand'
+      ? `<img class="icon brand-mark ${cls}" src="./assets/brand-fantasy.png" width="20" height="20" alt="" aria-hidden="true">`
+      : `<svg class="icon ${cls}" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.map}</svg>`;
 const iconButton = (action: string, label: string, glyph: string, attributes = '') =>
   `<button type="button" class="icon-button" data-action="${e(action)}" title="${e(label)}" aria-label="${e(label)}" ${attributes}>${icon(glyph)}</button>`;
 
@@ -108,7 +109,8 @@ export const tools: { id: Tool; icon: string; name: string; key: string }[] = [
   { id: 'creature', icon: 'npc', name: 'Piazza NPC', key: 'N' },
   { id: 'monster', icon: 'creature', name: 'Piazza creatura dal bestiario', key: 'B' },
   { id: 'trap', icon: 'trap', name: 'Trappola', key: 'H' },
-  { id: 'marker', icon: 'marker', name: 'Segnalino', key: 'T' },
+  { id: 'marker', icon: 'marker', name: 'Pericolo', key: 'T' },
+  { id: 'treasure', icon: 'chest', name: 'Tesoro', key: 'L' },
   { id: 'pin', icon: 'info', name: 'Info', key: 'P' },
   { id: 'ruler', icon: 'ruler', name: 'Righello', key: 'M' },
   { id: 'spell', icon: 'spell', name: 'Area incantesimo', key: 'A' },
@@ -119,6 +121,8 @@ export const creationTools = (
     ['creature', 'NPC'],
     ['monster', 'Creatura'],
     ['door', 'Porta'],
+    ['treasure', 'Tesoro'],
+    ['marker', 'Pericolo'],
     ['trap', 'Trappola'],
     ['pin', 'Info'],
     ['spell', 'Area incantesimo'],
@@ -128,12 +132,36 @@ const toolButton = (t: (typeof tools)[number]) =>
   `<button type="button" class="tool-button ${t.id === 'select' ? 'active' : ''}" data-tool="${t.id}" title="${t.name} (${t.key})" aria-label="${t.name}" aria-pressed="${t.id === 'select'}">${icon(t.icon)}</button>`;
 
 export function mapToolsHTML() {
+  const groups = [
+    { id: 'create-element', menu: 'create-menu', label: 'Aggiungi pin', icon: 'plus', area: false },
+    {
+      id: 'create-area',
+      menu: 'create-area-menu',
+      label: 'Aggiungi area',
+      icon: 'spell',
+      area: true,
+    },
+  ];
+  const groupItems = (area: boolean) =>
+    creationTools.filter((t) => ['trap', 'spell'].includes(t.id) === area);
   return `<div class="map-tools" role="toolbar" aria-label="Strumenti mappa">${tools
     .filter((t) => ['select', 'reveal', 'cover'].includes(t.id))
     .map(toolButton)
     .join(
       '',
-    )}<span class="tool-divider"></span><button type="button" id="create-element" class="tool-button" popovertarget="create-menu" title="Aggiungi elemento" aria-label="Aggiungi elemento" aria-haspopup="menu" aria-controls="create-menu" aria-expanded="false">${icon('plus')}</button><span class="tool-divider"></span>${toolButton(tools.find((t) => t.id === 'ruler')!)}</div><div id="create-menu" popover="auto" role="menu" aria-label="Aggiungi elemento" class="creation-menu">${creationTools.map((t) => `<button type="button" role="menuitemradio" class="creation-item" data-tool="${t.id}" aria-checked="false" title="${t.name} (${t.key})">${icon(t.icon)}<span>${t.label}</span><kbd>${t.key}</kbd></button>`).join('')}</div>`;
+    )}<span class="tool-divider"></span>${groups.map((g) => `<button type="button" id="${g.id}" class="tool-button" popovertarget="${g.menu}" title="${g.label}" aria-label="${g.label}" aria-haspopup="menu" aria-controls="${g.menu}" aria-expanded="false">${icon(g.icon)}</button>`).join('')}<span class="tool-divider"></span>${toolButton(tools.find((t) => t.id === 'ruler')!)}</div>${groups
+    .map(
+      (g) =>
+        `<div id="${g.menu}" popover="auto" role="menu" aria-label="${g.label}" class="creation-menu">${groupItems(
+          g.area,
+        )
+          .map(
+            (t) =>
+              `<button type="button" role="menuitemradio" class="creation-item" data-tool="${t.id}" aria-checked="false" title="${t.name} (${t.key})">${icon(t.icon)}<span>${t.label}</span><kbd>${t.key}</kbd></button>`,
+          )
+          .join('')}</div>`,
+    )
+    .join('')}`;
 }
 
 function topMenu(
@@ -149,7 +177,7 @@ export function masterShell() {
     <a class="brand-symbol" href="./" title="GitRealms">${icon('brand')}</a>
     <div class="rail-divider"></div>
     <button class="rail-button active" data-action="maps" title="Mappe della campagna" aria-label="Mappe della campagna">${icon('map')}</button>
-    <button class="rail-button" data-action="entities" title="Elementi sulla mappa" aria-label="Elementi sulla mappa">${icon('creature')}</button>
+    <button class="rail-button" data-action="entities" title="Elementi sulla mappa" aria-label="Elementi sulla mappa">${icon('pin')}</button>
     <button class="rail-button" data-action="journal" title="Taccuino della campagna (Ctrl/⌘ K)" aria-label="Taccuino della campagna">${icon('book')}</button>
     <button class="rail-button" data-action="media" title="Immagini e animazioni" aria-label="Immagini e animazioni">${icon('image')}</button><div class="rail-divider"></div>${mapToolsHTML()}<div class="rail-bottom"><button class="rail-button" data-action="help" title="Guida e scorciatoie" aria-label="Guida e scorciatoie">${icon('help')}</button><span class="avatar">GM</span></div>
   </aside>
@@ -204,10 +232,10 @@ export function masterShell() {
         </div>
         <div class="contextbar" id="contextbar"></div>
       </main>
-      <aside class="inspector shrink-0 flex-col" id="inspector" aria-label="Pannello del Master">
-        <div class="inspector-header"><div><span class="eyebrow">DIETRO LO SCHERMO</span><h2>La scena</h2></div><button class="icon-button" data-action="sidebar" title="Chiudi pannello" aria-label="Chiudi pannello">${icon('chevron')}</button></div>
-        <div class="inspector-tabs" role="tablist"><button id="tab-notes" role="tab" aria-selected="true" data-tab="notes">${icon('book')} Appunti</button><button id="tab-entities" role="tab" aria-selected="false" data-tab="entities">${icon('creature')} Elementi <span id="entity-count">0</span></button></div>
-        <div id="notes-panel" class="inspector-scroll" role="tabpanel" aria-labelledby="tab-notes">
+      <aside class="inspector panel-frame shrink-0 flex-col" id="inspector" aria-label="Pannello del Master">
+        <div class="inspector-header panel-heading"><div><span class="eyebrow">DIETRO LO SCHERMO</span><h2>La scena</h2></div><button class="icon-button" data-action="sidebar" title="Chiudi pannello" aria-label="Chiudi pannello">${icon('close')}</button></div>
+        <div class="inspector-tabs" role="tablist"><button id="tab-notes" role="tab" aria-selected="true" data-tab="notes">${icon('book')} Appunti</button><button id="tab-entities" role="tab" aria-selected="false" data-tab="entities">${icon('pin')} Elementi <span id="entity-count">0</span></button></div>
+        <div id="notes-panel" class="inspector-scroll panel-body" role="tabpanel" aria-labelledby="tab-notes">
           <div class="private-label">${icon('lock')} Solo tu puoi leggere questi appunti</div>
           <div class="notes-heading flex items-center justify-between"><h3>Note della scena</h3><button class="text-button" data-action="edit-notes">Modifica</button></div>
           <div id="notes-preview" class="notes-preview"></div>
@@ -217,8 +245,8 @@ export function masterShell() {
           <div id="pin-list"></div>
           <div class="session-tip"><span>${icon('bolt')}</span><div><strong>Un dettaglio accende il mondo.</strong><p>Tieni premuto <kbd>Shift</kbd> e clicca sulla mappa per indicare un punto ai giocatori.</p></div></div>
         </div>
-        <div id="entities-panel" class="inspector-scroll" role="tabpanel" aria-labelledby="tab-entities" hidden><div class="private-label">${icon('eyeoff')} Note e NPC restano riservati al Master.</div><div id="entity-list"></div></div>
-        <div class="inspector-footer">${icon('brand')} <span>Tu racconti. Il mondo prende vita.</span></div>
+        <div id="entities-panel" class="inspector-scroll panel-body" role="tabpanel" aria-labelledby="tab-entities" hidden><div class="private-label">${icon('eyeoff')} Note e NPC restano riservati al Master.</div><div id="entity-list"></div></div>
+        <div class="inspector-footer panel-footer">${icon('brand')} <span>Tu racconti. Il mondo prende vita.</span></div>
       </aside>
     </div>
     <footer class="statusbar"><span><span class="status-dot"></span><span id="connection-status">Pronto anche offline</span></span><span class="shortcuts"><kbd>Spazio</kbd> + trascina per muovere <i>·</i> <kbd>Scroll</kbd> per zoomare</span><div class="flex items-center gap-3"><span class="text-xs" id="app-version" title="Versione di GitRealms"><span data-user-text>v${e(appVersion)}</span></span><button class="text-button" data-action="help">Manuale d’uso ${icon('help')}</button></div></footer>

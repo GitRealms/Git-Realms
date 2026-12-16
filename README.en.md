@@ -71,7 +71,7 @@ Supported map images: PNG, JPEG, WebP, AVIF and SVG. Keep original map dimension
 
 Use the book in the side navigation or **Ctrl/⌘ K** to search NPC, Place, Item and Event profiles by name, location, description or facts. Profiles belong to the campaign and can be linked to pins on multiple maps. Legacy NPC and pin notes remain accessible; saving creates their shared profile.
 
-The expandable drawer occupies roughly half the window, uses 16 px body text and overlays the map without reframing it. Map objects cannot be moved while it is open. Its tabs are **Profile** (portrait, description, attitude and collapsible stats), **Current situation** (location and improvised facts), **Materials** (upload images/PDFs or reuse library files) and **Connections** (related profiles and Back navigation). Friendly NPC pins are green ✦, neutral ones light blue ● and hostile ones red ◆; they stay private to the GM.
+The expandable drawer occupies roughly half the window, uses 16 px body text and overlays the map without reframing it. Map objects cannot be moved while it is open. Its tabs are **Profile** (portrait, description, attitude and collapsible stats), **Current situation** (location and improvised facts), **Materials** (upload images/PDFs or reuse library files) and **Connections** (related profiles and Back navigation). Friendly NPC pins use a green-bordered person, neutral ones a light-blue-bordered person and hostile ones a red-bordered skull; they stay private to the GM.
 
 Tabs share one draft and **Save**. **Cancel** also discards newly uploaded attachments. Navigation with unsaved edits offers Save, Discard or Keep editing. Use **Show to players** beside a portrait or material to present only that file above the Player map. No NPC name, attitude, stats or private notes are sent. The main dismissal control remains above the workspace. Files and profiles persist offline, on disk and in ZIP exports.
 
@@ -98,7 +98,7 @@ Map effects now import self-contained SVGs animated with CSS or SMIL, with dimen
 
 ### Traps: draw the polygon, then configure
 
-Use **Trap (H)** and place polygon vertices. Finish with Enter, double-click or Complete, then configure the name, trigger, detection/DC, disarming/DC, effect and private notes. Save creates one trap with its area; Cancel leaves nothing behind. The Door tool always creates a door with an optional attached trap; use Trap for standalone traps. The quick panel controls Armed, Discovered, Disarmed and Triggered without automatic activation, damage or sharing.
+Use **Trap (H)** and place polygon vertices. Finish with Enter, double-click or Complete, then configure the name, trigger, detection/DC, disarming/DC, effect and private notes. Save creates one trap with its area; Cancel leaves nothing behind. The Door tool always creates a door with an optional attached trap; use Trap for standalone traps. The edit drawer controls Armed, Discovered, Disarmed and Triggered, applied only on Save without automatic activation, damage or sharing.
 
 New areas are always polygons. Use **Redraw area**, place vertices and finish with Enter/double-click. Existing rectangle and circle areas remain compatible. Backspace removes a vertex and Esc cancels. Select and drag the pin or area to move both. Redraw area changes shape/size; Remove area keeps the pin.
 
@@ -161,3 +161,13 @@ With **Select**, Ctrl/⌘ C/V copies and pastes elements within the same campaig
 Reference content is maintained separately in [GitRealms/Bestiary](https://github.com/GitRealms/Bestiary), with one folder per collection and portable JSON packs. The application bundles a pinned starter copy for offline use.
 
 The **Collection** selector separates loaded catalogs and personal templates, including creatures with matching names. Exports retain provenance and edition. An ID already used by another collection rejects the entire import without partial changes.
+
+## Pins, areas and portrait visibility
+
+**Add pin (+)** groups NPC, Creature, Door, Treasure, Danger and Info; **Add area** groups Trap and Spell area. Treasure places a private chest with a single click; traps start with a polygon. Character pins follow attitude for both NPCs and monsters: hostile skull/red border, neutral person/light blue border, friendly person/green border. Portraits stay in profiles, not pins.
+
+Player map sharing is off by default. Check **Show pin on the players’ map** in the profile and Save to share only a neutral person symbol and position, under fog, without portraits or attitude. Names, attitudes, statistics and notes remain private. Unchecking revokes sharing. Treasures remain private. Dialogs require the X or explicit Cancel to close: padding, backdrop clicks and Escape leave drafts open.
+
+## Master drawers
+
+Creation, editing, bestiary, imports and confirmations share a right-side frame with 16 px text, optional expansion, fixed heading and actions, and a scrolling body. Trap and animation configuration uses a single draft and Save. Redraw/remove area stay in the selected trap’s map toolbar. Background clicks and Escape leave drafts open.

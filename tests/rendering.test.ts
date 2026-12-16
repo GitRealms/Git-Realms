@@ -281,3 +281,170 @@ test('polygon traps render no redundant circular marker on Master or Player', ()
     assert.equal(stage.hit({ x: 0.53, y: 0.53 })?.item.id, 'area');
   }
 });
+
+test('pin symbols and numbers stay upright even when a profile has a portrait at every map quarter turn', () => {
+  for (const rotation of [0, 90, 180, 270]) {
+    for (const variant of ['treasure', 'monster', 'npc', 'portrait', 'info']) {
+      for (const player of [false, true]) {
+        if (player && (variant === 'treasure' || variant === 'info')) continue;
+        const stage = stageView(player, rotation);
+        stage.journal = {};
+        stage.publicCharacters = new Set();
+        const image = { complete: true, naturalWidth: 32, naturalHeight: 32 };
+        Object.assign(stage, {
+          iconImages: { chest: image, creature: image },
+        });
+        if (variant === 'treasure')
+          stage.map!.markers.push({
+            id: 'pin',
+            x: 0.5,
+            y: 0.5,
+            name: '',
+            notes: '',
+            visible: false,
+            kind: 'treasure',
+            details: {},
+          });
+        else if (variant === 'info')
+          stage.map!.pins.push({ id: 'pin', x: 0.5, y: 0.5, number: 7, title: '', notes: '' });
+        else {
+          stage.map!.creatures.push({
+            id: 'pin',
+            x: 0.5,
+            y: 0.5,
+            journalId: 'entry',
+            name: '',
+            notes: '',
+            visible: false,
+            ac: 10,
+            hp: 10,
+            maxHp: 10,
+            loot: '',
+            defeated: false,
+          });
+          const kind = variant === 'monster' ? 'monster' : 'npc';
+          stage.publicCharacters.add('pin');
+          stage.journal.entry = {
+            id: 'entry',
+            kind,
+            name: '',
+            description: '',
+            role: '',
+            alignment: '',
+            personality: '',
+            location: '',
+            attitude: 'hostile',
+            facts: [],
+            materials: [],
+            links: [],
+          };
+          if (variant === 'portrait') stage.journal.entry.portrait = 'handouts/private.png';
+        }
+        let angle = stage.transform.angle;
+        const stack: number[] = [];
+        const drawn: number[] = [];
+        // Observe the effective orientation seen by the canvas, including its world transform.
+        const context = new Proxy(
+          {
+            save: () => stack.push(angle),
+            restore: () => {
+              angle = stack.pop()!;
+            },
+            rotate: (delta: number) => {
+              angle += delta;
+            },
+            drawImage: () => drawn.push(angle),
+            fillText: () => drawn.push(angle),
+            fill: () => drawn.push(angle),
+          },
+          { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
+        ) as unknown as CanvasRenderingContext2D;
+        stage.drawEntities(context, 1000, 1600, stage.transform.scale);
+        assert.ok(drawn.length > 0, `${variant}, player=${player}`);
+        for (const orientation of drawn)
+          assert.ok(
+            Math.abs(orientation) < 1e-10,
+            `${variant} at ${rotation}° must remain upright`,
+          );
+        assert.equal(
+          angle,
+          stage.transform.angle,
+          'the world transform must be restored for map geometry',
+        );
+      }
+    }
+  }
+});
+
+test('NPC and monster pins use attitude symbols and colored borders, ignoring portraits and defeated status', () => {
+  for (const kind of ['npc', 'monster'] as const) {
+    for (const [attitude, color] of [
+      ['hostile', '#f06565'],
+      ['neutral', '#76cfff'],
+      ['friendly', '#75d691'],
+    ] as const) {
+      const stage = stageView(false, 0);
+      stage.selected = 'pin';
+      stage.publicCharacters = new Set();
+      const skull = { complete: true, naturalWidth: 32, naturalHeight: 32 };
+      Object.assign(stage, { iconImages: { creature: skull } });
+      stage.journal = {
+        entry: {
+          id: 'entry',
+          kind,
+          attitude,
+          name: '',
+          description: '',
+          role: '',
+          alignment: '',
+          personality: '',
+          location: '',
+          facts: [],
+          materials: [],
+          links: [],
+          portrait: 'handouts/portrait.png',
+          stats: { ac: 10, hp: 0, maxHp: 10, loot: '', defeated: true },
+        },
+      };
+      stage.map!.creatures.push({
+        id: 'pin',
+        x: 0.5,
+        y: 0.5,
+        journalId: 'entry',
+        name: '',
+        notes: '',
+        visible: false,
+        ac: 10,
+        hp: 0,
+        maxHp: 10,
+        loot: '',
+        defeated: true,
+      });
+      const strokes: string[] = [];
+      const images: unknown[] = [];
+      const context = new Proxy(
+        {
+          strokeStyle: '',
+          stroke() {
+            strokes.push(this.strokeStyle);
+          },
+          drawImage(image: unknown) {
+            images.push(image);
+          },
+        },
+        { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
+      ) as unknown as CanvasRenderingContext2D;
+      stage.drawEntities(context, 1000, 1600, 1);
+      assert.equal(
+        strokes[0],
+        color,
+        'selection and defeated status must not replace the attitude border',
+      );
+      assert.deepEqual(
+        images,
+        attitude === 'hostile' ? [skull] : [],
+        'only hostility uses the skull; profile portraits are never rendered',
+      );
+    }
+  }
+});
