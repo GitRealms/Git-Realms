@@ -154,7 +154,7 @@ The **Atlas** link opens [LoreMaps — Faerûn](https://loremaps.net/maps/faerun
 
 ## Personal bestiary
 
-Open **Bestiary → Load → Import SRD 5.1 starter**: 32 usable creatures with stats/CR: 30 SRD and two homebrew entries (Pixie and Bullywug). Download the starter JSON or create, edit, import and export your own templates; imports update matching IDs. The library belongs to this browser and is not automatically included in campaign ZIPs: export it separately for backup. Each placed monster is an independent campaign instance with its own portrait and HP. Software is MIT; SRD data is CC BY 4.0: [attribution and sources](docs/SRD-ATTRIBUTION.md).
+Open **Bestiary → Load → Import SRD 5.1 starter**: 35 usable creatures with stats/CR: 33 SRD and two homebrew entries (Pixie and Bullywug). Download the starter JSON or create, edit, import and export your own templates; imports update matching IDs. The library belongs to this browser and is not automatically included in campaign ZIPs: export it separately for backup. Each placed monster is an independent campaign instance with its own portrait and HP. Software is MIT; SRD data is CC BY 4.0: [attribution and sources](docs/SRD-ATTRIBUTION.md).
 
 With **Select**, Ctrl/⌘ C/V copies and pastes elements within the same campaign; Delete removes them. NPC/place copies share their canonical profile, monsters get independent profiles. Paste and delete support undo/redo. Click inside a spell area to select it. See the in-app manual for details.
 

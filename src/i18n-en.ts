@@ -647,7 +647,10 @@ CA	AC
 PF	HP
 Modello di creatura	Creature template
 Le modifiche al modello non cambiano i mostri già piazzati.	Editing a template does not change placed monsters.
+Nome italiano	Italian name
 Nome inglese	English name
+Descrizione in italiano	Italian description
+Descrizione in inglese	English description
 Categoria	Category
 Statistiche, capacità e azioni	Statistics, traits and actions
 Fonte / licenza	Source / license
@@ -659,7 +662,7 @@ Importa bestiario JSON	Import bestiary JSON
 Importa base SRD 5.1	Import SRD 5.1 starter
 Scarica base SRD 5.1	Download SRD 5.1 starter
 Esporta bestiario personale	Export personal bestiary
-La base include 32 creature: 30 SRD e 2 homebrew (Pixie e Bullywug), con GS indicativo. Statistiche e azioni in inglese. Importare aggiorna i modelli con lo stesso ID.	The starter includes 32 creatures: 30 SRD and two homebrew entries (Pixie and Bullywug) with estimated CR. Statistics and actions are in English. Imports update matching IDs.
+La base include 35 creature: 33 SRD e 2 homebrew (Pixie e Bullywug), con GS indicativo. Nomi e descrizioni in italiano e inglese. Statistiche e azioni in inglese. Importare aggiorna i modelli con lo stesso ID.	The starter includes 35 creatures: 33 SRD and two homebrew entries (Pixie and Bullywug) with estimated CR. Names and descriptions are available in Italian and English. Statistics and actions are in English. Imports update matching IDs.
 Creature nel bestiario personale:	Creatures in your personal bestiary:
 Gestisci bestiario	Manage bestiary
 Fonti e licenze	Sources and licenses
@@ -680,7 +683,7 @@ Elemento copiato.	Element copied.
 Elimina (Canc)	Delete (Del)
 Gestisci il bestiario	Manage bestiary
 Scegli e piazza sulla mappa	Choose and place on map
-Nessun ritratto	No portrait
+Nessuna immagine	No image
 Aggiungi creatura	Add creature
 Scegli una creatura dal bestiario	Choose a creature from the bestiary
 oppure	or

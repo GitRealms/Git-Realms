@@ -2632,13 +2632,34 @@
     gap: 10px;
     text-align: center;
   }
-  .beast-preview img {
+  .beast-preview > :is(img, .beast-no-image) {
     width: 200px;
     max-width: 100%;
     aspect-ratio: 1;
-    object-fit: cover;
     border-radius: 8px;
     border: 1px solid var(--line);
+  }
+  .beast-preview > img {
+    object-fit: cover;
+  }
+  .beast-no-image {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 8px;
+    width: 112px;
+    min-height: 80px;
+    max-width: 100%;
+    padding: 8px;
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+    color: var(--muted);
+    text-align: center;
+  }
+  .beast-no-image .icon {
+    width: 26px;
+    height: 26px;
   }
   @media (max-width: 600px) {
     .beast-picker {

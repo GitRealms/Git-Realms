@@ -1,5 +1,6 @@
 import starter from './data/bestiary-srd51.json' with { type: 'json' };
 import { newJournalEntry } from './journal.ts';
+import type { Language } from './i18n.ts';
 import type { JournalEntry } from './types.ts';
 
 export interface BestiaryCollection {
@@ -12,9 +13,9 @@ const starterCollection: BestiaryCollection = {
   id: 'DND-2014-Starter',
   name: 'D&D 2014 · Starter',
   edition: '2014',
-  version: '0.1.0',
+  version: '0.2.0',
 };
-const starterIds = new Set(starter.entries.map((beast) => beast.id));
+const starterById = new Map(starter.entries.map((beast) => [beast.id, beast]));
 function validCollection(v: unknown): v is BestiaryCollection {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
   const c = v as BestiaryCollection;
@@ -32,7 +33,7 @@ function validCollection(v: unknown): v is BestiaryCollection {
 }
 /** Known starter IDs retain their collection when opening pre-collection browser libraries. */
 export const collectionFor = (beast: BeastTemplate): BestiaryCollection | undefined =>
-  beast.collection || (starterIds.has(beast.id) ? starterCollection : undefined);
+  beast.collection || (starterById.has(beast.id) ? starterCollection : undefined);
 export interface BeastTemplate {
   id: string;
   name: string;
@@ -42,6 +43,7 @@ export interface BeastTemplate {
   ac: number | null;
   hp: number | null;
   description: string;
+  descriptionIt?: string;
   notes: string;
   source: string;
   incomplete: boolean;
@@ -77,6 +79,8 @@ export const validBeast = (v: unknown): v is BeastTemplate => {
     b.name.trim().length > 0 &&
     !['__proto__', 'prototype', 'constructor'].includes(b.id) &&
     typeof b.incomplete === 'boolean' &&
+    (b.descriptionIt === undefined ||
+      (typeof b.descriptionIt === 'string' && b.descriptionIt.length <= 10000)) &&
     (b.collection === undefined || validCollection(b.collection)) &&
     (b.ac === null ? b.incomplete : Number.isInteger(b.ac) && b.ac >= 0 && b.ac <= 100) &&
     (b.hp === null ? b.incomplete : Number.isInteger(b.hp) && b.hp > 0 && b.hp <= 99999) &&
@@ -108,6 +112,9 @@ export function parseBestiary(value: unknown): BestiaryPack {
     throw new Error('Bestiario non valido. Nessun dato importato.');
   const result = structuredClone(p);
   result.entries = result.entries.map((beast) => {
+    const original = starterById.get(beast.id);
+    if (original && beast.descriptionIt === undefined && beast.description === original.description)
+      beast.descriptionIt = original.descriptionIt;
     const collection = beast.collection || result.collection || collectionFor(beast);
     if (!collection) return beast;
     // Only the known catalog metadata is carried into personal libraries.
@@ -123,14 +130,28 @@ export function parseBestiary(value: unknown): BestiaryPack {
   });
   return result;
 }
+export function beastName(template: BeastTemplate, language: Language): string {
+  return language === 'en' ? template.englishName || template.name : template.name;
+}
+
+export function beastDescription(template: BeastTemplate, language: Language): string {
+  return language === 'it'
+    ? template.descriptionIt || template.description
+    : template.description || template.descriptionIt || '';
+}
+
 /** An instance has its own identity, HP and notes; it cannot edit the library template. */
-export function beastEntry(template: BeastTemplate, id: string): JournalEntry {
+export function beastEntry(
+  template: BeastTemplate,
+  id: string,
+  language: Language = 'it',
+): JournalEntry {
   if (!validBeast(template) || template.incomplete)
     throw new Error('Completa prima statistiche e GS nel bestiario.');
   const e = newJournalEntry(id, 'monster');
-  e.name = template.name;
+  e.name = beastName(template, language);
   e.role = template.category;
-  e.description = template.description;
+  e.description = beastDescription(template, language);
   e.personality =
     template.notes +
     (template.collection
