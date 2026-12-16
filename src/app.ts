@@ -99,7 +99,7 @@ import { mediaFiles, mediaGalleryHTML, mountMediaGallery, validateMedia } from '
 import type { MediaMode } from './media.ts';
 import { newCampaignWizard } from './campaign-wizard.ts';
 import { mapImportDialog } from './map-import.ts';
-import { installTranslations, tr } from './i18n.ts';
+import { getLanguage, installTranslations, tr } from './i18n.ts';
 import { manualContent } from './manual.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) =>
@@ -363,7 +363,9 @@ async function bootMaster() {
     else setTool(next);
   }
   async function placeMonster(template: BeastTemplate | null, point: Point) {
-    const entry = template ? beastEntry(template, uid()) : newJournalEntry(uid(), 'monster');
+    const entry = template
+      ? beastEntry(template, uid(), getLanguage())
+      : newJournalEntry(uid(), 'monster');
     const item: Creature = {
       id: uid(),
       ...point,

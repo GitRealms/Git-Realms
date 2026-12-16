@@ -133,7 +133,7 @@ test('campaign and bestiary menus separate import, management and placement; lib
   await expect(page.locator('#bestiary-dialog')).toBeVisible();
   await expect(page.locator('#bestiary-title')).toHaveText('Carica bestiario');
   await page.locator('[data-beast-action=starter]').click();
-  await expect(page.locator('#bestiary-dialog strong')).toHaveText('32');
+  await expect(page.locator('#bestiary-dialog strong')).toHaveText('35');
   await page.locator('[data-beast-action=starter]').click();
   await expect(page.locator('#bestiary-dialog')).toHaveAttribute('aria-busy', 'false');
 
@@ -141,7 +141,7 @@ test('campaign and bestiary menus separate import, management and placement; lib
   await page.reload();
   await page.locator('#bestiary-actions-trigger').click();
   await page.locator('#bestiary-actions [data-action=bestiary]').click();
-  await expect(page.locator('#beast-select option')).toHaveCount(32);
+  await expect(page.locator('#beast-select option')).toHaveCount(35);
   await page.locator('#beast-select').selectOption('srd51-zombie');
   await expect(page.locator('[data-beast-action=place]')).toHaveCount(0);
   await expect(page.locator('#beast-preview img')).toBeVisible();
@@ -154,7 +154,7 @@ test('campaign and bestiary menus separate import, management and placement; lib
   await page.locator('#beast-select').selectOption('srd51-pixie');
   await page.locator('[data-beast-action=edit]').click();
   await page.locator('[data-beast-action=delete]').click();
-  await expect(page.locator('#beast-select option')).toHaveCount(31);
+  await expect(page.locator('#beast-select option')).toHaveCount(34);
   await page.locator('[data-beast-action=close]').first().click();
   await page.locator('#campaign-actions-trigger').click();
   await expect(page.locator('#campaign-actions [role=menuitem]')).toHaveText([
@@ -168,7 +168,7 @@ test('campaign and bestiary menus separate import, management and placement; lib
   await page.locator('#create-element').click();
   await page.locator('#create-menu [data-tool=monster]').click();
   await expect(page.locator('#bestiary-title')).toHaveText('Aggiungi creatura');
-  await expect(page.locator('#beast-select option')).toHaveCount(31);
+  await expect(page.locator('#beast-select option')).toHaveCount(34);
   await expect(
     page.locator(
       '[data-beast-action=import], [data-beast-action=starter], [data-beast-action=new]',
@@ -305,7 +305,7 @@ test('personal library distinguishes collections, exports provenance and rejects
   await page.locator('#bestiary-actions-trigger').click();
   await page.locator('#bestiary-actions [data-action=load-bestiary]').click();
   await page.locator('[data-beast-action=starter]').click();
-  await expect(page.locator('#bestiary-dialog strong')).toHaveText('32');
+  await expect(page.locator('#bestiary-dialog strong')).toHaveText('35');
   const beast = {
     id: 'test-zombie',
     name: 'Zombie',
@@ -339,7 +339,7 @@ test('personal library distinguishes collections, exports provenance and rejects
     });
   };
   await upload(pack);
-  await expect(page.locator('#bestiary-dialog strong')).toHaveText('33');
+  await expect(page.locator('#bestiary-dialog strong')).toHaveText('36');
   // Even earlier requests in this batch must roll back if a later record conflicts.
   await upload({
     ...pack,
@@ -348,7 +348,7 @@ test('personal library distinguishes collections, exports provenance and rejects
   });
   await expect(page.locator('#toast')).toContainText('Un’altra collection usa già questo ID');
   await page.locator('[data-beast-action=library]').click();
-  await expect(page.locator('#beast-select option')).toHaveCount(33);
+  await expect(page.locator('#beast-select option')).toHaveCount(36);
   await page.locator('#beast-collection').selectOption('test-2024');
   await expect(page.locator('#beast-select option')).toHaveCount(1);
   await expect(page.locator('#beast-preview')).toContainText('Test 2024');
@@ -358,7 +358,7 @@ test('personal library distinguishes collections, exports provenance and rejects
   const path = await saved.path();
   const { readFile } = await import('node:fs/promises');
   const exported = JSON.parse(await readFile(path!, 'utf8'));
-  expect(exported.entries).toHaveLength(33);
+  expect(exported.entries).toHaveLength(36);
   expect(exported.entries.find((entry: any) => entry.id === 'test-zombie').collection.id).toBe(
     'test-2024',
   );
@@ -382,7 +382,7 @@ test('personal library distinguishes collections, exports provenance and rejects
   await page.locator('#create-element').click();
   await page.locator('#create-menu [data-tool=monster]').click();
   await page.locator('#beast-collection').selectOption('DND-2014-Starter');
-  await expect(page.locator('#beast-select option')).toHaveCount(32);
+  await expect(page.locator('#beast-select option')).toHaveCount(35);
   await page.locator('#beast-search').fill('Zombie');
   await expect(page.locator('#beast-select option')).toHaveCount(1);
   await expect(page.locator('#beast-preview')).toContainText('D&D 2014');

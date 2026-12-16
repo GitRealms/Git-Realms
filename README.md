@@ -322,7 +322,7 @@ Il link **Atlante** apre [LoreMaps — Faerûn](https://loremaps.net/maps/faerun
 
 ## Bestiario personale
 
-Dal menu superiore apri **Bestiario → Carica → Importa base SRD 5.1**: 32 creature utilizzabili: 30 SRD e 2 homebrew (Pixie e Bullywug), tutte con statistiche e GS. Il JSON base si può anche scaricare. Crea/modifica modelli, importa ed esporta il tuo archivio; importare aggiorna gli ID presenti. Il bestiario resta nel browser e non è incluso automaticamente nello ZIP della campagna: esportalo separatamente come backup. Ogni mostro piazzato diventa un’istanza indipendente nella campagna, con ritratto e PF propri. Il software è MIT; i dati SRD sono CC BY 4.0: [attribuzione e fonti](docs/SRD-ATTRIBUTION.md).
+Dal menu superiore apri **Bestiario → Carica → Importa base SRD 5.1**: 35 creature utilizzabili: 33 SRD e 2 homebrew (Pixie e Bullywug), tutte con statistiche e GS. Il JSON base si può anche scaricare. Crea/modifica modelli, importa ed esporta il tuo archivio; importare aggiorna gli ID presenti. Il bestiario resta nel browser e non è incluso automaticamente nello ZIP della campagna: esportalo separatamente come backup. Ogni mostro piazzato diventa un’istanza indipendente nella campagna, con ritratto e PF propri. Il software è MIT; i dati SRD sono CC BY 4.0: [attribuzione e fonti](docs/SRD-ATTRIBUTION.md).
 
 Con **Seleziona**, Ctrl/⌘ C/V copia e incolla elementi nella stessa campagna e Canc li elimina. Le copie di NPC/luoghi riusano la scheda; i mostri hanno una nuova scheda. Entrambe le operazioni supportano annulla/ripristina. Le aree incantesimo si selezionano cliccando al loro interno. Il manuale in app spiega comandi e limiti.
 

@@ -161,6 +161,21 @@
       "id": "gargoyle",
       "file": "public/assets/bestiary/gargoyle.webp",
       "subject": "A menacing gargoyle carved from weathered gray limestone, broad demonic animal face with blunt horns, heavy brow, pointed ears, stony bat wings and clawed hands, cracks with lichen, no clothing or equipment. Crouching on a high cathedral parapet above a rainy medieval city at blue hour, dramatic stone textures."
+    },
+    {
+      "id": "ogre",
+      "file": "public/assets/bestiary/ogre.webp",
+      "subject": "A hulking heavy-jawed ogre with a broad flat nose, sparse dark hair, weathered ochre skin, a rough sheepskin mantle, and a tree-trunk club slung over its shoulder. Waist-up three-quarter view on a rocky highland moor under gray windblown skies. The head and club have a clear silhouette."
+    },
+    {
+      "id": "mimic",
+      "file": "public/assets/bestiary/mimic.webp",
+      "subject": "A creature disguised as a small antique wooden treasure chest, its partly open lid forming a mouth fringed with irregular ivory fangs and one thick violet tongue curling down over the lip. The chest has worn iron bands, with a dormant single amber eye just above the keyhole. The whole creature dominates a three-quarter view in a cool dusty cellar lit by a fine beam from a floor grate. Muted walnut, iron and violet."
+    },
+    {
+      "id": "owlbear",
+      "file": "public/assets/bestiary/owlbear.webp",
+      "subject": "A powerful bear-like woodland creature with a broad owl face, amber eyes, hooked horn-colored beak, layered tawny feathers merging into coarse umber fur, and thick clawed bear forelegs. Three-quarter view showing its head and both forelegs as it leans out of forest brush. Dappled evening light among tall evergreen trunks and fern fronds."
     }
   ]
 }

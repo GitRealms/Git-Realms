@@ -16,13 +16,21 @@ const newCampaign = (): Campaign => ({
   maps: {},
 });
 
-test('all 32 starter creatures are placeable, with SRD and original homebrew clearly distinguished', () => {
+test('all 35 starter creatures are placeable, with SRD and original homebrew clearly distinguished', () => {
   const pack = parseBestiary(starterBestiary());
-  assert.equal(pack.entries.length, 32);
-  assert.equal(pack.entries.filter((b) => !b.incomplete).length, 32);
-  assert.equal(pack.entries.filter((b) => b.source === 'SRD 5.1 · CC BY 4.0').length, 30);
+  assert.equal(pack.entries.length, 35);
+  assert.equal(pack.entries.filter((b) => !b.incomplete).length, 35);
+  assert.equal(pack.entries.filter((b) => b.source === 'SRD 5.1 · CC BY 4.0').length, 33);
   assert.match(pack.attribution, /Creative Commons Attribution 4.0/);
-  for (const b of pack.entries) assert.ok(validJournalEntry(beastEntry(b, `instance-${b.id}`)));
+  for (const b of pack.entries) {
+    assert.ok(b.name && b.englishName && b.description && b.descriptionIt);
+    for (const language of ['it', 'en'] as const) {
+      const instance = beastEntry(b, `instance-${b.id}`, language);
+      assert.ok(validJournalEntry(instance));
+      assert.equal(instance.name, language === 'it' ? b.name : b.englishName);
+      assert.equal(instance.description, language === 'it' ? b.descriptionIt : b.description);
+    }
+  }
   for (const id of ['srd51-pixie', 'srd51-bullywug']) {
     const template = pack.entries.find((b) => b.id === id)!;
     assert.match(template.source, /Homebrew GitRealms/);
@@ -37,6 +45,23 @@ test('all 32 starter creatures are placeable, with SRD and original homebrew cle
   const zombie = pack.entries.find((b) => b.id === 'srd51-zombie')!;
   assert.deepEqual([zombie.ac, zombie.hp, zombie.cr], [8, 22, '1/4']);
   assert.ok(beastEntry(zombie, 'zombie-instance').personality.includes(pack.attribution));
+});
+test('older starter imports gain an Italian description when their original text still matches', () => {
+  const pack = starterBestiary();
+  const owlbear = pack.entries.find((beast) => beast.id === 'srd51-owlbear')!;
+  const { descriptionIt, ...legacy } = owlbear;
+  const customized = { ...legacy, description: 'La bestia che vive vicino al guado.' };
+  const removed = { ...legacy, descriptionIt: '' };
+  const personal = { ...legacy, id: 'my-owlbear' };
+
+  assert.equal(
+    parseBestiary({ ...pack, entries: [legacy] }).entries[0].descriptionIt,
+    descriptionIt,
+  );
+  for (const entry of [customized, removed, personal]) {
+    const imported = parseBestiary({ ...pack, entries: [entry] }).entries[0];
+    assert.equal(beastEntry(imported, 'placed', 'it').description, entry.description);
+  }
 });
 test('user templates may remain incomplete, without inventing their missing values', () => {
   const template = {
@@ -61,6 +86,7 @@ test('imports reject an entire invalid or duplicate pack, remote avatars and dan
     { ...pack, entries: [{ ...pack.entries[0], portrait: 'https://example.com/avatar.png' }] },
     { ...pack, entries: [{ ...pack.entries[0], id: '__proto__' }] },
     { ...pack, entries: [{ ...pack.entries[0], hp: -2 }] },
+    { ...pack, entries: [{ ...pack.entries[0], descriptionIt: [] }] },
   ])
     assert.throws(() => parseBestiary(value));
 });
@@ -156,7 +182,7 @@ test('pasting a monster forks private stats and is one undoable journal/map tran
 test('bundled portraits are portable, populate older starter imports and respect personal overrides and removals', async () => {
   const { withStarterPortraits } = await import('../src/bestiary.ts');
   const hydrated = await withStarterPortraits(starterBestiary());
-  assert.equal(hydrated.entries.filter((beast) => !!beast.portrait).length, 32);
+  assert.equal(hydrated.entries.filter((beast) => !!beast.portrait).length, 35);
   for (const beast of hydrated.entries) {
     assert.match(beast.portrait!, /^data:image\/webp;base64,/);
     assert.ok(validJournalEntry(beastEntry(beast, `art-${beast.id}`)));
