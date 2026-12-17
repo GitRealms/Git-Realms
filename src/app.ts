@@ -336,6 +336,7 @@ async function bootMaster() {
     },
     present: presentImage,
     sceneNotes: () => setTab('notes'),
+    chooseItem: (pick) => bestiary.openItems(pick),
     bestiary: () => {
       void bestiary.open().catch(report);
     },

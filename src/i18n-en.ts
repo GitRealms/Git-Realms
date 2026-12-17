@@ -690,6 +690,19 @@ Database troppo grande (massimo 64 MB).	Database too large (maximum 64 MB).
 Personali	Personal
 Importa database JSON	Import database JSON
 Catalogo oggetti	Item catalog
+Scegli un file JSON con il database completo, una collezione di creature o un catalogo oggetti.	Choose a JSON file containing the complete database, a creature collection, or an item catalog.
+Importazione completata.	Import complete.
+Un nuovo catalogo oggetti sostituisce quello caricato.	A new item catalog replaces the currently loaded one.
+Base SRD 5.1	SRD 5.1 starter
+Oggetti nel catalogo:	Items in the catalog:
+Scegli un oggetto per il tesoro	Choose an item for the treasure
+Contenuto del tesoro	Treasure contents
+Nessun oggetto nel tesoro.	This treasure is empty.
+Aggiungi dal catalogo	Add from catalog
+Rimuovi oggetto	Remove item
+Quantità	Quantity
+Il file selezionato non contiene JSON valido.	The selected file does not contain valid JSON.
+Formato JSON del database non supportato.	Unsupported database JSON format.
 Carica un catalogo oggetti per consultarlo qui.	Load an item catalog to browse it here.
 Carica un database di creature e oggetti o un catalogo separato. Le creature sono disponibili in + → Creatura.	Load a creature and item database or a standalone catalog. Creatures are available in + → Creature.
 Tutte le categorie	All categories

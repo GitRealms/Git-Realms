@@ -66,6 +66,13 @@ export const maxBestiaryBytes = 64 * 1024 * 1024;
 export const srdAttribution = starter.attribution;
 export const starterBestiary = (): BestiaryPack =>
   parseBestiary({ ...starter, collection: starterCollection });
+export function validPortrait(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length <= 2000000 &&
+    /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)
+  );
+}
 export const validBeast = (v: unknown): v is BeastTemplate => {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
   const b = v as BeastTemplate;
@@ -93,10 +100,7 @@ export const validBeast = (v: unknown): v is BeastTemplate => {
     (b.incomplete || !!b.cr.trim()) &&
     b.cr.length <= 20 &&
     (b.portraitHidden === undefined || typeof b.portraitHidden === 'boolean') &&
-    (b.portrait === undefined ||
-      (typeof b.portrait === 'string' &&
-        b.portrait.length <= 2000000 &&
-        /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(b.portrait)))
+    (b.portrait === undefined || validPortrait(b.portrait))
   );
 };
 export function parseBestiary(value: unknown): BestiaryPack {

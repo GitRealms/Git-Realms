@@ -6,6 +6,7 @@ import {
   newJournalTitles,
   journalKinds,
   journalAssets,
+  journalOwner,
   newJournalEntry,
   validJournalEntry,
 } from './journal.ts';
@@ -13,7 +14,15 @@ import { mediaFiles, validateMedia } from './media-assets.ts';
 import { imageBlob, staticImage } from './media-paths.ts';
 import { icon } from './ui.ts';
 import { tr } from './i18n.ts';
-import type { AnyEntity, Campaign, JournalEntry, JournalOwner, JournalKind } from './types.ts';
+import type { CatalogItem } from './item-catalog.ts';
+import type {
+  AnyEntity,
+  Campaign,
+  JournalEntry,
+  JournalOwner,
+  JournalKind,
+  Marker,
+} from './types.ts';
 
 export interface JournalTarget {
   entry: JournalEntry;
@@ -30,6 +39,7 @@ interface Options {
   present: (path: string, blob?: Blob) => Promise<void>;
   sceneNotes: () => void;
   bestiary: () => void;
+  chooseItem: (pick: (item: CatalogItem) => void) => Promise<void>;
   report: (error: unknown) => void;
 }
 type Tab = 'sheet' | 'situation' | 'materials' | 'links';
@@ -273,6 +283,27 @@ export function createJournalDrawer(parent: HTMLElement, options: Options) {
         .join('') ||
       `<p class="empty-state">${tr('Nessuna scheda trovata. Crea una scheda o apri un pin dalla mappa.')}</p>`;
   }
+  function treasureContents(entry: JournalEntry) {
+    const owner = target?.owner;
+    const marker =
+      owner?.kind === 'markers'
+        ? (target?.fresh ?? journalOwner(options.campaign(), owner))
+        : undefined;
+    if (
+      entry.kind !== 'item' ||
+      (!entry.treasureItems && (marker as Marker | undefined)?.kind !== 'treasure')
+    )
+      return '';
+    const items = entry.treasureItems ?? [];
+    return `<section class="treasure-contents"><h3>${tr('Contenuto del tesoro')}</h3>${
+      items
+        .map(
+          (item) =>
+            `<div class="treasure-item"><span data-user-text>${e(item.name)}</span><label class="journal-field"><span>${tr('Quantità')}</span><input type="number" min="1" max="99999" required value="${item.quantity}" data-treasure-quantity="${e(item.itemId)}"></label><button type="button" class="icon-button" data-treasure-remove="${e(item.itemId)}" aria-label="${e(tr('Rimuovi oggetto'))}">${icon('close')}</button></div>`,
+        )
+        .join('') || `<p class="empty-state">${tr('Nessun oggetto nel tesoro.')}</p>`
+    }${button(tr('Aggiungi dal catalogo'), 'treasure-add')}</section>`;
+  }
   function render() {
     header();
     if (!draft) {
@@ -308,7 +339,7 @@ export function createJournalDrawer(parent: HTMLElement, options: Options) {
               )
               .join('')}</select></label>${input('Allineamento', 'alignment', d.alignment)}`
           : ''
-      }</div>${area(isCharacterKind(d.kind) ? 'Da ricordare mentre lo interpreti' : 'Dettagli del luogo o dell’oggetto', 'personality', d.personality, 2)}${isCharacterKind(d.kind) ? `<details class="journal-stats"><summary>Statistiche e caratteristiche</summary><div class="journal-grid">${d.kind === 'monster' ? input('Grado di Sfida (GS)', 'cr', d.stats?.cr || '', 'text', 'maxlength="20"') : ''}${input('Classe Armatura', 'ac', d.stats?.ac ?? 10, 'number', 'min="0" max="100"')}${input('PF attuali', 'hp', d.stats?.hp ?? 10, 'number', 'min="0" max="99999"')}${input('PF massimi', 'maxHp', d.stats?.maxHp ?? 10, 'number', 'min="1" max="99999"')}</div>${area('Loot / Bottino', 'loot', d.stats?.loot || '', 2)}<label class="journal-checkbox"><input type="checkbox" name="defeated" ${d.stats?.defeated ? 'checked' : ''}>Sconfitto / bottino</label></details>` : ''}${options.campaign().journal?.[d.id] ? `<details><summary>Gestione scheda</summary>${button('Elimina scheda', 'delete-entry', 'danger')}</details>` : ''}${target?.owner && !target.fresh ? `<details><summary>Posizione sulla mappa</summary><p class="journal-muted">Rimuovere il pin conserva la scheda nel taccuino.</p>${button('Rimuovi pin dalla mappa', 'remove-owner', 'danger')}</details>` : ''}`;
+      }</div>${area(isCharacterKind(d.kind) ? 'Da ricordare mentre lo interpreti' : 'Dettagli del luogo o dell’oggetto', 'personality', d.personality, 2)}${treasureContents(d)}${isCharacterKind(d.kind) ? `<details class="journal-stats"><summary>Statistiche e caratteristiche</summary><div class="journal-grid">${d.kind === 'monster' ? input('Grado di Sfida (GS)', 'cr', d.stats?.cr || '', 'text', 'maxlength="20"') : ''}${input('Classe Armatura', 'ac', d.stats?.ac ?? 10, 'number', 'min="0" max="100"')}${input('PF attuali', 'hp', d.stats?.hp ?? 10, 'number', 'min="0" max="99999"')}${input('PF massimi', 'maxHp', d.stats?.maxHp ?? 10, 'number', 'min="1" max="99999"')}</div>${area('Loot / Bottino', 'loot', d.stats?.loot || '', 2)}<label class="journal-checkbox"><input type="checkbox" name="defeated" ${d.stats?.defeated ? 'checked' : ''}>Sconfitto / bottino</label></details>` : ''}${options.campaign().journal?.[d.id] ? `<details><summary>Gestione scheda</summary>${button('Elimina scheda', 'delete-entry', 'danger')}</details>` : ''}${target?.owner && !target.fresh ? `<details><summary>Posizione sulla mappa</summary><p class="journal-muted">Rimuovere il pin conserva la scheda nel taccuino.</p>${button('Rimuovi pin dalla mappa', 'remove-owner', 'danger')}</details>` : ''}`;
     } else if (tab === 'situation') {
       body.innerHTML = `<p class="journal-intro">Cosa è vero adesso. Annota anche un dettaglio inventato durante la sessione, senza collegarlo a una trama.</p>${input('Dove si trova ora', 'location', d.location)}<h3>Fatti attuali · Solo Master</h3>${d.facts.map((f) => `<div class="journal-fact"><textarea rows="2" aria-label="Fatto" data-journal-fact="${e(f.id)}" data-user-text>${e(f.text)}</textarea><button type="button" data-journal-remove-fact="${e(f.id)}" title="Rimuovi fatto" aria-label="Rimuovi fatto">${icon('close')}</button></div>`).join('')}<div class="journal-new-fact">${area('Aggiungi un fatto al volo', 'newFact', newFact, 2)}</div>`;
     } else if (tab === 'materials') {
@@ -361,7 +392,12 @@ export function createJournalDrawer(parent: HTMLElement, options: Options) {
     if (!draft) return;
     if (input.name === 'showOnMap') draft.showOnMap = input.checked;
     else if (input.name === 'newFact') newFact = input.value;
-    else if (input.dataset.journalFact) {
+    else if (input.dataset.treasureQuantity) {
+      const item = draft.treasureItems?.find(
+        (entry) => entry.itemId === input.dataset.treasureQuantity,
+      );
+      if (item) item.quantity = Number(input.value);
+    } else if (input.dataset.journalFact) {
       const fact = draft.facts.find((f) => f.id === input.dataset.journalFact);
       if (fact) fact.text = input.value;
     } else if (input.dataset.journalReason) {
@@ -432,7 +468,26 @@ export function createJournalDrawer(parent: HTMLElement, options: Options) {
         draft.links = draft.links.filter((l) => l.id !== node.dataset.journalUnlink);
         render();
       }
+      if (node.dataset.treasureRemove && draft?.treasureItems) {
+        draft.treasureItems = draft.treasureItems.filter(
+          (item) => item.itemId !== node.dataset.treasureRemove,
+        );
+        render();
+      }
       const action = node.dataset.journalAction;
+      if (action === 'treasure-add' && draft) {
+        const current = draft;
+        await options.chooseItem((item) => {
+          if (draft !== current) return;
+          const items = (current.treasureItems ??= []);
+          const existing = items.find((entry) => entry.itemId === item.id);
+          if (existing) existing.quantity = Math.min(99999, existing.quantity + 1);
+          else items.push({ itemId: item.id, name: item.name, quantity: 1 });
+          render();
+          get('[data-journal-action=treasure-add]').focus();
+        });
+      }
+
       if (action === 'close') await guard(close);
       if (action === 'index') await guard(() => index());
       if (action === 'expand') {
