@@ -46,6 +46,7 @@ export interface BeastTemplate {
   descriptionIt?: string;
   notes: string;
   source: string;
+  sourceUrl?: string;
   incomplete: boolean;
   collection?: BestiaryCollection;
   /** Portable bitmap only. Never fetch an imported external URL. */
@@ -78,6 +79,11 @@ export const validBeast = (v: unknown): v is BeastTemplate => {
     b.id.length < 500 &&
     b.name.trim().length > 0 &&
     !['__proto__', 'prototype', 'constructor'].includes(b.id) &&
+    (b.sourceUrl === undefined ||
+      (typeof b.sourceUrl === 'string' &&
+        b.sourceUrl.length <= 2048 &&
+        URL.canParse(b.sourceUrl) &&
+        new URL(b.sourceUrl).protocol === 'https:')) &&
     typeof b.incomplete === 'boolean' &&
     (b.descriptionIt === undefined ||
       (typeof b.descriptionIt === 'string' && b.descriptionIt.length <= 10000)) &&
@@ -109,7 +115,7 @@ export function parseBestiary(value: unknown): BestiaryPack {
     (p.collection !== undefined && !validCollection(p.collection)) ||
     new Set(p.entries.map((b) => b.id)).size !== p.entries.length
   )
-    throw new Error('Bestiario non valido. Nessun dato importato.');
+    throw new Error('Archivio creature non valido. Nessun dato importato.');
   const result = structuredClone(p);
   result.entries = result.entries.map((beast) => {
     const original = starterById.get(beast.id);
@@ -147,7 +153,7 @@ export function beastEntry(
   language: Language = 'it',
 ): JournalEntry {
   if (!validBeast(template) || template.incomplete)
-    throw new Error('Completa prima statistiche e GS nel bestiario.');
+    throw new Error('Completa prima statistiche e GS nel database.');
   const e = newJournalEntry(id, 'monster');
   e.name = beastName(template, language);
   e.role = template.category;

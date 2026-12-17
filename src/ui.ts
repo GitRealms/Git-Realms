@@ -107,7 +107,7 @@ export const tools: { id: Tool; icon: string; name: string; key: string }[] = [
   { id: 'cover', icon: 'fog', name: 'Copri nebbia', key: 'C' },
   { id: 'door', icon: 'door', name: 'Piazza porta', key: 'D' },
   { id: 'creature', icon: 'npc', name: 'Piazza NPC', key: 'N' },
-  { id: 'monster', icon: 'creature', name: 'Piazza creatura dal bestiario', key: 'B' },
+  { id: 'monster', icon: 'creature', name: 'Piazza creatura dal database', key: 'B' },
   { id: 'trap', icon: 'trap', name: 'Trappola', key: 'H' },
   { id: 'marker', icon: 'marker', name: 'Pericolo', key: 'T' },
   { id: 'treasure', icon: 'chest', name: 'Tesoro', key: 'L' },
@@ -198,13 +198,19 @@ export function masterShell() {
             shortcut: 'Ctrl/⌘ S',
           },
         ],
-      )}${topMenu('bestiary-actions', 'Bestiario', [
-        { label: 'Carica', action: 'load-bestiary', icon: 'folder', title: 'Carica bestiario' },
+      )}${topMenu('bestiary-actions', 'Database', [
+        { label: 'Carica', action: 'load-bestiary', icon: 'folder', title: 'Carica database' },
         {
-          label: 'Gestisci il bestiario',
+          label: 'Creature',
           action: 'bestiary',
           icon: 'creature',
-          title: 'Gestisci il bestiario',
+          title: 'Gestisci creature',
+        },
+        {
+          label: 'Catalogo oggetti',
+          action: 'item-catalog',
+          icon: 'chest',
+          title: 'Catalogo oggetti',
         },
       ])}<a class="button" data-action="atlas" href="https://loremaps.net/maps/faerun/" target="_blank" rel="noopener noreferrer" title="Apri la mappa di Faerûn su LoreMaps" aria-label="Atlante">${icon('map')}<span>Atlante</span></a><span class="local-badge"><span class="status-dot"></span> LOCAL FIRST</span><button class="button primary bg-acid text-shell hover:bg-lime-200 focus-visible:outline-acid" data-action="player" aria-label="Apri Schermo Player" title="Apri Schermo Player">${icon('screen')}<span>Apri Schermo Player</span><span class="external-arrow">↗</span></button></div>
     </header>

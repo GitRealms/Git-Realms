@@ -152,13 +152,15 @@ See the [release procedure](docs/RELEASING.md) (Italian) and [published releases
 
 The **Atlas** link opens [LoreMaps — Faerûn](https://loremaps.net/maps/faerun/) in a new tab. It is an external reference, independent of campaigns, and requires Internet. GitRealms does not distribute or generate this cartography.
 
-## Personal bestiary
+## Personal database
 
-Open **Bestiary → Load → Import SRD 5.1 starter**: 35 usable creatures with stats/CR: 33 SRD and two homebrew entries (Pixie and Bullywug). Download the starter JSON or create, edit, import and export your own templates; imports update matching IDs. The library belongs to this browser and is not automatically included in campaign ZIPs: export it separately for backup. Each placed monster is an independent campaign instance with its own portrait and HP. Software is MIT; SRD data is CC BY 4.0: [attribution and sources](docs/SRD-ATTRIBUTION.md).
+Open **Database → Load → Import SRD 5.1 starter**: 35 usable creatures with stats/CR: 33 SRD and two homebrew entries (Pixie and Bullywug). Download the starter JSON or create, edit, import and export your own templates; imports update matching IDs. The library belongs to this browser and is not automatically included in campaign ZIPs: export it separately for backup. Each placed monster is an independent campaign instance with its own portrait and HP. Software is MIT; SRD data is CC BY 4.0: [attribution and sources](docs/SRD-ATTRIBUTION.md).
 
 With **Select**, Ctrl/⌘ C/V copies and pastes elements within the same campaign; Delete removes them. NPC/place copies share their canonical profile, monsters get independent profiles. Paste and delete support undo/redo. Click inside a spell area to select it. See the in-app manual for details.
 
-Reference content is maintained separately in [GitRealms/Bestiary](https://github.com/GitRealms/Bestiary), with one folder per collection and portable JSON packs. The application bundles a pinned starter copy for offline use.
+Reference content is maintained separately in [GitRealms/DnD-Database](https://github.com/GitRealms/DnD-Database), with one folder per collection and portable JSON packs. The application bundles a pinned starter copy for offline use.
+
+Use **Database → Item catalog** to browse equipment and magic items by category. **Database → Load → Import database JSON** accepts the combined database and standalone catalogs.
 
 The **Collection** selector separates loaded catalogs and personal templates, including creatures with matching names. Exports retain provenance and edition. An ID already used by another collection rejects the entire import without partial changes.
 
@@ -170,4 +172,4 @@ Player map sharing is off by default. Check **Show pin on the players’ map** i
 
 ## Master drawers
 
-Creation, editing, bestiary, imports and confirmations share a right-side frame with 16 px text, optional expansion, fixed heading and actions, and a scrolling body. Trap and animation configuration uses a single draft and Save. Redraw/remove area stay in the selected trap’s map toolbar. Background clicks and Escape leave drafts open.
+Creation, editing, database, imports and confirmations share a right-side frame with 16 px text, optional expansion, fixed heading and actions, and a scrolling body. Trap and animation configuration uses a single draft and Save. Redraw/remove area stay in the selected trap’s map toolbar. Background clicks and Escape leave drafts open.

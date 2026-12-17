@@ -49,7 +49,7 @@ La mappa importata si apre subito coperta dalla nebbia; il tavolo vuoto e le map
 
 ## Drawer del Master
 
-Creazione, modifica, bestiario, importazione e conferme usano pannelli a destra, come le schede del taccuino: testo a 16 px, espansione facoltativa, intestazione e azioni sempre visibili. Scorre soltanto il contenuto. X e Annulla sono comandi espliciti; i clic sullo sfondo ed Esc non scartano le bozze. Le trappole e le animazioni hanno un unico modulo di modifica. Ridisegna/Rimuovi area restano nella barra della mappa dopo la selezione della trappola.
+Creazione, modifica, database, importazione e conferme usano pannelli a destra, come le schede del taccuino: testo a 16 px, espansione facoltativa, intestazione e azioni sempre visibili. Scorre soltanto il contenuto. X e Annulla sono comandi espliciti; i clic sullo sfondo ed Esc non scartano le bozze. Le trappole e le animazioni hanno un unico modulo di modifica. Ridisegna/Rimuovi area restano nella barra della mappa dopo la selezione della trappola.
 
 ## Inserimento di pin e aree
 
@@ -320,12 +320,14 @@ Vedi [la procedura di rilascio](docs/RELEASING.md) e le [release pubblicate](htt
 
 Il link **Atlante** apre [LoreMaps — Faerûn](https://loremaps.net/maps/faerun/) in una nuova scheda. È un riferimento esterno indipendente dalla campagna e richiede Internet. GitRealms non distribuisce né genera questa cartografia.
 
-## Bestiario personale
+## Database personale
 
-Dal menu superiore apri **Bestiario → Carica → Importa base SRD 5.1**: 35 creature utilizzabili: 33 SRD e 2 homebrew (Pixie e Bullywug), tutte con statistiche e GS. Il JSON base si può anche scaricare. Crea/modifica modelli, importa ed esporta il tuo archivio; importare aggiorna gli ID presenti. Il bestiario resta nel browser e non è incluso automaticamente nello ZIP della campagna: esportalo separatamente come backup. Ogni mostro piazzato diventa un’istanza indipendente nella campagna, con ritratto e PF propri. Il software è MIT; i dati SRD sono CC BY 4.0: [attribuzione e fonti](docs/SRD-ATTRIBUTION.md).
+Dal menu superiore apri **Database → Carica → Importa base SRD 5.1**: 35 creature utilizzabili: 33 SRD e 2 homebrew (Pixie e Bullywug), tutte con statistiche e GS. Il JSON base si può anche scaricare. Crea/modifica modelli, importa ed esporta il tuo archivio; importare aggiorna gli ID presenti. Il database resta nel browser e non è incluso automaticamente nello ZIP della campagna: esportalo separatamente come backup. Ogni mostro piazzato diventa un’istanza indipendente nella campagna, con ritratto e PF propri. Il software è MIT; i dati SRD sono CC BY 4.0: [attribuzione e fonti](docs/SRD-ATTRIBUTION.md).
 
 Con **Seleziona**, Ctrl/⌘ C/V copia e incolla elementi nella stessa campagna e Canc li elimina. Le copie di NPC/luoghi riusano la scheda; i mostri hanno una nuova scheda. Entrambe le operazioni supportano annulla/ripristina. Le aree incantesimo si selezionano cliccando al loro interno. Il manuale in app spiega comandi e limiti.
 
-Il catalogo dei contenuti è mantenuto separatamente in [GitRealms/Bestiary](https://github.com/GitRealms/Bestiary), con una cartella per collection e pacchetti JSON portabili. L’app include una copia iniziale per l’uso offline.
+Il catalogo dei contenuti è mantenuto separatamente in [GitRealms/DnD-Database](https://github.com/GitRealms/DnD-Database), con una cartella per collection e pacchetti JSON portabili. L’app include una copia iniziale per l’uso offline.
+
+Usa **Database → Catalogo oggetti** per consultare equipaggiamento e oggetti magici per categoria. **Database → Carica → Importa database JSON** supporta il database completo e i cataloghi separati.
 
 Il selettore **Collection** distingue i cataloghi caricati e i modelli personali, anche se hanno creature con lo stesso nome. Provenienza ed edizione si conservano nelle esportazioni; un ID già usato da un’altra collection blocca tutta l’importazione senza modifiche parziali.
