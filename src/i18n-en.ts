@@ -619,18 +619,18 @@ Apri LoreMaps ↗	Open LoreMaps ↗
 Il sito esterno richiede una connessione Internet.	The external site requires an Internet connection.
 
 Campagna	Campaign
-Bestiario	Bestiary
+Database	Database
 Nuova	New
 Carica	Load
 Apri	Open
 Aggiungi elemento	Add element
 Creatura	Creature
 Info	Info
-Piazza creatura dal bestiario	Place creature from bestiary
+Piazza creatura dal database	Place creature from the database
 Piazza NPC	Place NPC
-Carica bestiario	Load bestiary
-Apri bestiario personale	Open personal bestiary
-Bestiario personale	Personal bestiary
+Carica database	Load database
+Apri database personale	Open personal database
+Database personale	Personal database
 Scegli una creatura	Choose a creature
 Nuovo NPC	New NPC
 Nuovo mostro	New monster
@@ -639,7 +639,7 @@ Nuovo oggetto	New item
 Nuovo evento	New event
 Mostro	Monster
 Mostri	Monsters
-Mostri · Bestiario	Monsters · Bestiary
+Mostri · Database	Monsters · Database
 Aree incantesimo	Spell areas
 Grado di Sfida (GS)	Challenge Rating (CR)
 GS	CR
@@ -658,39 +658,68 @@ Voce da completare (non piazzabile)	Incomplete entry (cannot be placed)
 Avatar (PNG, JPG o WebP)	Portrait (PNG, JPG or WebP)
 Elimina modello	Delete template
 Importa il tuo archivio di creature, separatamente dalla campagna. Le creature caricate saranno disponibili in + → Creatura.	Import your creature library separately from the campaign. Loaded creatures will be available in + → Creature.
-Importa bestiario JSON	Import bestiary JSON
 Importa base SRD 5.1	Import SRD 5.1 starter
 Scarica base SRD 5.1	Download SRD 5.1 starter
-Esporta bestiario personale	Export personal bestiary
+Esporta creature	Export creatures
 La base include 35 creature: 33 SRD e 2 homebrew (Pixie e Bullywug), con GS indicativo. Nomi e descrizioni in italiano e inglese. Statistiche e azioni in inglese. Importare aggiorna i modelli con lo stesso ID.	The starter includes 35 creatures: 33 SRD and two homebrew entries (Pixie and Bullywug) with estimated CR. Names and descriptions are available in Italian and English. Statistics and actions are in English. Imports update matching IDs.
-Creature nel bestiario personale:	Creatures in your personal bestiary:
-Gestisci bestiario	Manage bestiary
+Creature nel database personale:	Creatures in your personal database:
 Fonti e licenze	Sources and licenses
-Scegli una creatura già caricata. Per importare un archivio usa Bestiario → Carica.	Choose an existing creature. To import a library use Bestiary → Load.
+Scegli una creatura già caricata. Per importare un archivio usa Database → Carica.	Choose an existing creature. To import a library use Database → Load.
 Archivio personale nel browser, separato dalle campagne. Esporta il JSON per conservarne una copia.	Your personal library in this browser, separate from campaigns. Export the JSON to keep a backup.
 Nuova creatura	New creature
 Aggiungi alla mappa	Add to map
 Piazza sulla mappa	Place on map
-Nessuna creatura. Usa Bestiario → Carica.	No creatures. Use Bestiary → Load.
+Nessuna creatura. Usa Database → Carica.	No creatures. Use Database → Load.
 Da completare	Incomplete
 Scegli un avatar PNG, JPG o WebP inferiore a 1,4 MB.	Choose a PNG, JPG or WebP portrait smaller than 1.4 MB.
 Controlla nome, CA, PF e GS oppure segna la voce da completare.	Check name, AC, HP and CR or mark the entry incomplete.
-Bestiario troppo grande (massimo 20 MB).	Bestiary too large (maximum 20 MB).
 Clicca sulla mappa per piazzare il mostro.	Click on the map to place the monster.
 Scegli mostro	Choose creature
-Scegli un mostro dal bestiario	Choose a creature from the bestiary
+Scegli un mostro dal database	Choose a creature from the database
 Elemento copiato.	Element copied.
 Elimina (Canc)	Delete (Del)
-Gestisci il bestiario	Manage bestiary
+Gestisci creature	Manage creatures
 Scegli e piazza sulla mappa	Choose and place on map
 Nessuna immagine	No image
 Aggiungi creatura	Add creature
-Scegli una creatura dal bestiario	Choose a creature from the bestiary
+Scegli una creatura dal database	Choose a creature from the database
 oppure	or
 Crea una creatura solo sulla mappa	Create a creature only on this map
 Creatura personalizzata	Custom creature
-Bestiario troppo grande (massimo 64 MB).	Bestiary too large (maximum 64 MB).
+Database troppo grande (massimo 64 MB).	Database too large (maximum 64 MB).
 Personali	Personal
+Importa database JSON	Import database JSON
+Catalogo oggetti	Item catalog
+Carica un catalogo oggetti per consultarlo qui.	Load an item catalog to browse it here.
+Carica un database di creature e oggetti o un catalogo separato. Le creature sono disponibili in + → Creatura.	Load a creature and item database or a standalone catalog. Creatures are available in + → Creature.
+Tutte le categorie	All categories
+Equipaggiamento	Equipment
+Oggetti magici	Magic items
+Pozioni	Potions
+Pergamene	Scrolls
+Senza prezzo	No price
+costo dell’oggetto base	base item cost
+Nessun oggetto trovato.	No items found.
+Nessuna creatura trovata.	No creatures found.
+Tutti i GS	All CRs
+Fonte ufficiale	Official source
+Armi	Weapons
+Armature e scudi	Armor and shields
+Strumenti	Tools
+Equipaggiamento da avventura	Adventuring gear
+Munizioni	Ammunition
+Focus da incantatore	Spellcasting focuses
+Cavalcature	Mounts
+Veicoli e finimenti	Vehicles and tack
+Altro equipaggiamento	Other equipment
+Armature magiche	Magic armor
+Anelli	Rings
+Verghe	Rods
+Bastoni	Staffs
+Bacchette	Wands
+Armi magiche	Magic weapons
+Oggetti meravigliosi	Wondrous items
+Altri oggetti magici	Other magic items
 Tutte le collection	All collections
 Un’altra collection usa già questo ID. Nessun dato importato.	Another collection already uses this ID. Nothing was imported.
 `

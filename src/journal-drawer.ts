@@ -281,7 +281,7 @@ export function createJournalDrawer(parent: HTMLElement, options: Options) {
         .map(([kind, label]) => button(label, `new:${kind}`))
         .join(
           '',
-        )}${button('Mostri · Bestiario', 'bestiary', 'primary')}${button('Appunti della mappa', 'scene')}</div><label class="journal-field">Cerca<input id="journal-search" type="search" value="${e(query)}" placeholder="Nome, luogo o informazione…" autocomplete="off"></label><label class="journal-field">Tipo<select id="journal-filter"><option value="">Tutti</option>${Object.entries(
+        )}${button('Mostri · Database', 'bestiary', 'primary')}${button('Appunti della mappa', 'scene')}</div><label class="journal-field">Cerca<input id="journal-search" type="search" value="${e(query)}" placeholder="Nome, luogo o informazione…" autocomplete="off"></label><label class="journal-field">Tipo<select id="journal-filter"><option value="">Tutti</option>${Object.entries(
         journalKinds,
       )
         .map(

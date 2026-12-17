@@ -127,11 +127,14 @@ test('campaign and bestiary menus separate import, management and placement; lib
   await page.locator('#bestiary-actions-trigger').click();
   await expect(page.locator('#bestiary-actions [role=menuitem]')).toHaveText([
     'Carica',
-    'Gestisci il bestiario',
+    'Creature',
+    'Catalogo oggetti',
   ]);
-  await page.locator('#bestiary-actions [data-action=load-bestiary]').click();
+  await page.locator('#bestiary-actions [data-action=item-catalog]').click();
+  await expect(page.locator('#bestiary-title')).toHaveText('Catalogo oggetti');
+  await page.locator('[data-beast-action=load]').click();
   await expect(page.locator('#bestiary-dialog')).toBeVisible();
-  await expect(page.locator('#bestiary-title')).toHaveText('Carica bestiario');
+  await expect(page.locator('#bestiary-title')).toHaveText('Carica database');
   await page.locator('[data-beast-action=starter]').click();
   await expect(page.locator('#bestiary-dialog strong')).toHaveText('35');
   await page.locator('[data-beast-action=starter]').click();
@@ -232,7 +235,7 @@ test('add creature offers bestiary choice or an independent map-only creature wi
   await page.locator('[data-journal-action=close]').click();
   await page.locator('#bestiary-actions-trigger').click();
   await page.locator('#bestiary-actions [data-action=bestiary]').click();
-  await expect(page.locator('#bestiary-title')).toHaveText('Gestisci il bestiario');
+  await expect(page.locator('#bestiary-title')).toHaveText('Gestisci creature');
   await expect(page.locator('#beast-select option')).toHaveCount(0);
   await expect(page.locator('[data-beast-action=new]')).toBeVisible();
   await expect(page.locator('[data-beast-action=place], [data-beast-action=custom]')).toHaveCount(

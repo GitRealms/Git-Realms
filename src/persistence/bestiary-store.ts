@@ -1,11 +1,16 @@
+import { parseItemCatalog } from '../item-catalog.ts';
+import type { ItemCatalog } from '../item-catalog.ts';
 import { parseBestiary, srdAttribution, withStarterPortraits, collectionFor } from '../bestiary.ts';
 import type { BeastTemplate, BestiaryPack } from '../bestiary.ts';
 const open = () =>
   new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open('gitrealms-bestiary', 1);
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore('creatures', { keyPath: 'id' });
-      request.result.createObjectStore('credits');
+    const request = indexedDB.open('gitrealms-bestiary', 2);
+    request.onupgradeneeded = (event) => {
+      if (event.oldVersion === 0) {
+        request.result.createObjectStore('creatures', { keyPath: 'id' });
+        request.result.createObjectStore('credits');
+      }
+      request.result.createObjectStore('items');
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
@@ -24,7 +29,7 @@ export async function readBestiary(): Promise<BestiaryPack> {
               parseBestiary({
                 format: 'gitrealms-bestiary',
                 version: 1,
-                name: 'Bestiario personale',
+                name: 'Database personale',
                 entries: creatures.result,
                 attribution: [...new Set([srdAttribution, ...credits.result])].join('\n\n'),
               }),
@@ -42,14 +47,15 @@ export async function readBestiary(): Promise<BestiaryPack> {
   }
 }
 /** Validate everything before the transaction. Imports update matching IDs atomically. */
-export async function importBestiary(pack: BestiaryPack) {
-  const valid = parseBestiary(pack);
+export async function importBestiary(pack: BestiaryPack | undefined, catalog?: ItemCatalog) {
+  const valid = pack && parseBestiary(pack);
+  const items = catalog && parseItemCatalog(catalog);
   const db = await open();
   try {
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(['creatures', 'credits'], 'readwrite');
+      const tx = db.transaction(['creatures', 'credits', 'items'], 'readwrite');
       let conflict: Error | undefined;
-      for (const entry of valid.entries) {
+      for (const entry of valid?.entries ?? []) {
         const store = tx.objectStore('creatures');
         const request = store.get(entry.id);
         request.onsuccess = () => {
@@ -63,11 +69,12 @@ export async function importBestiary(pack: BestiaryPack) {
           store.put(entry);
         };
       }
-      if (valid.attribution) tx.objectStore('credits').put(valid.attribution, valid.attribution);
+      if (valid?.attribution) tx.objectStore('credits').put(valid.attribution, valid.attribution);
+      if (items) tx.objectStore('items').put(items, 'catalog');
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(conflict || tx.error);
       tx.onabort = () =>
-        reject(conflict || tx.error || new Error('Importazione bestiario interrotta.'));
+        reject(conflict || tx.error || new Error('Importazione del database interrotta.'));
     });
   } finally {
     db.close();
@@ -77,7 +84,7 @@ export const saveBeast = (entry: BeastTemplate) =>
   importBestiary({
     format: 'gitrealms-bestiary',
     version: 1,
-    name: 'Bestiario personale',
+    name: 'Database personale',
     attribution: '',
     entries: [entry],
   });
@@ -90,6 +97,19 @@ export async function deleteBeast(id: string) {
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function readItemCatalog(): Promise<ItemCatalog | undefined> {
+  const db = await open();
+  try {
+    return await new Promise((resolve, reject) => {
+      const request = db.transaction('items').objectStore('items').get('catalog');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
     });
   } finally {
     db.close();

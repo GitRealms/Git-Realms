@@ -789,7 +789,7 @@ async function bootMaster() {
       tool === 'door'
         ? '<span class="context-hint">Crea una porta trascinando tra gli stipiti. Per spostare una porta esistente usa Seleziona (V).</span>'
         : tool === 'monster'
-          ? `<span class="context-hint" data-user-text>${e(monsterTemplate?.name || tr(monsterTemplate === null ? 'Creatura personalizzata' : 'Scegli un mostro dal bestiario'))}</span>${button('Scegli mostro', 'choose-monster')} `
+          ? `<span class="context-hint" data-user-text>${e(monsterTemplate?.name || tr(monsterTemplate === null ? 'Creatura personalizzata' : 'Scegli un mostro dal database'))}</span>${button('Scegli mostro', 'choose-monster')} `
           : brushContext(tool, brushSize, brushShape, fogMode);
     stage.canvas.style.cursor =
       tool === 'select'
@@ -1777,6 +1777,9 @@ async function bootMaster() {
       void journal.guard(() => bestiary.open()).catch(report);
     },
     'choose-monster': chooseMonster,
+    'item-catalog': () => {
+      void journal.guard(() => bestiary.openItems()).catch(report);
+    },
     'load-bestiary': () => {
       void journal.guard(() => bestiary.openImport()).catch(report);
     },
@@ -1877,6 +1880,7 @@ async function bootMaster() {
         'atlas',
         'bestiary',
         'load-bestiary',
+        'item-catalog',
         'new-campaign',
         'local-campaigns',
         'open',
