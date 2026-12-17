@@ -1,3 +1,5 @@
+import { validPortrait } from './bestiary.ts';
+
 const itemCategories = ['equipment', 'magic', 'potion', 'scroll'] as const;
 
 export const itemGroups = {
@@ -47,6 +49,7 @@ export interface CatalogItem {
   quantity?: number;
   price: { amount: number; currency: 'GP' | 'SP' | 'CP' } | null;
   pricing: string;
+  portrait?: string;
 }
 
 export interface ItemCatalog {
@@ -76,6 +79,7 @@ export function parseItemCatalog(value: unknown): ItemCatalog {
         text(item.name) &&
         text(item.pricing, 100) &&
         itemCategories.includes(item.category) &&
+        (item.portrait === undefined || validPortrait(item.portrait)) &&
         (item.rarity === undefined || text(item.rarity)) &&
         (item.subcategory === undefined || text(item.subcategory)) &&
         (item.quantity === undefined ||

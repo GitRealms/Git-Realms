@@ -157,6 +157,7 @@ export interface JournalEntry {
   portrait?: string;
   showOnMap?: boolean;
   links: { id: string; reason: string }[];
+  treasureItems?: { itemId: string; name: string; quantity: number }[];
   stats?: { ac: number; hp: number; maxHp: number; loot: string; defeated?: boolean; cr?: string };
 }
 export interface JournalOwner {

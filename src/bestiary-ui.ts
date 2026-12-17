@@ -56,6 +56,8 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
     }
   }
   let importMode = false;
+  let imported = false;
+  let pickCatalogItem: ((item: CatalogItem) => void) | undefined;
   let catalog: ItemCatalog | undefined;
   let itemsMode = false;
   const itemsButton = () => (catalog ? button('Catalogo oggetti', 'items') : '');
@@ -102,7 +104,7 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
       return;
     }
     if (itemsMode && !catalog) {
-      modal.innerHTML = `${heading(tr('Catalogo oggetti'))}<p>${tr('Carica un catalogo oggetti per consultarlo qui.')}</p><footer class="dialog-actions">${button('Chiudi', 'close')}${button('Carica database', 'load', 'primary')}</footer>`;
+      modal.innerHTML = `${heading(tr(pickCatalogItem ? 'Scegli un oggetto per il tesoro' : 'Catalogo oggetti'))}<p>${tr('Carica un catalogo oggetti per consultarlo qui.')}</p><footer class="dialog-actions">${button('Chiudi', 'close')}${button('Carica database', 'load', 'primary')}</footer>`;
       return;
     }
     if (itemsMode && catalog) {
@@ -116,12 +118,12 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
           return options ? `<optgroup label="${e(tr(group))}">${options}</optgroup>` : '';
         })
         .join('');
-      modal.innerHTML = `${heading(tr('Catalogo oggetti'))}<p data-user-text>${e(catalog.name)}</p><div class="journal-grid"><label class="journal-field">${tr('Cerca')}<input id="item-search" type="search" autocomplete="off"></label><label class="journal-field">${tr('Categoria')}<select id="item-category"><option value="">${tr('Tutte le categorie')}</option>${categoryOptions}</select></label></div><div id="item-results"></div><details><summary>${tr('Fonti e licenze')}</summary><p data-user-text>${e(catalog.attribution)}</p></details><footer class="dialog-actions">${button('Gestisci creature', 'library')}${button('Carica database', 'load')}${button('Chiudi', 'close')}</footer>`;
+      modal.innerHTML = `${heading(tr(pickCatalogItem ? 'Scegli un oggetto per il tesoro' : 'Catalogo oggetti'))}<p data-user-text>${e(catalog.name)}</p><div class="journal-grid"><label class="journal-field">${tr('Cerca')}<input id="item-search" type="search" autocomplete="off"></label><label class="journal-field">${tr('Categoria')}<select id="item-category"><option value="">${tr('Tutte le categorie')}</option>${categoryOptions}</select></label></div><div id="item-results"></div><details><summary>${tr('Fonti e licenze')}</summary><p data-user-text>${e(catalog.attribution)}</p></details><footer class="dialog-actions">${pickCatalogItem ? '' : button('Gestisci creature', 'library')}${button('Carica database', 'load')}${button('Chiudi', 'close')}</footer>`;
       listItems();
       return;
     }
     if (importMode) {
-      modal.innerHTML = `${heading(tr('Carica database'))}<p>${tr('Carica un database di creature e oggetti o un catalogo separato. Le creature sono disponibili in + → Creatura.')}</p><div class="journal-index-actions">${button('Importa database JSON', 'import')}${button('Importa base SRD 5.1', 'starter', 'primary')}${button('Scarica base SRD 5.1', 'download-starter')}</div><p class="journal-muted">${tr('La base include 35 creature: 33 SRD e 2 homebrew (Pixie e Bullywug), con GS indicativo. Nomi e descrizioni in italiano e inglese. Statistiche e azioni in inglese. Importare aggiorna i modelli con lo stesso ID.')}</p><p><span>${tr('Creature nel database personale:')}</span> <strong data-user-text>${pack.entries.length}</strong></p><footer class="dialog-actions">${button('Chiudi', 'close')}${button('Gestisci creature', 'library')}${itemsButton()}</footer><details><summary>${tr('Fonti e licenze')}</summary><p data-user-text>${e(pack.attribution)}</p></details>`;
+      modal.innerHTML = `${heading(tr('Carica database'))}<p>${tr('Scegli un file JSON con il database completo, una collezione di creature o un catalogo oggetti.')}</p><div class="journal-index-actions">${button('Importa database JSON', 'import', 'primary')}</div>${imported ? `<p role="status">${tr('Importazione completata.')}</p>` : ''}<p><span>${tr('Creature nel database personale:')}</span> <strong data-user-text>${pack.entries.length}</strong><br><span>${tr('Oggetti nel catalogo:')}</span> <span data-user-text>${catalog?.entries.length ?? 0}</span></p>${catalog ? `<p class="journal-muted">${tr('Un nuovo catalogo oggetti sostituisce quello caricato.')}</p>` : ''}<div><h3>${tr('Base SRD 5.1')}</h3><p>${tr('La base include 35 creature: 33 SRD e 2 homebrew (Pixie e Bullywug), con GS indicativo. Nomi e descrizioni in italiano e inglese. Statistiche e azioni in inglese. Importare aggiorna i modelli con lo stesso ID.')}</p><div class="journal-index-actions">${button('Importa base SRD 5.1', 'starter')}${button('Scarica base SRD 5.1', 'download-starter')}</div></div><footer class="dialog-actions">${button('Chiudi', 'close')}${pickCatalogItem ? '' : button('Gestisci creature', 'library')}${itemsButton()}</footer><details><summary>${tr('Fonti e licenze')}</summary><p data-user-text>${e(pack.attribution)}</p></details>`;
       return;
     }
     const collections = new Map(
@@ -174,7 +176,13 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
                       ? ` + ${tr('costo dell’oggetto base')}`
                       : '';
                   const quantity = item.quantity ? ` (${item.quantity})` : '';
-                  return `<li data-user-text>${e(item.name)}${quantity} · ${value}${adjustment}</li>`;
+                  const portrait = item.portrait
+                    ? `<img class="catalog-item-portrait" src="${e(item.portrait)}" alt="" width="44" height="44" loading="lazy" decoding="async">`
+                    : '';
+                  const label = `${portrait}${e(item.name)}${quantity} · ${value}${adjustment}`;
+                  return pickCatalogItem
+                    ? `<li><button type="button" class="journal-relation" data-beast-action="pick-item" data-item-id="${e(item.id)}"><span data-user-text>${label}</span>${icon('plus')}</button></li>`
+                    : `<li data-user-text>${label}</li>`;
                 })
                 .join('')}</ul></details>`;
             })
@@ -358,8 +366,8 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
     event.preventDefault();
   });
   modal.addEventListener('click', (event) => {
-    const action = (event.target as Element).closest<HTMLElement>('[data-beast-action]')?.dataset
-      .beastAction;
+    const node = (event.target as Element).closest<HTMLElement>('[data-beast-action]');
+    const action = node?.dataset.beastAction;
     if (!action || busy) return;
     const run = async () => {
       if (action === 'close') modal.close();
@@ -373,6 +381,7 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
         render();
       }
       if (action === 'load') {
+        imported = false;
         itemsMode = false;
         importMode = true;
         render();
@@ -417,6 +426,7 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
       }
       if (action === 'starter') {
         await importBestiary(await withStarterPortraits(starterBestiary()));
+        imported = true;
         await reload();
       }
       if (action === 'download-starter')
@@ -426,6 +436,13 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
         );
       if (action === 'export')
         download(serialize(await readBestiary()), 'gitrealms-creature-personali.json');
+      if (action === 'pick-item' && pickCatalogItem) {
+        const item = catalog?.entries.find((entry) => entry.id === node?.dataset.itemId);
+        if (!item) return;
+        const callback = pickCatalogItem;
+        modal.close();
+        callback(item);
+      }
       if (action === 'place') {
         const b = current();
         if (!b) return;
@@ -448,16 +465,22 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
             busy = true;
             reflectBusy();
             try {
-              const data = JSON.parse(await file.text());
-              if (data?.format === 'gitrealms-database' && data.version === 1) {
+              const data = await file.text().then((text) => {
+                try {
+                  return JSON.parse(text);
+                } catch {
+                  throw new Error(tr('Il file selezionato non contiene JSON valido.'));
+                }
+              });
+              if (data?.format === 'gitrealms-database' && data.version === 1)
                 await importBestiary(parseBestiary(data.bestiary), parseItemCatalog(data.items));
-                itemsMode = true;
-              } else if (data?.format === 'gitrealms-items') {
+              else if (data?.format === 'gitrealms-items')
                 await importBestiary(undefined, parseItemCatalog(data));
-                itemsMode = true;
-              } else {
+              else if (data?.format === 'gitrealms-bestiary')
                 await importBestiary(parseBestiary(data));
-              }
+              else throw new Error(tr('Formato JSON del database non supportato.'));
+              imported = true;
+              itemsMode = !!pickCatalogItem && data.format !== 'gitrealms-bestiary';
               await reload();
             } finally {
               busy = false;
@@ -480,11 +503,14 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
   async function open(
     callback?: (template: BeastTemplate | null) => void,
     mode: 'creatures' | 'import' | 'items' = 'creatures',
+    itemCallback?: (item: CatalogItem) => void,
   ) {
     if (modal.open || busy || opening) return;
     opening = true;
     try {
       pick = callback || null;
+      pickCatalogItem = itemCallback;
+      imported = false;
       importMode = mode === 'import';
       itemsMode = mode === 'items';
       await reload();
@@ -497,7 +523,7 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
   return {
     open,
     openImport: () => open(undefined, 'import'),
-    openItems: () => open(undefined, 'items'),
+    openItems: (pick?: (item: CatalogItem) => void) => open(undefined, 'items', pick),
     get isOpen() {
       return modal.open;
     },

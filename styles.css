@@ -2727,3 +2727,26 @@
     }
   }
 }
+
+.catalog-item-portrait {
+  display: inline-block;
+  margin: 0.125rem 0.5rem 0.125rem 0;
+  border-radius: 0.25rem;
+  object-fit: cover;
+  vertical-align: middle;
+}
+
+.treasure-contents {
+  margin-block: 0.75rem;
+}
+.treasure-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6.5rem auto;
+  align-items: end;
+  gap: 0.5rem;
+  margin-block: 0.5rem;
+}
+.treasure-item > span {
+  align-self: center;
+  overflow-wrap: anywhere;
+}

@@ -69,6 +69,22 @@ export function validJournalEntry(value: unknown): value is JournalEntry {
       (l) => dictionary(l) && safeId(l.id) && l.id !== e.id && typeof l.reason === 'string',
     ) &&
     new Set(e.links.map((l) => l.id)).size === e.links.length &&
+    (e.treasureItems === undefined ||
+      (e.kind === 'item' &&
+        Array.isArray(e.treasureItems) &&
+        e.treasureItems.length <= 10000 &&
+        e.treasureItems.every(
+          (item) =>
+            dictionary(item) &&
+            safeId(item.itemId) &&
+            typeof item.name === 'string' &&
+            !!item.name.trim() &&
+            item.name.length <= 1000 &&
+            Number.isSafeInteger(item.quantity) &&
+            item.quantity >= 1 &&
+            item.quantity <= 99999,
+        ) &&
+        new Set(e.treasureItems.map((item) => item.itemId)).size === e.treasureItems.length)) &&
     (e.stats === undefined ||
       (dictionary(e.stats) &&
         Number.isFinite(e.stats.ac) &&
