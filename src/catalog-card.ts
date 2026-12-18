@@ -45,6 +45,10 @@ export function catalogRow(
     <small data-user-text>${e(description)}</small></span></button></li>`;
 }
 
+export function catalogResultCount(count: number, label = 'Risultati') {
+  return `<p class="catalog-result-count" role="status">${count} ${e(label.toLocaleLowerCase())}</p>`;
+}
+
 export function catalogCardHTML(card: CatalogCard) {
   return `<header class="catalog-card-heading">${card.school ? schoolArt(card.school) : catalogPortrait(card.portrait)}
     <div><h3 data-user-text>${e(card.title)}</h3><span data-user-text>${e(card.subtitle)}</span></div>

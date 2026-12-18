@@ -170,6 +170,13 @@
   margin-bottom: 1rem;
 }
 
+.catalog-result-count {
+  margin: 0 0 0.5rem;
+  color: #8f9b9f;
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+}
+
 .catalog-results-group + .catalog-results-group {
   margin-top: 1rem;
 }
