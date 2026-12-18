@@ -216,6 +216,7 @@ export function masterShell() {
           title: 'Catalogo oggetti',
         },
         { label: 'Incantesimi', action: 'spell-catalog', icon: 'book', title: 'Incantesimi' },
+        { label: 'Divinità', action: 'deity-catalog', icon: 'star', title: 'Divinità' },
       ])}<a class="button" data-action="atlas" href="https://loremaps.net/maps/faerun/" target="_blank" rel="noopener noreferrer" title="Apri la mappa di Faerûn su LoreMaps" aria-label="Atlante">${icon('map')}<span>Atlante</span></a><span class="local-badge"><span class="status-dot"></span> LOCAL FIRST</span><button class="button primary bg-acid text-shell hover:bg-lime-200 focus-visible:outline-acid" data-action="player" aria-label="Apri Schermo Player" title="Apri Schermo Player">${icon('screen')}<span>Apri Schermo Player</span><span class="external-arrow">↗</span></button></div>
     </header>
     <section class="campaignbar">

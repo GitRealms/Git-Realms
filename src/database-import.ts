@@ -2,10 +2,11 @@ import { parseBestiary } from './bestiary.ts';
 import { parseItemCatalog } from './item-catalog.ts';
 import { parseSpellCatalog } from './spell-catalog.ts';
 import { tr } from './i18n.ts';
+import { parseDeityCatalog } from './deity-catalog.ts';
 
 const source =
-  'https://raw.githubusercontent.com/GitRealms/DnD-Database/1c9f2fda0a0507cbeaae16e238254cbf058d0fc5/packages/DND-Database.json';
-const downloadSize = 43_205_596;
+  'https://raw.githubusercontent.com/GitRealms/DnD-Database/33ffbdbaf41fa9c0cdf8b983594b6538b930ec7f/packages/DND-Database.json';
+const downloadSize = 43_219_915;
 
 export function parseDatabase(data: unknown) {
   const bundle = data as {
@@ -14,6 +15,7 @@ export function parseDatabase(data: unknown) {
     bestiary?: unknown;
     items?: unknown;
     spells?: unknown;
+    deities?: unknown;
   };
   if (bundle?.format !== 'gitrealms-database' || bundle.version !== 1)
     throw new Error(tr('Formato JSON del database non supportato.'));
@@ -21,6 +23,7 @@ export function parseDatabase(data: unknown) {
     creatures: parseBestiary(bundle.bestiary),
     items: parseItemCatalog(bundle.items),
     spells: bundle.spells === undefined ? undefined : parseSpellCatalog(bundle.spells),
+    deities: bundle.deities === undefined ? undefined : parseDeityCatalog(bundle.deities),
   };
 }
 
@@ -43,6 +46,7 @@ export async function fetchDatabase(onProgress: (progress: number | 'validate') 
   }
   onProgress('validate');
   const catalog = parseDatabase(data);
-  if (!catalog.spells) throw new Error(tr('Il database completo deve includere gli incantesimi.'));
+  if (!catalog.spells || !catalog.deities)
+    throw new Error(tr('Il database completo deve includere incantesimi e divinità.'));
   return catalog;
 }
