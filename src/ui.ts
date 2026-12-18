@@ -176,10 +176,13 @@ export function masterShell() {
   return `<aside class="rail" aria-label="Navigazione">
     <a class="brand-symbol" href="./" title="GitRealms">${icon('brand')}</a>
     <div class="rail-divider"></div>
-    <button class="rail-button active" data-action="maps" title="Mappe della campagna" aria-label="Mappe della campagna">${icon('map')}</button>
-    <button class="rail-button" data-action="entities" title="Elementi sulla mappa" aria-label="Elementi sulla mappa">${icon('pin')}</button>
-    <button class="rail-button" data-action="journal" title="Taccuino della campagna (Ctrl/⌘ K)" aria-label="Taccuino della campagna">${icon('book')}</button>
-    <button class="rail-button" data-action="media" title="Immagini e animazioni" aria-label="Immagini e animazioni">${icon('image')}</button><div class="rail-divider"></div>${mapToolsHTML()}<div class="rail-bottom"><button class="rail-button" data-action="help" title="Guida e scorciatoie" aria-label="Guida e scorciatoie">${icon('help')}</button><span class="avatar">GM</span></div>
+    <div class="rail-section" aria-label="Navigazione campagna">
+      <span class="rail-section-title">Navigazione</span>
+      <button class="rail-button active" data-action="maps" title="Mappe della campagna" aria-label="Mappe della campagna">${icon('map')}<span class="rail-label">Mappe</span></button>
+      <button class="rail-button" data-action="entities" title="Elementi sulla mappa" aria-label="Elementi sulla mappa">${icon('pin')}<span class="rail-label">Elementi</span></button>
+      <button class="rail-button" data-action="journal" title="Taccuino della campagna (Ctrl/⌘ K)" aria-label="Taccuino della campagna">${icon('book')}<span class="rail-label">Taccuino</span></button>
+      <button class="rail-button" data-action="media" title="Immagini e animazioni" aria-label="Immagini e animazioni">${icon('image')}<span class="rail-label">Media</span></button>
+    </div><div class="rail-divider"></div>${mapToolsHTML()}<div class="rail-bottom"><button class="rail-button" data-action="help" title="Guida e scorciatoie" aria-label="Guida e scorciatoie">${icon('help')}<span class="rail-label">Guida</span></button><span class="avatar">GM</span></div>
   </aside>
   <div class="workspace flex h-dvh flex-col">
     <header class="topbar">
