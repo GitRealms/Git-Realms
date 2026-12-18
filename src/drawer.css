@@ -262,6 +262,15 @@
   gap: 0.75rem;
 }
 
+.catalog-card {
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.catalog-card h3 {
+  font-size: 1.35rem;
+}
+
 .catalog-preview-options {
   margin-bottom: 1rem;
 }

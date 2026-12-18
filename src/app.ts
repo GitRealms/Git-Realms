@@ -112,15 +112,16 @@ const modal = $<HTMLDialogElement>('#modal');
 installTranslations();
 installButtonTooltips();
 let toastTimer: ReturnType<typeof setTimeout>;
-function toast(message: string) {
+function toast(message: string, kind: 'info' | 'error' = 'info') {
   $('#toast').textContent = message;
+  $('#toast').classList.toggle('error', kind === 'error');
   $('#toast').classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $('#toast').classList.remove('show'), 5500);
 }
 function report(error: unknown) {
   console.error(error);
-  toast(error instanceof Error ? error.message : 'Operazione non riuscita. Riprova.');
+  toast(error instanceof Error ? error.message : 'Operazione non riuscita. Riprova.', 'error');
 }
 const dialog = createDialog(modal);
 const button = (label: string, action: string, cls = '') =>
@@ -839,9 +840,14 @@ async function bootMaster() {
     selected = { kind, item };
     stage.selected = item.id;
     $('#entity-popover').hidden = true;
+    const visibleToPlayers =
+      (kind === 'creatures' || kind === 'effects' || kind === 'markers') &&
+      (kind === 'markers' && (item as Marker).kind === 'trap'
+        ? !!(item as Marker).details?.showPlayers
+        : !!(item as Creature | AnimatedEffect | Marker).visible);
     if (tool === 'select')
       $('#contextbar').innerHTML = actions
-        ? `<span class="context-hint">Trascina per spostare. Usa le maniglie per ridimensionare. Doppio clic o Invio per modificare.</span>${button('Modifica', 'edit-selected')}${kind === 'markers' && (item as Marker).kind === 'trap' ? `${button('Ridisegna area', 'trap-area')}${(item as Marker).details && trapDetails(item as Marker).area ? button('Rimuovi area', 'trap-area-remove') : ''}` : ''}${kind === 'spells' || (kind === 'markers' && (item as Marker).kind === 'trap') ? '' : button('Scheda e materiali', 'journal-selected')}${button('Elimina (Canc)', 'delete-selected', 'danger')}`
+        ? `<span class="context-hint">Trascina per spostare. Usa le maniglie per ridimensionare. Doppio clic o Invio per modificare.</span>${visibleToPlayers ? '<span class="visibility-chip public">Condiviso</span>' : '<span class="visibility-chip">Solo Master</span>'}${button('Modifica', 'edit-selected')}${kind === 'markers' && (item as Marker).kind === 'trap' ? `${button('Ridisegna area', 'trap-area')}${(item as Marker).details && trapDetails(item as Marker).area ? button('Rimuovi area', 'trap-area-remove') : ''}` : ''}${kind === 'spells' || (kind === 'markers' && (item as Marker).kind === 'trap') ? '' : button('Scheda e materiali', 'journal-selected')}${button('Elimina (Canc)', 'delete-selected', 'danger')}`
         : brushContext(tool, brushSize, brushShape, fogMode);
     stage.render();
   }
