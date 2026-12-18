@@ -1,5 +1,6 @@
 import type { CatalogPresentation } from './catalog-card.ts';
 import { createSpellCatalog } from './spell-catalog-ui.ts';
+import { createDeityCatalog } from './deity-catalog-ui.ts';
 import { catalogHandoutType } from './handout.ts';
 import { mountCreationMenu, mountTopMenus } from './creation-menu.ts';
 import { createBestiary } from './bestiary-ui.ts';
@@ -360,6 +361,7 @@ async function bootMaster() {
     isPresenting: () => presentedHandout?.blob.type === catalogHandoutType,
   };
   const spells = createSpellCatalog(catalogPresentation);
+  const deities = createDeityCatalog(catalogPresentation);
   const bestiary = createBestiary({ ...catalogPresentation, report });
   function chooseMonster() {
     creationMenu.close();
@@ -1821,6 +1823,9 @@ async function bootMaster() {
     'spell-catalog': () => {
       void journal.guard(() => spells.open()).catch(report);
     },
+    'deity-catalog': () => {
+      void journal.guard(() => deities.open()).catch(report);
+    },
     'load-bestiary': () => {
       void journal.guard(() => bestiary.openImport()).catch(report);
     },
@@ -1923,6 +1928,7 @@ async function bootMaster() {
         'load-bestiary',
         'item-catalog',
         'spell-catalog',
+        'deity-catalog',
         'new-campaign',
         'local-campaigns',
         'open',

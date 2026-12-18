@@ -8,6 +8,24 @@ Mostra il pin sulla mappa dei giocatori	Show pin on the players’ map
 Condivide solo un simbolo neutrale coperto dalla nebbia. Ritratto, atteggiamento, nome, statistiche e note restano privati. Vale per tutti i pin collegati a questa scheda.	Shares only a neutral symbol covered by fog. Portrait, attitude, name, statistics and notes remain private. Applies to every pin linked to this record.
 Elimina file	Delete file
 Versione di GitRealms	GitRealms version
+Divinità	Deities
+Pantheon	Pantheon
+Tutti i pantheon	All pantheons
+Allineamento	Alignment
+Tutti gli allineamenti	All alignments
+Dominio	Domain
+Tutti i domini	All domains
+Scheda divinità	Deity profile
+Catalogo divinità non valido. Nessun dato importato.	Invalid deity catalog. No data was imported.
+Il database completo deve includere incantesimi e divinità.	The complete database must include spells and deities.
+Divinità nel catalogo:	Deities in the catalog:
+Un solo download per creature, oggetti, incantesimi e divinità. Dopo il caricamento sono disponibili offline.	One download for creatures, items, spells and deities. They are available offline after loading.
+Nessuna divinità. Usa Database → Carica.	No deities. Use Database → Load.
+Nessuna divinità trovata.	No deities found.
+Ambientazione	Setting
+Domini	Domains
+Simbolo	Symbol
+Culto	Cult
 File eliminato.	File deleted.
 Il file verrà eliminato dalla campagna e, se collegata, dalla cartella originale. Questa operazione non si può annullare.	The file will be deleted from the campaign and from the original folder if connected. This cannot be undone.
 Questa immagine è sulla TV: i giocatori torneranno alla mappa.	This image is on the TV: players will return to the map.

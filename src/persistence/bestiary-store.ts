@@ -2,6 +2,8 @@ import { parseSpellCatalog } from '../spell-catalog.ts';
 import type { SpellCatalog } from '../spell-catalog.ts';
 import { parseItemCatalog } from '../item-catalog.ts';
 import type { ItemCatalog } from '../item-catalog.ts';
+import { parseDeityCatalog } from '../deity-catalog.ts';
+import type { DeityCatalog } from '../deity-catalog.ts';
 import { parseBestiary, srdAttribution, withStarterPortraits, collectionFor } from '../bestiary.ts';
 import type { BeastTemplate, BestiaryPack } from '../bestiary.ts';
 const open = () =>
@@ -54,10 +56,13 @@ export async function importBestiary(
   catalog?: ItemCatalog,
   spells?: SpellCatalog,
   mode: 'replace' | 'merge' = 'replace',
+  deities?: DeityCatalog,
+  replaceCatalogs = false,
 ) {
   const valid = pack && parseBestiary(pack);
   const items = catalog && parseItemCatalog(catalog);
   const spellPack = spells && parseSpellCatalog(spells);
+  const deityPack = deities && parseDeityCatalog(deities);
   const db = await open();
   try {
     await new Promise<void>((resolve, reject) => {
@@ -88,6 +93,11 @@ export async function importBestiary(
       }
       if (valid?.attribution) tx.objectStore('credits').put(valid.attribution, valid.attribution);
       const itemStore = tx.objectStore('items');
+      if (replaceCatalogs) {
+        itemStore.delete('catalog');
+        itemStore.delete('spells');
+        itemStore.delete('deities');
+      }
       if (items && mode === 'merge') {
         const request = itemStore.get('catalog');
         request.onsuccess = () => {
@@ -111,6 +121,7 @@ export async function importBestiary(
         };
       } else if (items) itemStore.put(items, 'catalog');
       if (spellPack) itemStore.put(spellPack, 'spells');
+      if (deityPack) itemStore.put(deityPack, 'deities');
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(conflict || tx.error);
       tx.onabort = () =>
@@ -145,6 +156,7 @@ export async function deleteBeast(id: string) {
 
 export const readItemCatalog = () => readLibraryValue<ItemCatalog>('catalog');
 export const readSpellCatalog = () => readLibraryValue<SpellCatalog>('spells');
+export const readDeityCatalog = () => readLibraryValue<DeityCatalog>('deities');
 
 async function readLibraryValue<T>(key: string): Promise<T | undefined> {
   const db = await open();

@@ -23,6 +23,7 @@ import {
   readBestiary,
   readItemCatalog,
   readSpellCatalog,
+  readDeityCatalog,
   importBestiary,
   saveBeast,
   deleteBeast,
@@ -69,6 +70,7 @@ export function createBestiary(
   let imported = false;
   let downloading = false;
   let spellCount = 0;
+  let deityCount = 0;
   let pickCatalogItem: ((item: CatalogItem) => void) | undefined;
   let catalog: ItemCatalog | undefined;
   let itemsMode = false;
@@ -145,7 +147,7 @@ export function createBestiary(
       return;
     }
     if (importMode) {
-      modal.innerHTML = `${heading(tr('Carica database'))}<div class="journal-index-actions">${button('Scarica database completo', 'load-complete', 'primary')}${button('Importa database JSON', 'import')}</div><p>${tr('Un solo download per creature, oggetti e incantesimi. Dopo il caricamento sono disponibili offline.')}</p>${downloading ? `<div class="srd-progress"><span id="srd-progress-label" role="status">${tr('Scaricamento del database…')}</span><span id="srd-progress-percent" aria-hidden="true">0%</span><progress id="srd-progress" max="100" value="0" aria-labelledby="srd-progress-label"></progress></div>` : ''}${imported ? `<p role="status">${tr('Importazione completata.')}</p>` : ''}<p><span>${tr('Creature nel database personale:')}</span> <strong data-user-text>${pack.entries.length}</strong><br><span>${tr('Oggetti nel catalogo:')}</span> <span data-user-text>${catalog?.entries.length ?? 0}</span><br><span>${tr('Incantesimi nel catalogo:')}</span> <span data-user-text>${spellCount}</span></p>${catalog ? `<p class="journal-muted">${tr('L’importazione da file JSON sostituisce il catalogo oggetti caricato.')}</p>` : ''}<footer class="dialog-actions">${pickCatalogItem ? '' : button('Gestisci creature', 'library')}${itemsButton()}</footer><details><summary>${tr('Fonti e licenze')}</summary><p data-user-text>${e(pack.attribution)}</p></details>`;
+      modal.innerHTML = `${heading(tr('Carica database'))}<div class="journal-index-actions">${button('Scarica database completo', 'load-complete', 'primary')}${button('Importa database JSON', 'import')}</div><p>${tr('Un solo download per creature, oggetti, incantesimi e divinità. Dopo il caricamento sono disponibili offline.')}</p>${downloading ? `<div class="srd-progress"><span id="srd-progress-label" role="status">${tr('Scaricamento del database…')}</span><span id="srd-progress-percent" aria-hidden="true">0%</span><progress id="srd-progress" max="100" value="0" aria-labelledby="srd-progress-label"></progress></div>` : ''}${imported ? `<p role="status">${tr('Importazione completata.')}</p>` : ''}<p><span>${tr('Creature nel database personale:')}</span> <strong data-user-text>${pack.entries.length}</strong><br><span>${tr('Oggetti nel catalogo:')}</span> <span data-user-text>${catalog?.entries.length ?? 0}</span><br><span>${tr('Incantesimi nel catalogo:')}</span> <span data-user-text>${spellCount}</span><br><span>${tr('Divinità nel catalogo:')}</span> <span data-user-text>${deityCount}</span></p>${catalog ? `<p class="journal-muted">${tr('L’importazione da file JSON sostituisce il catalogo oggetti caricato.')}</p>` : ''}<footer class="dialog-actions">${pickCatalogItem ? '' : button('Gestisci creature', 'library')}${itemsButton()}</footer><details><summary>${tr('Fonti e licenze')}</summary><p data-user-text>${e(pack.attribution)}</p></details>`;
       return;
     }
     const collections = new Map(
@@ -350,14 +352,16 @@ export function createBestiary(
   }
 
   async function reload() {
-    const [creatures, items, spells] = await Promise.all([
+    const [creatures, items, spells, deities] = await Promise.all([
       readBestiary(),
       readItemCatalog(),
       readSpellCatalog(),
+      readDeityCatalog(),
     ]);
     pack = creatures;
     catalog = items;
     spellCount = spells?.entries.filter(({ language }) => language === getLanguage()).length ?? 0;
+    deityCount = deities?.entries.length ?? 0;
     draft = null;
     detail = preview = false;
     listFrame = undefined;
@@ -567,7 +571,7 @@ export function createBestiary(
           const bar = modal.querySelector<HTMLProgressElement>('#srd-progress')!;
           const label = modal.querySelector<HTMLElement>('#srd-progress-label')!;
           const percent = modal.querySelector<HTMLElement>('#srd-progress-percent')!;
-          const { creatures, items, spells } = await fetchDatabase((progress) => {
+          const { creatures, items, spells, deities } = await fetchDatabase((progress) => {
             if (progress === 'validate') {
               bar.removeAttribute('value');
               percent.hidden = true;
@@ -578,7 +582,7 @@ export function createBestiary(
             }
           });
           label.textContent = tr('Salvataggio nel browser…');
-          await importBestiary(creatures, items, spells, 'merge');
+          await importBestiary(creatures, items, spells, 'merge', deities, true);
           imported = true;
           itemsMode = !!pickCatalogItem;
         } finally {
@@ -625,8 +629,15 @@ export function createBestiary(
                 }
               });
               if (data?.format === 'gitrealms-database') {
-                const { creatures, items, spells } = parseDatabase(data);
-                await importBestiary(creatures, items, spells, spells ? 'merge' : 'replace');
+                const { creatures, items, spells, deities } = parseDatabase(data);
+                await importBestiary(
+                  creatures,
+                  items,
+                  spells,
+                  spells ? 'merge' : 'replace',
+                  deities,
+                  true,
+                );
               } else if (data?.format === 'gitrealms-items')
                 await importBestiary(undefined, parseItemCatalog(data));
               else if (data?.format === 'gitrealms-bestiary')
