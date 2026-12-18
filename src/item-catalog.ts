@@ -46,6 +46,10 @@ export interface CatalogItem {
   category: (typeof itemCategories)[number];
   subcategory?: string;
   rarity?: string;
+  description?: string;
+  properties?: string;
+  attunement?: boolean;
+  page?: number;
   quantity?: number;
   price: { amount: number; currency: 'GP' | 'SP' | 'CP' } | null;
   pricing: string;
@@ -80,6 +84,10 @@ export function parseItemCatalog(value: unknown): ItemCatalog {
         text(item.pricing, 100) &&
         itemCategories.includes(item.category) &&
         (item.portrait === undefined || validPortrait(item.portrait)) &&
+        (item.description === undefined || text(item.description, 20000)) &&
+        (item.properties === undefined || text(item.properties, 4000)) &&
+        (item.attunement === undefined || typeof item.attunement === 'boolean') &&
+        (item.page === undefined || (Number.isSafeInteger(item.page) && item.page > 0)) &&
         (item.rarity === undefined || text(item.rarity)) &&
         (item.subcategory === undefined || text(item.subcategory)) &&
         (item.quantity === undefined ||

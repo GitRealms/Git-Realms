@@ -154,11 +154,11 @@ The **Atlas** link opens [LoreMaps — Faerûn](https://loremaps.net/maps/faerun
 
 ## Personal database
 
-Open **Database → Load → Import SRD 5.1 starter**: 35 usable creatures with stats/CR: 33 SRD and two homebrew entries (Pixie and Bullywug). Download the starter JSON or create, edit, import and export your own templates; imports update matching IDs. The library belongs to this browser and is not automatically included in campaign ZIPs: export it separately for backup. Each placed monster is an independent campaign instance with its own portrait and HP. Software is MIT; SRD data is CC BY 4.0: [attribution and sources](docs/SRD-ATTRIBUTION.md).
+Open **Database → Load → Download complete database** to load creatures, items and spells. The first load requires a connection. Use **Import database JSON** for other collections. The map picker shows only complete creature cards. You can create, edit and export your own templates. Imports update matching IDs. The library belongs to this browser and is not automatically included in campaign ZIPs: export it separately for backup. Each placed monster is an independent campaign instance with its own portrait and HP. Software is MIT; SRD data is CC BY 4.0: [attribution and sources](docs/SRD-ATTRIBUTION.md).
 
 With **Select**, Ctrl/⌘ C/V copies and pastes elements within the same campaign; Delete removes them. NPC/place copies share their canonical profile, monsters get independent profiles. Paste and delete support undo/redo. Click inside a spell area to select it. See the in-app manual for details.
 
-Reference content is maintained separately in [GitRealms/DnD-Database](https://github.com/GitRealms/DnD-Database), with one folder per collection and portable JSON packs. The application bundles a pinned starter copy for offline use.
+Reference content is maintained separately in [GitRealms/DnD-Database](https://github.com/GitRealms/DnD-Database), with one folder per collection and portable JSON packs. Imported catalogs are available offline.
 
 Use **Database → Item catalog** to browse equipment and magic items by category. **Database → Load → Import database JSON** accepts the combined database and standalone catalogs.
 

@@ -162,15 +162,19 @@ export function createJournalDrawer(parent: HTMLElement, options: Options) {
           `<p>${tr('La scheda contiene modifiche non salvate.')}</p>`,
           `${button(tr('Continua a modificare'), 'stay')}${button(tr('Scarta'), 'discard')}${button(tr('Salva'), 'save', 'primary')}`,
         );
-        chooser.querySelectorAll<HTMLButtonElement>('[data-journal-action]').forEach(
-          (b) =>
-            (b.onclick = () => {
-              chooser.returnValue = b.dataset.journalAction!;
-              chooser.close();
-            }),
-        );
-        chooser.returnValue = 'stay';
-        chooser.addEventListener('close', () => resolve(chooser.returnValue), { once: true });
+        const closed = () => {
+          if (chooser.open) return;
+          chooser.removeEventListener('close', closed);
+          resolve('stay');
+        };
+        chooser.addEventListener('close', closed);
+        for (const button of chooser.querySelectorAll<HTMLButtonElement>('[data-journal-action]')) {
+          button.onclick = () => {
+            chooser.removeEventListener('close', closed);
+            chooser.close();
+            resolve(button.dataset.journalAction!);
+          };
+        }
       });
       if (choice === 'stay' || (choice === 'save' && !(await save()))) return false;
       if (choice === 'discard' && initial) {
@@ -664,9 +668,13 @@ export function createJournalDrawer(parent: HTMLElement, options: Options) {
     get isDirty() {
       return dirty();
     },
-    open: (next: JournalTarget, pending = new Map<string, Blob>()) =>
+    showsOwner: (owner: JournalOwner) =>
+      target?.owner?.id === owner.id &&
+      target.owner.mapId === owner.mapId &&
+      target.owner.kind === owner.kind,
+    open: (next: JournalTarget | (() => JournalTarget), pending = new Map<string, Blob>()) =>
       guard(() => {
-        load(next);
+        load(typeof next === 'function' ? next() : next);
         assets = new Map(pending);
         render();
       }),

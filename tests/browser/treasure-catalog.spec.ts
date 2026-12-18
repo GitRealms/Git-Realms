@@ -24,6 +24,10 @@ test('a treasure saves private item quantities from the imported catalog', async
             category: 'potion',
             price: { amount: 50, currency: 'GP' },
             pricing: 'listed',
+            description: 'Drink it to regain Hit Points.',
+            properties: 'Healing: 2d4 + 2 HP',
+            rarity: 'Common',
+            attunement: false,
           },
         ],
       }),
@@ -48,7 +52,23 @@ test('a treasure saves private item quantities from the imported catalog', async
     database.getByRole('heading', { name: 'Scegli un oggetto per il tesoro' }),
   ).toBeVisible();
   await database.locator('#item-search').fill('healing');
-  await database.getByRole('button', { name: /Potion of Healing/ }).click();
+  const item = database.getByRole('button', { name: 'Potion of Healing' });
+  await expect(item.locator('.catalog-portrait .icon')).toBeVisible();
+  await item.click();
+  const detail = database.locator('#item-detail');
+  await expect(detail.getByText('Drink it to regain Hit Points.')).toBeVisible();
+  await expect(detail.getByText('Healing: 2d4 + 2 HP')).toBeVisible();
+  await database.getByRole('button', { name: 'Torna ai risultati' }).click();
+  await expect(database.locator('#item-search')).toHaveValue('healing');
+  await expect(item).toBeFocused();
+  await item.click();
+  await database.getByRole('button', { name: 'Mostra scheda ai giocatori' }).click();
+  await database.getByRole('checkbox', { name: 'Descrizione e proprietà' }).check();
+  const preview = database.locator('#catalog-preview');
+  await expect(preview.getByText('Healing: 2d4 + 2 HP')).toBeVisible();
+  await expect(preview.getByText('Prezzo')).toHaveCount(0);
+  await database.getByRole('button', { name: 'Torna alla scheda' }).click();
+  await database.getByRole('button', { name: 'Aggiungi al tesoro' }).click();
   const quantity = drawer.getByRole('spinbutton', { name: 'Quantità' });
   await expect(quantity).toHaveValue('1');
   await quantity.fill('3');

@@ -1,3 +1,5 @@
+import { parseSpellCatalog } from '../spell-catalog.ts';
+import type { SpellCatalog } from '../spell-catalog.ts';
 import { parseItemCatalog } from '../item-catalog.ts';
 import type { ItemCatalog } from '../item-catalog.ts';
 import { parseBestiary, srdAttribution, withStarterPortraits, collectionFor } from '../bestiary.ts';
@@ -47,9 +49,15 @@ export async function readBestiary(): Promise<BestiaryPack> {
   }
 }
 /** Validate everything before the transaction. Imports update matching IDs atomically. */
-export async function importBestiary(pack: BestiaryPack | undefined, catalog?: ItemCatalog) {
+export async function importBestiary(
+  pack: BestiaryPack | undefined,
+  catalog?: ItemCatalog,
+  spells?: SpellCatalog,
+  mode: 'replace' | 'merge' = 'replace',
+) {
   const valid = pack && parseBestiary(pack);
   const items = catalog && parseItemCatalog(catalog);
+  const spellPack = spells && parseSpellCatalog(spells);
   const db = await open();
   try {
     await new Promise<void>((resolve, reject) => {
@@ -61,16 +69,48 @@ export async function importBestiary(pack: BestiaryPack | undefined, catalog?: I
         request.onsuccess = () => {
           const existing = request.result as BeastTemplate | undefined;
           const previous = existing && collectionFor(existing);
-          if (previous && entry.collection && previous.id !== entry.collection.id) {
+          const migrating =
+            entry.collection?.id === 'DND' && entry.originCollection?.id === previous?.id;
+          if (previous && entry.collection && previous.id !== entry.collection.id && !migrating) {
             conflict = new Error('Un’altra collection usa già questo ID. Nessun dato importato.');
             tx.abort();
             return;
           }
-          store.put(entry);
+          if (mode === 'merge' && existing) {
+            if (migrating)
+              store.put({
+                ...existing,
+                originCollection: entry.originCollection,
+                collection: entry.collection,
+              });
+          } else store.put(entry);
         };
       }
       if (valid?.attribution) tx.objectStore('credits').put(valid.attribution, valid.attribution);
-      if (items) tx.objectStore('items').put(items, 'catalog');
+      const itemStore = tx.objectStore('items');
+      if (items && mode === 'merge') {
+        const request = itemStore.get('catalog');
+        request.onsuccess = () => {
+          try {
+            const previous = request.result as ItemCatalog | undefined;
+            const byId = new Map(items.entries.map((entry) => [entry.id, entry]));
+            for (const entry of previous?.entries ?? []) byId.set(entry.id, entry);
+            const merged = parseItemCatalog({
+              ...items,
+              name: previous?.name || items.name,
+              attribution: previous?.attribution.includes(items.attribution)
+                ? previous.attribution
+                : [previous?.attribution, items.attribution].filter(Boolean).join('\n\n'),
+              entries: [...byId.values()],
+            });
+            itemStore.put(merged, 'catalog');
+          } catch (error) {
+            conflict = error as Error;
+            tx.abort();
+          }
+        };
+      } else if (items) itemStore.put(items, 'catalog');
+      if (spellPack) itemStore.put(spellPack, 'spells');
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(conflict || tx.error);
       tx.onabort = () =>
@@ -103,11 +143,14 @@ export async function deleteBeast(id: string) {
   }
 }
 
-export async function readItemCatalog(): Promise<ItemCatalog | undefined> {
+export const readItemCatalog = () => readLibraryValue<ItemCatalog>('catalog');
+export const readSpellCatalog = () => readLibraryValue<SpellCatalog>('spells');
+
+async function readLibraryValue<T>(key: string): Promise<T | undefined> {
   const db = await open();
   try {
     return await new Promise((resolve, reject) => {
-      const request = db.transaction('items').objectStore('items').get('catalog');
+      const request = db.transaction('items').objectStore('items').get(key);
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });

@@ -1,3 +1,6 @@
+import { fetchDatabase, parseDatabase } from './database-import.ts';
+import { catalogCardHTML, catalogPortrait, catalogRow, catalogSearch } from './catalog-card.ts';
+import type { CatalogCard, CatalogPresentation } from './catalog-card.ts';
 import { itemGroups, itemType, parseItemCatalog } from './item-catalog.ts';
 import type { CatalogItem, ItemCatalog } from './item-catalog.ts';
 import { layoutDrawer, mountDrawer } from './drawer.ts';
@@ -6,15 +9,14 @@ import {
   beastEntry,
   beastName,
   maxBestiaryBytes,
-  starterBestiary,
   parseBestiary,
   validBeast,
-  withStarterPortraits,
 } from './bestiary.ts';
 import type { BeastTemplate, BestiaryPack } from './bestiary.ts';
 import {
   readBestiary,
   readItemCatalog,
+  readSpellCatalog,
   importBestiary,
   saveBeast,
   deleteBeast,
@@ -27,7 +29,9 @@ import { getLanguage, tr } from './i18n.ts';
 const portraitPlaceholder = () =>
   `<div class="beast-no-image">${icon('image')}<small>${tr('Nessuna immagine')}</small></div>`;
 
-export function createBestiary(options: { report: (error: unknown) => void }) {
+export function createBestiary(
+  options: CatalogPresentation & { report: (error: unknown) => void },
+) {
   const modal = document.createElement('dialog');
   modal.id = 'bestiary-dialog';
   mountDrawer(modal);
@@ -57,6 +61,8 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
   }
   let importMode = false;
   let imported = false;
+  let downloading = false;
+  let spellCount = 0;
   let pickCatalogItem: ((item: CatalogItem) => void) | undefined;
   let catalog: ItemCatalog | undefined;
   let itemsMode = false;
@@ -67,6 +73,12 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
   };
   let collectionFilter = '';
   let selectedId = '';
+  let selectedItemId = '';
+  let listFrame: HTMLElement | undefined;
+  let lastRow: HTMLButtonElement | undefined;
+  let listScroll = 0;
+  let detail = false;
+  let preview = false;
   const collectionLabel = (b: BeastTemplate) => b.collection?.name || tr('Personali');
   const button = (label: string, action: string, cls = '') =>
     `<button type="button" class="button ${cls}" data-beast-action="${action}" title="${e(tr(label))}">${tr(label)}</button>`;
@@ -90,7 +102,7 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
     true,
   );
   const heading = (title: string) =>
-    `<header class="dialog-heading"><h2 id="bestiary-title">${e(title)}</h2><button class="icon-button" type="button" data-beast-action="close" title="${tr('Chiudi')}" aria-label="${tr('Chiudi')}">${icon('close')}</button></header>`;
+    `<header class="dialog-heading"><h2 id="bestiary-title">${e(title)}</h2><button type="button" class="button" data-beast-action="stop" title="${e(tr('Chiudi scheda sulla TV'))}" ${options.isPresenting() ? '' : 'hidden'}>${tr('Chiudi scheda sulla TV')}</button><button class="icon-button" type="button" data-beast-action="close" title="${tr('Chiudi')}" aria-label="${tr('Chiudi')}">${icon('close')}</button></header>`;
   const serialize = (data: BestiaryPack) =>
     new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   function render() {
@@ -103,8 +115,12 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
       modal.innerHTML = `<form id="beast-form">${heading(tr('Modello di creatura'))}<p>${tr('Le modifiche al modello non cambiano i mostri già piazzati.')}</p><div class="journal-grid">${field('Nome italiano', 'name', draft.name, 'text', 'required maxlength="200"')}${field('Nome inglese', 'englishName', draft.englishName)}${field('Categoria', 'category', draft.category)}${field('Grado di Sfida (GS)', 'cr', draft.cr, 'text', 'maxlength="20"')}${field('Classe Armatura', 'ac', draft.ac, 'number', 'min="0" max="100"')}${field('PF massimi', 'hp', draft.hp, 'number', 'min="1" max="99999"')}</div><div class="journal-grid"><label class="journal-field"><span>${tr('Descrizione in italiano')}</span><textarea name="descriptionIt" lang="it" rows="3" maxlength="10000">${e(draft.descriptionIt ?? '')}</textarea></label><label class="journal-field"><span>${tr('Descrizione in inglese')}</span><textarea name="description" lang="en" rows="3" maxlength="10000">${e(draft.description)}</textarea></label></div><label class="journal-field"><span>${tr('Statistiche, capacità e azioni')}</span><textarea name="notes" rows="8">${e(draft.notes)}</textarea></label>${field('Fonte / licenza', 'source', draft.source)}<label class="journal-checkbox"><input type="checkbox" name="incomplete" ${draft.incomplete ? 'checked' : ''}>${tr('Voce da completare (non piazzabile)')}</label><label class="journal-field">${tr('Avatar (PNG, JPG o WebP)')}<input type="file" id="beast-avatar" accept="image/png,image/jpeg,image/webp"></label><div id="beast-portrait">${draft.portrait ? `<img src="${e(draft.portrait)}" width="80" alt="">${button('Rimuovi immagine', 'remove-avatar')}` : portraitPlaceholder()}</div><footer class="dialog-actions">${button('Annulla', 'list')}${pack.entries.some((b) => b.id === draft!.id) ? button('Elimina modello', 'delete', 'danger') : ''}<button type="submit" class="button primary" title="${tr('Salva')}">${tr('Salva')}</button></footer></form>`;
       return;
     }
+    if (detail) {
+      renderDetail();
+      return;
+    }
     if (itemsMode && !catalog) {
-      modal.innerHTML = `${heading(tr(pickCatalogItem ? 'Scegli un oggetto per il tesoro' : 'Catalogo oggetti'))}<p>${tr('Carica un catalogo oggetti per consultarlo qui.')}</p><footer class="dialog-actions">${button('Chiudi', 'close')}${button('Carica database', 'load', 'primary')}</footer>`;
+      modal.innerHTML = `${heading(tr(pickCatalogItem ? 'Scegli un oggetto per il tesoro' : 'Catalogo oggetti'))}<p>${tr('Carica un catalogo oggetti per consultarlo qui.')}</p><footer class="dialog-actions">${button('Carica database', 'load', 'primary')}</footer>`;
       return;
     }
     if (itemsMode && catalog) {
@@ -118,12 +134,12 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
           return options ? `<optgroup label="${e(tr(group))}">${options}</optgroup>` : '';
         })
         .join('');
-      modal.innerHTML = `${heading(tr(pickCatalogItem ? 'Scegli un oggetto per il tesoro' : 'Catalogo oggetti'))}<p data-user-text>${e(catalog.name)}</p><div class="journal-grid"><label class="journal-field">${tr('Cerca')}<input id="item-search" type="search" autocomplete="off"></label><label class="journal-field">${tr('Categoria')}<select id="item-category"><option value="">${tr('Tutte le categorie')}</option>${categoryOptions}</select></label></div><div id="item-results"></div><details><summary>${tr('Fonti e licenze')}</summary><p data-user-text>${e(catalog.attribution)}</p></details><footer class="dialog-actions">${pickCatalogItem ? '' : button('Gestisci creature', 'library')}${button('Carica database', 'load')}${button('Chiudi', 'close')}</footer>`;
+      modal.innerHTML = `${heading(tr(pickCatalogItem ? 'Scegli un oggetto per il tesoro' : 'Catalogo oggetti'))}<p data-user-text>${e(catalog.name)}</p><div class="journal-grid catalog-filters"><label class="journal-field">${tr('Cerca')}<input id="item-search" type="search" autocomplete="off"></label><label class="journal-field">${tr('Categoria')}<select id="item-category"><option value="">${tr('Tutte le categorie')}</option>${categoryOptions}</select></label></div><div id="item-results"></div><details><summary>${tr('Fonti e licenze')}</summary><p data-user-text>${e(catalog.attribution)}</p></details><footer class="dialog-actions">${pickCatalogItem ? '' : button('Gestisci creature', 'library')}${button('Carica database', 'load')}</footer>`;
       listItems();
       return;
     }
     if (importMode) {
-      modal.innerHTML = `${heading(tr('Carica database'))}<p>${tr('Scegli un file JSON con il database completo, una collezione di creature o un catalogo oggetti.')}</p><div class="journal-index-actions">${button('Importa database JSON', 'import', 'primary')}</div>${imported ? `<p role="status">${tr('Importazione completata.')}</p>` : ''}<p><span>${tr('Creature nel database personale:')}</span> <strong data-user-text>${pack.entries.length}</strong><br><span>${tr('Oggetti nel catalogo:')}</span> <span data-user-text>${catalog?.entries.length ?? 0}</span></p>${catalog ? `<p class="journal-muted">${tr('Un nuovo catalogo oggetti sostituisce quello caricato.')}</p>` : ''}<div><h3>${tr('Base SRD 5.1')}</h3><p>${tr('La base include 35 creature: 33 SRD e 2 homebrew (Pixie e Bullywug), con GS indicativo. Nomi e descrizioni in italiano e inglese. Statistiche e azioni in inglese. Importare aggiorna i modelli con lo stesso ID.')}</p><div class="journal-index-actions">${button('Importa base SRD 5.1', 'starter')}${button('Scarica base SRD 5.1', 'download-starter')}</div></div><footer class="dialog-actions">${button('Chiudi', 'close')}${pickCatalogItem ? '' : button('Gestisci creature', 'library')}${itemsButton()}</footer><details><summary>${tr('Fonti e licenze')}</summary><p data-user-text>${e(pack.attribution)}</p></details>`;
+      modal.innerHTML = `${heading(tr('Carica database'))}<div class="journal-index-actions">${button('Scarica database completo', 'load-complete', 'primary')}${button('Importa database JSON', 'import')}</div><p>${tr('Un solo download per creature, oggetti e incantesimi. Dopo il caricamento sono disponibili offline.')}</p>${downloading ? `<div class="srd-progress"><span id="srd-progress-label" role="status">${tr('Scaricamento del database…')}</span><span id="srd-progress-percent" aria-hidden="true">0%</span><progress id="srd-progress" max="100" value="0" aria-labelledby="srd-progress-label"></progress></div>` : ''}${imported ? `<p role="status">${tr('Importazione completata.')}</p>` : ''}<p><span>${tr('Creature nel database personale:')}</span> <strong data-user-text>${pack.entries.length}</strong><br><span>${tr('Oggetti nel catalogo:')}</span> <span data-user-text>${catalog?.entries.length ?? 0}</span><br><span>${tr('Incantesimi nel catalogo:')}</span> <span data-user-text>${spellCount}</span></p>${catalog ? `<p class="journal-muted">${tr('L’importazione da file JSON sostituisce il catalogo oggetti caricato.')}</p>` : ''}<footer class="dialog-actions">${pickCatalogItem ? '' : button('Gestisci creature', 'library')}${itemsButton()}</footer><details><summary>${tr('Fonti e licenze')}</summary><p data-user-text>${e(pack.attribution)}</p></details>`;
       return;
     }
     const collections = new Map(
@@ -133,132 +149,217 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
     const ratings = [...new Set(pack.entries.map((beast) => beast.cr.trim()).filter(Boolean))].sort(
       (a, b) => rating(a) - rating(b) || a.localeCompare(b),
     );
-    modal.innerHTML = `${heading(tr(pick ? 'Aggiungi creatura' : 'Gestisci creature'))}<p>${tr(pick ? 'Scegli una creatura già caricata. Per importare un archivio usa Database → Carica.' : 'Archivio personale nel browser, separato dalle campagne. Esporta il JSON per conservarne una copia.')}</p>${pick ? `<div class="beast-creation-choice"><strong>${tr('Scegli una creatura dal database')}</strong><span>${tr('oppure')}</span>${button('Crea una creatura solo sulla mappa', 'custom')}</div>` : `<div class="journal-index-actions">${button('Nuova creatura', 'new')}${button('Carica database', 'load')}${button('Esporta creature', 'export')}${itemsButton()}</div>`}<div class="journal-grid"><label class="journal-field">${tr('Cerca')}<input type="search" id="beast-search" autocomplete="off"></label><label class="journal-field">Collection<select id="beast-collection"><option value="">${tr('Tutte le collection')}</option>${[...collections].map(([id, name]) => `<option data-user-text value="${e(id)}" ${collectionFilter === id ? 'selected' : ''}>${e(name)}</option>`).join('')}</select></label><label class="journal-field">${tr('Grado di Sfida (GS)')}<select id="beast-cr"><option value="">${tr('Tutti i GS')}</option>${ratings.map((cr) => `<option data-user-text value="${e(cr)}">${e(cr)}</option>`).join('')}</select></label></div><div class="beast-picker"><label class="journal-field">${tr('Creatura')}<select id="beast-select" size="8" aria-label="${tr('Scegli una creatura')}"></select></label><div id="beast-preview" class="beast-preview"></div></div><p id="beast-summary" data-user-text></p><p id="beast-description" data-user-text hidden></p><footer class="dialog-actions">${button('Chiudi', 'close')}${pick ? '' : button('Modifica modello', 'edit')}${pick ? button('Scegli e piazza sulla mappa', 'place', 'primary') : ''}</footer>`;
+    modal.innerHTML = `${heading(tr(pick ? 'Aggiungi creatura' : 'Gestisci creature'))}<p>${tr(pick ? 'Scegli una creatura già caricata. Per importare un archivio usa Database → Carica.' : 'Archivio personale nel browser, separato dalle campagne. Esporta il JSON per conservarne una copia.')}</p>${pick ? `<div class="beast-creation-choice"><strong>${tr('Scegli una creatura dal database')}</strong><span>${tr('oppure')}</span>${button('Crea una creatura solo sulla mappa', 'custom')}</div>` : `<div class="journal-index-actions">${button('Nuova creatura', 'new')}${button('Carica database', 'load')}${button('Esporta creature', 'export')}${itemsButton()}</div>`}<div class="journal-grid catalog-filters"><label class="journal-field">${tr('Cerca')}<input type="search" id="beast-search" autocomplete="off"></label><label class="journal-field">Collection<select id="beast-collection"><option value="">${tr('Tutte le collection')}</option>${[...collections].map(([id, name]) => `<option data-user-text value="${e(id)}" ${collectionFilter === id ? 'selected' : ''}>${e(name)}</option>`).join('')}</select></label><label class="journal-field">${tr('Grado di Sfida (GS)')}<select id="beast-cr"><option value="">${tr('Tutti i GS')}</option>${ratings.map((cr) => `<option data-user-text value="${e(cr)}">${e(cr)}</option>`).join('')}</select></label>${pick ? '' : `<label class="journal-checkbox"><input type="checkbox" id="beast-incomplete"> ${tr('Mostra voci da completare')}</label>`}</div><div id="beast-results"></div><footer class="dialog-actions"></footer>`;
     list();
   }
-  function listItems() {
-    if (!catalog) return;
-    const search = modal
-      .querySelector<HTMLInputElement>('#item-search')!
-      .value.trim()
-      .toLocaleLowerCase();
-    const category = modal.querySelector<HTMLSelectElement>('#item-category')!.value;
-    const results = modal.querySelector<HTMLElement>('#item-results')!;
+  const selectedBeast = () => pack.entries.find((entry) => entry.id === selectedId);
+  const selectedItem = () => catalog?.entries.find((entry) => entry.id === selectedItemId);
+  const itemLabels = new Map(Object.values(itemGroups).flatMap((types) => Object.entries(types)));
+  const itemLabel = (item: CatalogItem) => tr(itemLabels.get(itemType(item)) ?? '');
+  const price = (item: CatalogItem) => {
     const currency =
       getLanguage() === 'it' ? { GP: 'mo', SP: 'ma', CP: 'mr' } : { GP: 'GP', SP: 'SP', CP: 'CP' };
-    const number = new Intl.NumberFormat(getLanguage());
-    const entriesByType = new Map<string, CatalogItem[]>();
-    for (const item of catalog.entries) {
-      const type = itemType(item);
-      const entries = entriesByType.get(type) ?? [];
-      entries.push(item);
-      entriesByType.set(type, entries);
-    }
-    results.innerHTML =
-      Object.entries(itemGroups)
-        .map(([group, types]) => {
-          const groups = Object.entries(types)
-            .filter(([id]) => !category || category === id)
-            .map(([id, label]) => {
-              const entries = (entriesByType.get(id) ?? []).filter((item) =>
-                `${item.name} ${tr(label)} ${item.subcategory ?? ''} ${item.rarity ?? ''}`
-                  .toLocaleLowerCase()
-                  .includes(search),
-              );
-              if (!entries.length) return '';
-              return `<details ${category || search ? 'open' : ''}><summary>${tr(label)} (${entries.length})</summary><ul>${entries
-                .map((item) => {
-                  const value = item.price
-                    ? `${number.format(item.price.amount)} ${currency[item.price.currency]}`
-                    : tr('Senza prezzo');
-                  const adjustment =
-                    item.pricing === 'rarity-plus-base'
-                      ? ` + ${tr('costo dell’oggetto base')}`
-                      : '';
-                  const quantity = item.quantity ? ` (${item.quantity})` : '';
-                  const portrait = item.portrait
-                    ? `<img class="catalog-item-portrait" src="${e(item.portrait)}" alt="" width="44" height="44" loading="lazy" decoding="async">`
-                    : '';
-                  const label = `${portrait}${e(item.name)}${quantity} · ${value}${adjustment}`;
-                  return pickCatalogItem
-                    ? `<li><button type="button" class="journal-relation" data-beast-action="pick-item" data-item-id="${e(item.id)}"><span data-user-text>${label}</span>${icon('plus')}</button></li>`
-                    : `<li data-user-text>${label}</li>`;
-                })
-                .join('')}</ul></details>`;
-            })
-            .join('');
-          return groups ? `<section><h3>${tr(group)}</h3>${groups}</section>` : '';
-        })
-        .join('') || `<p>${tr('Nessun oggetto trovato.')}</p>`;
-  }
-  function current() {
-    return pack.entries.find(
-      (b) => b.id === modal.querySelector<HTMLSelectElement>('#beast-select')?.value,
+    const value = item.price
+      ? `${new Intl.NumberFormat(getLanguage()).format(item.price.amount)} ${currency[item.price.currency]}`
+      : tr('Senza prezzo');
+    return (
+      value + (item.pricing === 'rarity-plus-base' ? ` + ${tr('costo dell’oggetto base')}` : '')
     );
+  };
+
+  function listItems() {
+    if (!catalog) return;
+    const search = catalogSearch(modal.querySelector<HTMLInputElement>('#item-search')!.value);
+    const category = modal.querySelector<HTMLSelectElement>('#item-category')!.value;
+    const results = modal.querySelector<HTMLElement>('#item-results')!;
+    const items = catalog.entries
+      .filter(
+        (item) =>
+          (!category || category === itemType(item)) &&
+          catalogSearch(
+            `${item.name} ${itemLabel(item)} ${item.subcategory ?? ''} ${item.rarity ?? ''}`,
+          ).includes(search),
+      )
+      .sort((a, b) => a.name.localeCompare(b.name, getLanguage()));
+    results.innerHTML = items.length
+      ? `<section class="catalog-results-group"><ul>${items
+          .map((item) =>
+            catalogRow(
+              'data-item-row',
+              item.id,
+              item.name,
+              item.description || `${itemLabel(item)} · ${price(item)}`,
+              catalogPortrait(item.portrait),
+            ),
+          )
+          .join('')}</ul></section>`
+      : `<p role="status">${tr('Nessun oggetto trovato.')}</p>`;
   }
-  function summary() {
-    const b = current();
-    const language = getLanguage();
-    const name = b ? beastName(b, language) : '';
-    const description = modal.querySelector<HTMLElement>('#beast-description');
-    if (description) {
-      description.textContent = b ? beastDescription(b, language) : '';
-      description.hidden = !description.textContent;
-    }
-    const node = modal.querySelector<HTMLElement>('#beast-summary');
-    if (node)
-      node.textContent = b
-        ? `${name} · ${tr('GS')} ${b.cr || '—'} · ${tr('CA')} ${b.ac ?? '—'} · ${tr('PF')} ${b.hp ?? '—'}${b.incomplete ? ` · ${tr('Da completare')}` : ''}`
-        : tr(
-            pack.entries.length
-              ? 'Nessuna creatura trovata.'
-              : 'Nessuna creatura. Usa Database → Carica.',
-          );
-    const preview = modal.querySelector<HTMLElement>('#beast-preview');
-    if (preview)
-      preview.innerHTML = b
-        ? `${b.portrait ? `<img src="${e(b.portrait)}" alt="${e(name)}">` : portraitPlaceholder()}<strong data-user-text>${e(name)}</strong><small data-user-text>${e(collectionLabel(b))}${b.collection?.version ? ` · v${e(b.collection.version)}` : ''}</small>${b.sourceUrl ? `<small data-user-text>${e(b.source)}</small><a href="${e(b.sourceUrl)}" target="_blank" rel="noopener noreferrer">${tr('Fonte ufficiale')}</a>` : ''}`
-        : '';
-    const place = modal.querySelector<HTMLButtonElement>('[data-beast-action=place]');
-    if (place) place.disabled = !b || b.incomplete;
-    const edit = modal.querySelector<HTMLButtonElement>('[data-beast-action=edit]');
-    if (edit) edit.disabled = !b;
-  }
+
   function list() {
-    const select = modal.querySelector<HTMLSelectElement>('#beast-select')!;
-    const search = modal
-      .querySelector<HTMLInputElement>('#beast-search')!
-      .value.toLocaleLowerCase();
+    const search = catalogSearch(modal.querySelector<HTMLInputElement>('#beast-search')!.value);
     const cr = modal.querySelector<HTMLSelectElement>('#beast-cr')!.value;
+    const showIncomplete = modal.querySelector<HTMLInputElement>('#beast-incomplete')?.checked;
     const language = getLanguage();
-    select.innerHTML = pack.entries
+    const rows = pack.entries
       .filter(
         (b) =>
+          (!b.incomplete || showIncomplete) &&
           (!cr || b.cr.trim() === cr) &&
           (!collectionFilter || (b.collection?.id || '@personal') === collectionFilter) &&
-          `${b.name} ${b.englishName} ${b.category} ${b.cr} ${b.source} ${b.collection?.name || ''} ${b.collection?.edition || ''}`
-            .toLocaleLowerCase()
-            .includes(search),
+          catalogSearch(
+            `${b.name} ${b.englishName} ${b.category} ${b.cr} ${b.source} ${b.collection?.name || ''} ${b.collection?.edition || ''}`,
+          ).includes(search),
       )
       .sort((a, b) => beastName(a, language).localeCompare(beastName(b, language), language))
-      .map(
-        (b) =>
-          `<option data-user-text value="${e(b.id)}">${e(beastName(b, language))} · ${tr('GS')} ${e(b.cr || '—')}${!collectionFilter ? ` · ${e(collectionLabel(b))}` : ''}${b.incomplete ? ' *' : ''}</option>`,
-      )
-      .join('');
-    if ([...select.options].some((option) => option.value === selectedId))
-      select.value = selectedId;
-    else if (select.options.length) select.selectedIndex = 0;
-    selectedId = select.value;
-    summary();
+      .map((b) =>
+        catalogRow(
+          'data-beast-row',
+          b.id,
+          beastName(b, language),
+          beastDescription(b, language) || `${tr('GS')} ${b.cr || '—'} · ${collectionLabel(b)}`,
+          catalogPortrait(b.portrait),
+        ),
+      );
+    modal.querySelector('#beast-results')!.innerHTML = rows.length
+      ? `<section class="catalog-results-group"><ul>${rows.join('')}</ul></section>`
+      : `<p role="status">${tr(pack.entries.length ? 'Nessuna creatura trovata.' : 'Nessuna creatura. Usa Database → Carica.')}</p>`;
   }
+
+  function detailCard(publicCard = false): CatalogCard {
+    const enabled = (key: string) =>
+      !publicCard || !!modal.querySelector<HTMLInputElement>(`[name="public-${key}"]`)?.checked;
+    const title = (name: string) =>
+      publicCard
+        ? modal.querySelector<HTMLInputElement>('[name="public-name"]')!.value.trim() || name
+        : name;
+    const item = itemsMode ? selectedItem() : undefined;
+    if (item) {
+      const fields: [string, string][] = [];
+      if (enabled('details')) {
+        fields.push([tr('Categoria'), itemLabel(item)]);
+        if (item.rarity) fields.push([tr('Rarità'), item.rarity]);
+        if (item.attunement !== undefined)
+          fields.push([tr('Sintonia'), tr(item.attunement ? 'Richiesta' : 'Non richiesta')]);
+      }
+      if (!publicCard) {
+        fields.push([tr('Prezzo'), price(item)]);
+        if (item.quantity) fields.push([tr('Quantità'), String(item.quantity)]);
+        if (item.page) fields.push([tr('Pagina della fonte'), String(item.page)]);
+      }
+      const effect = enabled('effect')
+        ? [item.description, item.properties].filter((text): text is string => !!text)
+        : [];
+      if (!effect.length && !publicCard)
+        effect.push(tr('Descrizione non inclusa in questo catalogo.'));
+      return {
+        title: title(item.name),
+        portrait: enabled('portrait') ? item.portrait : undefined,
+        subtitle: !publicCard ? (catalog?.name ?? '') : '',
+        fields,
+        effect,
+      };
+    }
+    const beast = selectedBeast()!;
+    const fields: [string, string][] = [];
+    if (enabled('details')) {
+      if (beast.category) fields.push([tr('Categoria'), beast.category]);
+      if (beast.cr) fields.push([tr('GS'), beast.cr]);
+      if (beast.ac !== null) fields.push([tr('CA'), String(beast.ac)]);
+      if (beast.hp !== null) fields.push([tr('PF massimi'), String(beast.hp)]);
+    }
+    const description = beastDescription(beast, getLanguage());
+    const effect = enabled('effect') && description ? [description] : [];
+
+    return {
+      title: title(beastName(beast, getLanguage())),
+      portrait: enabled('portrait') ? beast.portrait : undefined,
+      subtitle: publicCard
+        ? ''
+        : [
+            collectionLabel(beast),
+            beast.originCollection?.name,
+            beast.originCollection?.edition,
+            beast.incomplete && tr('Da completare'),
+          ]
+            .filter(Boolean)
+            .join(' · '),
+      fields,
+      effect,
+      source: publicCard ? undefined : beast.source,
+      sourceUrl: publicCard ? undefined : beast.sourceUrl,
+    };
+  }
+
+  function renderDetail() {
+    const card = detailCard();
+    const checkbox = (key: string, label: string, checked = false) =>
+      `<label class="journal-checkbox"><input type="checkbox" name="public-${key}" ${checked ? 'checked' : ''}> ${tr(label)}</label>`;
+    const content = preview
+      ? `<div class="catalog-preview-options">
+          ${field('Nome mostrato ai giocatori', 'public-name', card.title, 'text', 'maxlength="200"')}
+          ${card.portrait ? checkbox('portrait', 'Immagine', true) : ''}
+          ${checkbox('details', 'Caratteristiche')}
+          ${checkbox('effect', itemsMode ? 'Descrizione e proprietà' : 'Descrizione')}
+         </div><article id="catalog-preview" class="catalog-card"></article>`
+      : `<article id="${itemsMode ? 'item-detail' : 'beast-preview'}" class="catalog-card">${catalogCardHTML(card)}</article>${!itemsMode && selectedBeast()?.notes ? `<details class="catalog-reference-notes"><summary>${tr('Statistiche, capacità e azioni')}</summary><p class="catalog-card-text" data-user-text>${e(selectedBeast()!.notes)}</p></details>` : ''}`;
+    modal.innerHTML = `${heading(tr(preview ? 'Anteprima per i giocatori' : itemsMode ? 'Scheda oggetto' : 'Scheda creatura'))}${content}
+      <footer class="dialog-actions">${
+        preview
+          ? button('Torna alla scheda', 'detail') + button('Mostra sulla TV', 'present', 'primary')
+          : button('Torna ai risultati', 'results') +
+            button('Mostra scheda ai giocatori', 'preview') +
+            (itemsMode
+              ? pickCatalogItem
+                ? button('Aggiungi al tesoro', 'pick-item', 'primary')
+                : ''
+              : pick
+                ? button('Scegli e piazza sulla mappa', 'place', 'primary')
+                : button('Modifica modello', 'edit', 'primary'))
+      }
+      </footer>`;
+    if (preview) renderPreview();
+    const place = modal.querySelector<HTMLButtonElement>('[data-beast-action="place"]');
+    if (place) place.disabled = !!selectedBeast()?.incomplete;
+  }
+
+  function renderPreview() {
+    modal.querySelector('#catalog-preview')!.innerHTML = catalogCardHTML(detailCard(true));
+  }
+
+  function returnToResults() {
+    detail = false;
+    preview = false;
+    if (!listFrame) {
+      render();
+      return;
+    }
+    modal.replaceChildren(listFrame);
+    modal.querySelector<HTMLButtonElement>('[data-beast-action="stop"]')!.hidden =
+      !options.isPresenting();
+    modal.querySelector('.drawer-body')!.scrollTop = listScroll;
+    lastRow?.focus({ preventScroll: true });
+    listFrame = undefined;
+    lastRow = undefined;
+  }
+
   async function reload() {
-    [pack, catalog] = await Promise.all([readBestiary(), readItemCatalog()]);
+    const [creatures, items, spells] = await Promise.all([
+      readBestiary(),
+      readItemCatalog(),
+      readSpellCatalog(),
+    ]);
+    pack = creatures;
+    catalog = items;
+    spellCount = spells?.entries.filter(({ language }) => language === getLanguage()).length ?? 0;
     draft = null;
+    detail = preview = false;
+    listFrame = undefined;
+    lastRow = undefined;
     render();
   }
   document.addEventListener('gitrealms-language', () => {
-    if (!modal.open || draft) return;
+    if (!modal.open || draft || detail) return;
     if (itemsMode && catalog) {
       const category = modal.querySelector<HTMLSelectElement>('#item-category')!.value;
       const search = modal.querySelector<HTMLInputElement>('#item-search')!.value;
@@ -269,18 +370,18 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
     } else if (!importMode && !itemsMode) list();
   });
   modal.addEventListener('input', (event) => {
+    if (preview) {
+      renderPreview();
+      return;
+    }
     const { id } = event.target as HTMLElement;
     if (id === 'beast-search') list();
     if (id === 'item-search') listItems();
   });
   modal.addEventListener('change', (event) => {
     const input = event.target as HTMLInputElement;
-    if (input.id === 'beast-cr') list();
+    if (input.id === 'beast-cr' || input.id === 'beast-incomplete') list();
     if (input.id === 'item-category') listItems();
-    if (input.id === 'beast-select') {
-      selectedId = input.value;
-      summary();
-    }
     if (input.id === 'beast-collection') {
       collectionFilter = input.value;
       list();
@@ -366,11 +467,39 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
     event.preventDefault();
   });
   modal.addEventListener('click', (event) => {
+    if (busy) return;
+    const row = (event.target as Element).closest<HTMLButtonElement>(
+      '[data-beast-row], [data-item-row]',
+    );
+    if (row) {
+      if (itemsMode) selectedItemId = row.dataset.itemRow!;
+      else selectedId = row.dataset.beastRow!;
+      listFrame = modal.firstElementChild as HTMLElement;
+      listScroll = modal.querySelector('.drawer-body')!.scrollTop;
+      lastRow = row;
+      detail = true;
+      render();
+      modal.querySelector<HTMLButtonElement>('[data-beast-action="results"]')!.focus();
+      return;
+    }
     const node = (event.target as Element).closest<HTMLElement>('[data-beast-action]');
     const action = node?.dataset.beastAction;
     if (!action || busy) return;
+    let focusAfter: string | undefined;
     const run = async () => {
       if (action === 'close') modal.close();
+      if (action === 'results') returnToResults();
+      if (action === 'detail' || action === 'preview' || action === 'present') {
+        if (action === 'present') options.present(detailCard(true));
+        preview = action === 'preview';
+        render();
+        focusAfter = preview ? '[name="public-name"]' : '[data-beast-action="results"]';
+      }
+      if (action === 'stop') {
+        options.stop();
+        node!.hidden = true;
+        focusAfter = '[data-beast-action="close"]';
+      }
       if (action === 'custom' && pick) {
         const callback = pick;
         modal.close();
@@ -411,8 +540,8 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
         };
         render();
       }
-      if (action === 'edit' && current()) {
-        draft = structuredClone(current()!);
+      if (action === 'edit' && selectedBeast()) {
+        draft = structuredClone(selectedBeast()!);
         render();
       }
       if (action === 'remove-avatar' && draft) {
@@ -424,27 +553,44 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
         await deleteBeast(draft.id);
         await reload();
       }
-      if (action === 'starter') {
-        await importBestiary(await withStarterPortraits(starterBestiary()));
-        imported = true;
-        await reload();
+      if (action === 'load-complete') {
+        imported = false;
+        downloading = true;
+        render();
+        try {
+          const bar = modal.querySelector<HTMLProgressElement>('#srd-progress')!;
+          const label = modal.querySelector<HTMLElement>('#srd-progress-label')!;
+          const percent = modal.querySelector<HTMLElement>('#srd-progress-percent')!;
+          const { creatures, items, spells } = await fetchDatabase((progress) => {
+            if (progress === 'validate') {
+              bar.removeAttribute('value');
+              percent.hidden = true;
+              label.textContent = tr('Verifica del catalogo…');
+            } else if (bar.value !== progress) {
+              bar.value = progress;
+              percent.textContent = `${progress}%`;
+            }
+          });
+          label.textContent = tr('Salvataggio nel browser…');
+          await importBestiary(creatures, items, spells, 'merge');
+          imported = true;
+          itemsMode = !!pickCatalogItem;
+        } finally {
+          downloading = false;
+          await reload();
+        }
       }
-      if (action === 'download-starter')
-        download(
-          serialize(await withStarterPortraits(starterBestiary())),
-          'gitrealms-bestiary-srd51.json',
-        );
       if (action === 'export')
         download(serialize(await readBestiary()), 'gitrealms-creature-personali.json');
       if (action === 'pick-item' && pickCatalogItem) {
-        const item = catalog?.entries.find((entry) => entry.id === node?.dataset.itemId);
+        const item = selectedItem();
         if (!item) return;
         const callback = pickCatalogItem;
         modal.close();
         callback(item);
       }
       if (action === 'place') {
-        const b = current();
+        const b = selectedBeast();
         if (!b) return;
         beastEntry(b, uid()); // reject incomplete entries even if called outside the UI
         if (!pick) return;
@@ -472,9 +618,10 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
                   throw new Error(tr('Il file selezionato non contiene JSON valido.'));
                 }
               });
-              if (data?.format === 'gitrealms-database' && data.version === 1)
-                await importBestiary(parseBestiary(data.bestiary), parseItemCatalog(data.items));
-              else if (data?.format === 'gitrealms-items')
+              if (data?.format === 'gitrealms-database') {
+                const { creatures, items, spells } = parseDatabase(data);
+                await importBestiary(creatures, items, spells, spells ? 'merge' : 'replace');
+              } else if (data?.format === 'gitrealms-items')
                 await importBestiary(undefined, parseItemCatalog(data));
               else if (data?.format === 'gitrealms-bestiary')
                 await importBestiary(parseBestiary(data));
@@ -498,6 +645,7 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
       .finally(() => {
         busy = false;
         reflectBusy();
+        if (focusAfter) modal.querySelector<HTMLElement>(focusAfter)?.focus();
       });
   });
   async function open(

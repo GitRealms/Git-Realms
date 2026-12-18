@@ -51,6 +51,40 @@ async function upload(page: Page, action: string, name: string, mimeType: string
   await (await choose).setFiles({ name, mimeType, buffer });
 }
 
+test('clicking another map pin switches notebook cards and protects pending edits', async ({
+  page,
+}) => {
+  await ready(page);
+  await npc(page);
+  const title = page.locator('#journal-name');
+  await expect(title).toHaveText('Custode delle rovine');
+  const next = await point(page, 0.29, 0.33);
+
+  await page.mouse.move(next.x, next.y);
+  await page.mouse.down();
+  await page.mouse.move(next.x + 30, next.y + 24);
+  await page.mouse.up();
+  await expect(title).toHaveText('Custode delle rovine');
+
+  await page.mouse.click(next.x, next.y);
+  await expect(title).toHaveText('Ombra del novizio');
+  await page.locator('[data-journal-action=close]').click();
+  await npc(page);
+  const name = page.locator('#journal-drawer [name=name]');
+  await name.fill('Bozza NPC');
+  await page.mouse.click(next.x, next.y);
+  await expect(page.getByRole('dialog', { name: 'Conservare le modifiche?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Continua a modificare' }).click();
+  await expect(name).toHaveValue('Bozza NPC');
+
+  await page.mouse.click(next.x, next.y);
+  await page.getByRole('button', { name: 'Scarta' }).click();
+  await expect(title).toHaveText('Ombra del novizio');
+  await page.locator('[data-journal-action=close]').click();
+  await npc(page);
+  await expect(name).toHaveValue('Custode delle rovine');
+});
+
 test('legacy NPC opens a readable overlay, edits remain drafts across tabs and Save persists private canonical information', async ({
   page,
   context,
