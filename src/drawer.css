@@ -1,6 +1,6 @@
 @layer components {
   :root {
-    --dm-panel-width: clamp(580px, 49vw, 760px);
+    --dm-panel-width: clamp(480px, 50vw, 760px);
   }
   .panel-frame {
     width: var(--dm-panel-width);
@@ -132,7 +132,7 @@
   }
   @media (max-width: 1100px) {
     :root {
-      --dm-panel-width: clamp(520px, 55vw, 640px);
+      --dm-panel-width: clamp(460px, 52vw, 620px);
     }
   }
   @media (max-width: 650px) {
