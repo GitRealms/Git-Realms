@@ -582,7 +582,7 @@ export function createBestiary(
             }
           });
           label.textContent = tr('Salvataggio nel browser…');
-          await importBestiary(creatures, items, spells, 'merge', deities);
+          await importBestiary(creatures, items, spells, 'merge', deities, true);
           imported = true;
           itemsMode = !!pickCatalogItem;
         } finally {
@@ -636,6 +636,7 @@ export function createBestiary(
                   spells,
                   spells ? 'merge' : 'replace',
                   deities,
+                  true,
                 );
               } else if (data?.format === 'gitrealms-items')
                 await importBestiary(undefined, parseItemCatalog(data));

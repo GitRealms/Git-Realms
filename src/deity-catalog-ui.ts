@@ -22,23 +22,35 @@ export function createDeityCatalog(options: CatalogPresentation) {
   const button = (label: string, action: string, cls = '') =>
     `<button type="button" class="button ${cls}" data-deity-action="${action}">${e(tr(label))}</button>`;
   const heading = (title: string) =>
-    `<header class="dialog-heading"><h2>${e(tr(title))}</h2><button type="button" class="icon-button" data-deity-action="close" aria-label="${e(tr('Chiudi'))}" title="${e(tr('Chiudi'))}">${icon('close')}</button></header>`;
+    `<header class="dialog-heading"><h2>${e(tr(title))}</h2><button type="button" class="button" data-deity-action="stop" title="${e(tr('Chiudi scheda sulla TV'))}" ${options.isPresenting() ? '' : 'hidden'}>${e(tr('Chiudi scheda sulla TV'))}</button><button type="button" class="icon-button" data-deity-action="close" aria-label="${e(tr('Chiudi'))}" title="${e(tr('Chiudi'))}">${icon('close')}</button></header>`;
   const art = () =>
     `<span class="catalog-portrait deity-portrait" aria-hidden="true"><img src="${deityPortrait}" alt="" loading="lazy" decoding="async"></span>`;
   function showList() {
     const entries = catalog?.entries ?? [];
-    dialog.innerHTML = `${heading('Divinità')}<p data-user-text>${e(catalog?.name ?? tr('Carica il database completo per consultare le divinità.'))}</p>${entries.length ? `<label class="journal-field">${tr('Cerca')}<input id="deity-search" type="search" autocomplete="off"></label><div id="deity-results"></div>` : `<p role="status">${tr('Nessuna divinità. Usa Database → Carica.')}</p>`}`;
+    const options = (values: string[]) =>
+      values.map((value) => `<option value="${e(value)}">${e(value)}</option>`).join('');
+    const pantheons = [...new Set(entries.map((d) => d.pantheon))].sort();
+    const alignments = [...new Set(entries.map((d) => d.alignment))].sort();
+    const domains = [...new Set(entries.flatMap((d) => d.domains))].sort();
+    dialog.innerHTML = `${heading('Divinità')}<p data-user-text>${e(catalog?.name ?? tr('Carica il database completo per consultare le divinità.'))}</p>${entries.length ? `<div class="journal-grid catalog-filters"><label class="journal-field">${tr('Cerca')}<input id="deity-search" type="search" autocomplete="off"></label><label class="journal-field">${tr('Pantheon')}<select id="deity-pantheon"><option value="">${tr('Tutti i pantheon')}</option>${options(pantheons)}</select></label><label class="journal-field">${tr('Allineamento')}<select id="deity-alignment"><option value="">${tr('Tutti gli allineamenti')}</option>${options(alignments)}</select></label><label class="journal-field">${tr('Dominio')}<select id="deity-domain"><option value="">${tr('Tutti i domini')}</option>${options(domains)}</select></label></div><div id="deity-results"></div>` : `<p role="status">${tr('Nessuna divinità. Usa Database → Carica.')}</p>`}`;
     listFrame = dialog.firstElementChild as HTMLElement;
     if (!entries.length) return;
     const search = dialog.querySelector<HTMLInputElement>('#deity-search')!;
+    const pantheon = dialog.querySelector<HTMLSelectElement>('#deity-pantheon')!;
+    const alignment = dialog.querySelector<HTMLSelectElement>('#deity-alignment')!;
+    const domain = dialog.querySelector<HTMLSelectElement>('#deity-domain')!;
     const results = dialog.querySelector<HTMLElement>('#deity-results')!;
     const update = () => {
       const term = catalogSearch(search.value);
       const found = entries
-        .filter((d) =>
-          catalogSearch(`${d.name} ${d.pantheon} ${d.domains.join(' ')} ${d.alignment}`).includes(
-            term,
-          ),
+        .filter(
+          (d) =>
+            catalogSearch(`${d.name} ${d.pantheon} ${d.domains.join(' ')} ${d.alignment}`).includes(
+              term,
+            ) &&
+            (!pantheon.value || d.pantheon === pantheon.value) &&
+            (!alignment.value || d.alignment === alignment.value) &&
+            (!domain.value || d.domains.includes(domain.value)),
         )
         .sort((a, b) => a.name.localeCompare(b.name, getLanguage()));
       results.innerHTML = found.length
@@ -46,6 +58,7 @@ export function createDeityCatalog(options: CatalogPresentation) {
         : `<p role="status">${tr('Nessuna divinità trovata.')}</p>`;
     };
     search.addEventListener('input', update);
+    for (const select of [pantheon, alignment, domain]) select.addEventListener('change', update);
     results.addEventListener('click', (event) => {
       const row = (event.target as Element).closest<HTMLButtonElement>('[data-deity-id]');
       if (!row) return;
@@ -65,6 +78,10 @@ export function createDeityCatalog(options: CatalogPresentation) {
     const action = (event.target as Element).closest<HTMLElement>('[data-deity-action]')?.dataset
       .deityAction;
     if (action === 'close') dialog.close();
+    if (action === 'stop') {
+      options.stop();
+      dialog.querySelector<HTMLButtonElement>('[data-deity-action="stop"]')!.hidden = true;
+    }
     if (action === 'list') {
       showList();
       dialog.querySelector('.drawer-body')!.scrollTop = scroll;

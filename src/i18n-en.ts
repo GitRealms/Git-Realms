@@ -9,6 +9,12 @@ Condivide solo un simbolo neutrale coperto dalla nebbia. Ritratto, atteggiamento
 Elimina file	Delete file
 Versione di GitRealms	GitRealms version
 Divinità	Deities
+Pantheon	Pantheon
+Tutti i pantheon	All pantheons
+Allineamento	Alignment
+Tutti gli allineamenti	All alignments
+Dominio	Domain
+Tutti i domini	All domains
 Scheda divinità	Deity profile
 Catalogo divinità non valido. Nessun dato importato.	Invalid deity catalog. No data was imported.
 Il database completo deve includere incantesimi e divinità.	The complete database must include spells and deities.

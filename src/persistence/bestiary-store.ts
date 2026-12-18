@@ -57,6 +57,7 @@ export async function importBestiary(
   spells?: SpellCatalog,
   mode: 'replace' | 'merge' = 'replace',
   deities?: DeityCatalog,
+  replaceCatalogs = false,
 ) {
   const valid = pack && parseBestiary(pack);
   const items = catalog && parseItemCatalog(catalog);
@@ -92,6 +93,11 @@ export async function importBestiary(
       }
       if (valid?.attribution) tx.objectStore('credits').put(valid.attribution, valid.attribution);
       const itemStore = tx.objectStore('items');
+      if (replaceCatalogs) {
+        itemStore.delete('catalog');
+        itemStore.delete('spells');
+        itemStore.delete('deities');
+      }
       if (items && mode === 'merge') {
         const request = itemStore.get('catalog');
         request.onsuccess = () => {

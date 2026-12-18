@@ -33,10 +33,11 @@ export async function fetchDatabase(onProgress: (progress: number | 'validate') 
   try {
     const response = await fetch(source);
     if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
+    const total = Number(response.headers.get('content-length')) || downloadSize;
     const monitor = new TransformStream<Uint8Array, Uint8Array>({
       transform(chunk, stream) {
         received += chunk.byteLength;
-        onProgress(Math.min(100, Math.floor((received / downloadSize) * 100)));
+        onProgress(Math.min(100, Math.floor((received / total) * 100)));
         stream.enqueue(chunk);
       },
     });
