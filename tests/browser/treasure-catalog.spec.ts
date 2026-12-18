@@ -24,6 +24,10 @@ test('a treasure saves private item quantities from the imported catalog', async
             category: 'potion',
             price: { amount: 50, currency: 'GP' },
             pricing: 'listed',
+            description: 'Drink it to regain Hit Points.',
+            properties: 'Healing: 2d4 + 2 HP',
+            rarity: 'Common',
+            attunement: false,
           },
         ],
       }),
@@ -48,7 +52,12 @@ test('a treasure saves private item quantities from the imported catalog', async
     database.getByRole('heading', { name: 'Scegli un oggetto per il tesoro' }),
   ).toBeVisible();
   await database.locator('#item-search').fill('healing');
-  await database.getByRole('button', { name: /Potion of Healing/ }).click();
+  const item = database.locator('.catalog-item').filter({ hasText: 'Potion of Healing' });
+  await expect(item.locator('.catalog-item-portrait .icon')).toBeVisible();
+  await item.locator('summary').click();
+  await expect(item.getByText('Drink it to regain Hit Points.')).toBeVisible();
+  await expect(item.getByText('Healing: 2d4 + 2 HP')).toBeVisible();
+  await item.getByRole('button', { name: 'Aggiungi al tesoro' }).click();
   const quantity = drawer.getByRole('spinbutton', { name: 'Quantità' });
   await expect(quantity).toHaveValue('1');
   await quantity.fill('3');

@@ -707,6 +707,14 @@ Carica un catalogo oggetti per consultarlo qui.	Load an item catalog to browse i
 Carica un database di creature e oggetti o un catalogo separato. Le creature sono disponibili in + → Creatura.	Load a creature and item database or a standalone catalog. Creatures are available in + → Creature.
 Tutte le categorie	All categories
 Equipaggiamento	Equipment
+Rarità	Rarity
+Sintonia	Attunement
+Richiesta	Required
+Non richiesta	Not required
+Pagina della fonte	Source page
+Proprietà	Properties
+Descrizione non inclusa in questo catalogo.	Description unavailable in this catalog.
+Aggiungi al tesoro	Add to treasure
 Oggetti magici	Magic items
 Pozioni	Potions
 Pergamene	Scrolls

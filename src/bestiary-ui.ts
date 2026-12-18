@@ -177,12 +177,52 @@ export function createBestiary(options: { report: (error: unknown) => void }) {
                       : '';
                   const quantity = item.quantity ? ` (${item.quantity})` : '';
                   const portrait = item.portrait
-                    ? `<img class="catalog-item-portrait" src="${e(item.portrait)}" alt="" width="44" height="44" loading="lazy" decoding="async">`
+                    ? `<img src="${e(item.portrait)}" alt="" width="44" height="44" loading="lazy" decoding="async">`
+                    : icon('image');
+                  const fields: [string, string | undefined][] = [
+                    [tr('Categoria'), tr(label)],
+                    [tr('Rarità'), item.rarity],
+                    [
+                      tr('Sintonia'),
+                      item.attunement === undefined
+                        ? undefined
+                        : tr(item.attunement ? 'Richiesta' : 'Non richiesta'),
+                    ],
+                    [tr('Pagina della fonte'), item.page?.toString()],
+                  ];
+                  const metadata = fields
+                    .filter((pair): pair is [string, string] => Boolean(pair[1]))
+                    .map(
+                      ([label, value]) =>
+                        `<div><dt>${label}</dt><dd data-user-text>${e(value)}</dd></div>`,
+                    )
+                    .join('');
+                  const rules = [
+                    [tr('Proprietà'), item.properties],
+                    [tr('Descrizione'), item.description],
+                  ]
+                    .filter(([, text]) => text)
+                    .map(
+                      ([heading, text]) =>
+                        `<h4>${heading}</h4><p data-user-text>${e(text ?? '')}</p>`,
+                    )
+                    .join('');
+                  const add = pickCatalogItem
+                    ? `<button type="button" class="button primary" data-beast-action="pick-item" data-item-id="${e(item.id)}">${tr('Aggiungi al tesoro')}</button>`
                     : '';
-                  const label = `${portrait}${e(item.name)}${quantity} · ${value}${adjustment}`;
-                  return pickCatalogItem
-                    ? `<li><button type="button" class="journal-relation" data-beast-action="pick-item" data-item-id="${e(item.id)}"><span data-user-text>${label}</span>${icon('plus')}</button></li>`
-                    : `<li data-user-text>${label}</li>`;
+                  return `<li>
+                    <details class="catalog-item">
+                      <summary>
+                        <span class="catalog-item-portrait" aria-hidden="true">${portrait}</span>
+                        <span data-user-text>${e(item.name)}${quantity} · ${value}${adjustment}</span>
+                      </summary>
+                      <div class="catalog-item-details">
+                        <dl>${metadata}</dl>
+                        ${rules || `<p class="journal-muted">${tr('Descrizione non inclusa in questo catalogo.')}</p>`}
+                        ${add}
+                      </div>
+                    </details>
+                  </li>`;
                 })
                 .join('')}</ul></details>`;
             })
