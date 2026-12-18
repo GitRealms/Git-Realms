@@ -1,6 +1,6 @@
 @layer components {
   :root {
-    --dm-panel-width: clamp(580px, 49vw, 760px);
+    --dm-panel-width: clamp(480px, 50vw, 760px);
   }
   .panel-frame {
     width: var(--dm-panel-width);
@@ -132,7 +132,7 @@
   }
   @media (max-width: 1100px) {
     :root {
-      --dm-panel-width: clamp(520px, 55vw, 640px);
+      --dm-panel-width: clamp(460px, 52vw, 620px);
     }
   }
   @media (max-width: 650px) {
@@ -168,6 +168,13 @@
 
 .catalog-filters {
   margin-bottom: 1rem;
+}
+
+.catalog-result-count {
+  margin: 0 0 0.5rem;
+  color: #8f9b9f;
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
 }
 
 .catalog-results-group + .catalog-results-group {
@@ -253,6 +260,15 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 0.75rem;
+}
+
+.catalog-card {
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.catalog-card h3 {
+  font-size: 1.35rem;
 }
 
 .catalog-preview-options {

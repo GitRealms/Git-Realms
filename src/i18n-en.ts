@@ -224,6 +224,7 @@ Rivela nebbia	Reveal fog
 Copri nebbia	Cover fog
 Piazza porta	Place door
 Posiziona creatura	Place creature note
+Risultati	Results
 Segnalino	Marker
 Pin numerato	Numbered pin
 Righello	Ruler

@@ -1,5 +1,11 @@
 import { fetchDatabase, parseDatabase } from './database-import.ts';
-import { catalogCardHTML, catalogPortrait, catalogRow, catalogSearch } from './catalog-card.ts';
+import {
+  catalogCardHTML,
+  catalogPortrait,
+  catalogResultCount,
+  catalogRow,
+  catalogSearch,
+} from './catalog-card.ts';
 import type { CatalogCard, CatalogPresentation } from './catalog-card.ts';
 import { itemGroups, itemType, parseItemCatalog } from './item-catalog.ts';
 import type { CatalogItem, ItemCatalog } from './item-catalog.ts';
@@ -182,7 +188,7 @@ export function createBestiary(
       )
       .sort((a, b) => a.name.localeCompare(b.name, getLanguage()));
     results.innerHTML = items.length
-      ? `<section class="catalog-results-group"><ul>${items
+      ? `${catalogResultCount(items.length, tr('Risultati'))}<section class="catalog-results-group"><ul>${items
           .map((item) =>
             catalogRow(
               'data-item-row',
@@ -222,7 +228,7 @@ export function createBestiary(
         ),
       );
     modal.querySelector('#beast-results')!.innerHTML = rows.length
-      ? `<section class="catalog-results-group"><ul>${rows.join('')}</ul></section>`
+      ? `${catalogResultCount(rows.length, tr('Risultati'))}<section class="catalog-results-group"><ul>${rows.join('')}</ul></section>`
       : `<p role="status">${tr(pack.entries.length ? 'Nessuna creatura trovata.' : 'Nessuna creatura. Usa Database → Carica.')}</p>`;
   }
 

@@ -14,7 +14,7 @@ import {
 import type { CatalogSpell } from './spell-catalog.ts';
 import { icon } from './ui.ts';
 
-import { catalogCardHTML, catalogRow, catalogSearch } from './catalog-card.ts';
+import { catalogCardHTML, catalogResultCount, catalogRow, catalogSearch } from './catalog-card.ts';
 import type { CatalogPresentation } from './catalog-card.ts';
 
 export function createSpellCatalog(options: CatalogPresentation) {
@@ -105,7 +105,9 @@ export function createSpellCatalog(options: CatalogPresentation) {
               .join('')}</ul></section>`;
         })
         .join('');
-      results.innerHTML = sections || `<p role="status">${tr('Nessun incantesimo trovato.')}</p>`;
+      results.innerHTML = sections
+        ? `${catalogResultCount(found.length, tr('Risultati'))}${sections}`
+        : `<p role="status">${tr('Nessun incantesimo trovato.')}</p>`;
     };
     search.addEventListener('input', update);
     for (const select of [editionSelect, cls, level, school])
