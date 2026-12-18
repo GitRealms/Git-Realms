@@ -2457,6 +2457,13 @@ async function bootMaster() {
         p,
         true,
       );
+    else if (tool === 'select') {
+      selected = null;
+      stage.selected = null;
+      $('#entity-popover').hidden = true;
+      setTool('select');
+      stage.render();
+    }
     else {
       selected = null;
       stage.selected = null;
