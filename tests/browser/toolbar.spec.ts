@@ -136,6 +136,7 @@ test('campaign and bestiary menus separate import, management and placement; lib
     'Creature',
     'Catalogo oggetti',
     'Incantesimi',
+    'Divinità',
   ]);
   await page.locator('#bestiary-actions [data-action=item-catalog]').click();
   await expect(page.locator('#bestiary-title')).toHaveText('Catalogo oggetti');

@@ -47,7 +47,6 @@ export async function fetchDatabase(onProgress: (progress: number | 'validate') 
   }
   onProgress('validate');
   const catalog = parseDatabase(data);
-  if (!catalog.spells || !catalog.deities)
-    throw new Error(tr('Il database completo deve includere incantesimi e divinità.'));
+  if (!catalog.spells) throw new Error(tr('Il database completo deve includere gli incantesimi.'));
   return catalog;
 }
