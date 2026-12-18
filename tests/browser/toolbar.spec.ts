@@ -1,5 +1,11 @@
 import { test, expect, campaignAction } from './fixtures.ts';
 
+async function importLegacyCreatures(page: import('@playwright/test').Page) {
+  const chooser = page.waitForEvent('filechooser');
+  await page.locator('[data-beast-action=import]').click();
+  await (await chooser).setFiles('src/data/bestiary-srd51.json');
+}
+
 test('one compact map toolbar has action tooltips, a map count and a synchronized accessible day-night toggle', async ({
   page,
   context,
@@ -129,35 +135,44 @@ test('campaign and bestiary menus separate import, management and placement; lib
     'Carica',
     'Creature',
     'Catalogo oggetti',
+    'Incantesimi',
   ]);
   await page.locator('#bestiary-actions [data-action=item-catalog]').click();
   await expect(page.locator('#bestiary-title')).toHaveText('Catalogo oggetti');
   await page.locator('[data-beast-action=load]').click();
   await expect(page.locator('#bestiary-dialog')).toBeVisible();
   await expect(page.locator('#bestiary-title')).toHaveText('Carica database');
-  await page.locator('[data-beast-action=starter]').click();
+  await expect(page.getByRole('button', { name: 'Scarica database completo' })).toBeVisible();
+  await importLegacyCreatures(page);
   await expect(page.locator('#bestiary-dialog strong')).toHaveText('35');
-  await page.locator('[data-beast-action=starter]').click();
+  await importLegacyCreatures(page);
   await expect(page.locator('#bestiary-dialog')).toHaveAttribute('aria-busy', 'false');
 
   await page.locator('[data-beast-action=close]').first().click();
   await page.reload();
   await page.locator('#bestiary-actions-trigger').click();
   await page.locator('#bestiary-actions [data-action=bestiary]').click();
-  await expect(page.locator('#beast-select option')).toHaveCount(35);
-  await page.locator('#beast-select').selectOption('srd51-zombie');
+  await expect(page.locator('[data-beast-row]')).toHaveCount(35);
+  const portraits = page.locator('[data-beast-row] .catalog-portrait');
+  const first = (await portraits.nth(0).boundingBox())!;
+  const second = (await portraits.nth(1).boundingBox())!;
+  expect(first.x).toBeCloseTo(second.x, 0);
+  await expect(page.locator('[data-beast-row=srd51-bullywug] small')).toHaveCSS(
+    'white-space',
+    'normal',
+  );
+
+  await page.locator('[data-beast-row=srd51-zombie]').click();
   await expect(page.locator('[data-beast-action=place]')).toHaveCount(0);
   await expect(page.locator('#beast-preview img')).toBeVisible();
   await page.locator('[data-beast-action=edit]').click();
   await page.locator('#beast-form [name=name]').fill('Zombie delle paludi');
   await page.locator('#beast-form button[type=submit]').click();
-  await expect(page.locator('#beast-select option[value=srd51-zombie]')).toContainText(
-    'Zombie delle paludi',
-  );
-  await page.locator('#beast-select').selectOption('srd51-pixie');
+  await expect(page.locator('[data-beast-row=srd51-zombie]')).toContainText('Zombie delle paludi');
+  await page.locator('[data-beast-row=srd51-pixie]').click();
   await page.locator('[data-beast-action=edit]').click();
   await page.locator('[data-beast-action=delete]').click();
-  await expect(page.locator('#beast-select option')).toHaveCount(34);
+  await expect(page.locator('[data-beast-row]')).toHaveCount(34);
   await page.locator('[data-beast-action=close]').first().click();
   await page.locator('#campaign-actions-trigger').click();
   await expect(page.locator('#campaign-actions [role=menuitem]')).toHaveText([
@@ -171,13 +186,35 @@ test('campaign and bestiary menus separate import, management and placement; lib
   await page.locator('#create-element').click();
   await page.locator('#create-menu [data-tool=monster]').click();
   await expect(page.locator('#bestiary-title')).toHaveText('Aggiungi creatura');
-  await expect(page.locator('#beast-select option')).toHaveCount(34);
+  await expect(page.locator('[data-beast-row]')).toHaveCount(34);
   await expect(
     page.locator(
       '[data-beast-action=import], [data-beast-action=starter], [data-beast-action=new]',
     ),
   ).toHaveCount(0);
-  await page.locator('#beast-select').selectOption('srd51-zombie');
+  const player = await page.context().newPage();
+  await player.goto('/?view=player');
+  await expect(player.locator('.map-base-image')).toBeVisible();
+  await page.locator('#beast-search').fill('Zombie');
+  await page.locator('[data-beast-row=srd51-zombie]').click();
+  const privateNotes = await page.locator('.catalog-reference-notes p').textContent();
+  expect(privateNotes?.trim()).toBeTruthy();
+  await page.getByRole('button', { name: 'Mostra scheda ai giocatori' }).click();
+  await page
+    .getByRole('textbox', { name: 'Nome mostrato ai giocatori' })
+    .fill('Figura nella nebbia');
+  await page.getByRole('checkbox', { name: 'Caratteristiche' }).check();
+  await page.getByRole('button', { name: 'Mostra sulla TV', exact: true }).click();
+  const handout = player.locator('#player-handout');
+  await expect(handout.getByRole('heading', { name: 'Figura nella nebbia' })).toBeVisible();
+  await expect(handout.getByText('PF massimi')).toBeVisible();
+  await expect(handout.locator('article p')).toHaveCount(0);
+  await expect(handout).not.toContainText('Zombie delle paludi');
+  await page.getByRole('button', { name: 'Torna ai risultati' }).click();
+  await expect(page.locator('#beast-search')).toHaveValue('Zombie');
+  await page.getByRole('dialog').getByRole('button', { name: 'Chiudi scheda sulla TV' }).click();
+  await expect(handout).toBeHidden();
+  await page.locator('[data-beast-row=srd51-zombie]').click();
   await page.locator('[data-beast-action=place]').click();
   await expect(page.locator('#bestiary-dialog')).not.toBeVisible();
   const rect = (await page.locator('#stage canvas').boundingBox())!;
@@ -223,7 +260,7 @@ test('add creature offers bestiary choice or an independent map-only creature wi
   await page.locator('#create-menu [data-tool=monster]').click();
   await expect(page.locator('#bestiary-title')).toHaveText('Aggiungi creatura');
   await expect(page.locator('[data-beast-action=custom]')).toBeVisible();
-  await expect(page.locator('#beast-select option')).toHaveCount(0);
+  await expect(page.locator('[data-beast-row]')).toHaveCount(0);
   await page.locator('[data-beast-action=custom]').click();
   await expect(page.locator('#bestiary-dialog')).not.toBeVisible();
   const rect = (await page.locator('#stage canvas').boundingBox())!;
@@ -236,7 +273,7 @@ test('add creature offers bestiary choice or an independent map-only creature wi
   await page.locator('#bestiary-actions-trigger').click();
   await page.locator('#bestiary-actions [data-action=bestiary]').click();
   await expect(page.locator('#bestiary-title')).toHaveText('Gestisci creature');
-  await expect(page.locator('#beast-select option')).toHaveCount(0);
+  await expect(page.locator('[data-beast-row]')).toHaveCount(0);
   await expect(page.locator('[data-beast-action=new]')).toBeVisible();
   await expect(page.locator('[data-beast-action=place], [data-beast-action=custom]')).toHaveCount(
     0,
@@ -307,7 +344,7 @@ test('personal library distinguishes collections, exports provenance and rejects
   await page.goto('/');
   await page.locator('#bestiary-actions-trigger').click();
   await page.locator('#bestiary-actions [data-action=load-bestiary]').click();
-  await page.locator('[data-beast-action=starter]').click();
+  await importLegacyCreatures(page);
   await expect(page.locator('#bestiary-dialog strong')).toHaveText('35');
   const beast = {
     id: 'test-zombie',
@@ -328,7 +365,7 @@ test('personal library distinguishes collections, exports provenance and rejects
     name: 'Test',
     attribution: 'Test attribution',
     collection: { id: 'test-2024', name: 'Test 2024', edition: '2024', version: '1.0.0' },
-    entries: [beast],
+    entries: [beast, { ...beast, id: 'draft-zombie', incomplete: true }],
   };
   const upload = async (value: unknown) => {
     const chooser = page.waitForEvent('filechooser');
@@ -342,7 +379,7 @@ test('personal library distinguishes collections, exports provenance and rejects
     });
   };
   await upload(pack);
-  await expect(page.locator('#bestiary-dialog strong')).toHaveText('36');
+  await expect(page.locator('#bestiary-dialog strong')).toHaveText('37');
   // Even earlier requests in this batch must roll back if a later record conflicts.
   await upload({
     ...pack,
@@ -351,17 +388,24 @@ test('personal library distinguishes collections, exports provenance and rejects
   });
   await expect(page.locator('#toast')).toContainText('Un’altra collection usa già questo ID');
   await page.locator('[data-beast-action=library]').click();
-  await expect(page.locator('#beast-select option')).toHaveCount(36);
+  await expect(page.locator('[data-beast-row]')).toHaveCount(36);
   await page.locator('#beast-collection').selectOption('test-2024');
-  await expect(page.locator('#beast-select option')).toHaveCount(1);
+  await expect(page.locator('[data-beast-row]')).toHaveCount(1);
+  const incomplete = page.getByRole('checkbox', { name: 'Mostra voci da completare' });
+  await expect(page.locator('[data-beast-row=draft-zombie]')).toHaveCount(0);
+  await incomplete.check();
+  await expect(page.locator('[data-beast-row=draft-zombie]')).toBeVisible();
+  await incomplete.uncheck();
+  await page.locator('[data-beast-row=test-zombie]').click();
   await expect(page.locator('#beast-preview')).toContainText('Test 2024');
+  await page.locator('[data-beast-action=results]').click();
   const download = page.waitForEvent('download');
   await page.locator('[data-beast-action=export]').click();
   const saved = await download;
   const path = await saved.path();
   const { readFile } = await import('node:fs/promises');
   const exported = JSON.parse(await readFile(path!, 'utf8'));
-  expect(exported.entries).toHaveLength(36);
+  expect(exported.entries).toHaveLength(37);
   expect(exported.entries.find((entry: any) => entry.id === 'test-zombie').collection.id).toBe(
     'test-2024',
   );
@@ -375,7 +419,8 @@ test('personal library distinguishes collections, exports provenance and rejects
 
   await page.locator('#beast-form button[type=submit]').click();
   await expect(page.locator('#beast-collection')).toHaveValue('@personal');
-  await expect(page.locator('#beast-select option:checked')).toContainText('Creatura personale');
+  await expect(page.locator('[data-beast-row]')).toContainText('Creatura personale');
+  await page.locator('[data-beast-row]').click();
   await expect(page.locator('#beast-preview img')).toHaveJSProperty('naturalWidth', 192);
 
   await page.locator('[data-beast-action=close]').first().click();
@@ -384,9 +429,13 @@ test('personal library distinguishes collections, exports provenance and rejects
   await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
   await page.locator('#create-element').click();
   await page.locator('#create-menu [data-tool=monster]').click();
+  await page.locator('#beast-collection').selectOption('test-2024');
+  await expect(page.locator('[data-beast-row=test-zombie]')).toBeVisible();
+  await expect(page.locator('[data-beast-row=draft-zombie]')).toHaveCount(0);
   await page.locator('#beast-collection').selectOption('DND-2014-Starter');
-  await expect(page.locator('#beast-select option')).toHaveCount(35);
+  await expect(page.locator('[data-beast-row]')).toHaveCount(35);
   await page.locator('#beast-search').fill('Zombie');
-  await expect(page.locator('#beast-select option')).toHaveCount(1);
+  await expect(page.locator('[data-beast-row]')).toHaveCount(1);
+  await page.locator('[data-beast-row=srd51-zombie]').click();
   await expect(page.locator('#beast-preview')).toContainText('D&D 2014');
 });

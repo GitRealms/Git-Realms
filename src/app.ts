@@ -1,3 +1,6 @@
+import type { CatalogPresentation } from './catalog-card.ts';
+import { createSpellCatalog } from './spell-catalog-ui.ts';
+import { catalogHandoutType } from './handout.ts';
 import { mountCreationMenu, mountTopMenus } from './creation-menu.ts';
 import { createBestiary } from './bestiary-ui.ts';
 import { beastEntry } from './bestiary.ts';
@@ -344,7 +347,19 @@ async function bootMaster() {
   });
   let monsterTemplate: BeastTemplate | null | undefined;
   let clipboard: EntityCopy | null = null;
-  const bestiary = createBestiary({ report });
+  const catalogPresentation: CatalogPresentation = {
+    present: (card) => {
+      showHandout({
+        path: '',
+        blob: new Blob([JSON.stringify(card)], { type: catalogHandoutType }),
+        title: card.title,
+      });
+    },
+    stop: stopHandout,
+    isPresenting: () => presentedHandout?.blob.type === catalogHandoutType,
+  };
+  const spells = createSpellCatalog(catalogPresentation);
+  const bestiary = createBestiary({ ...catalogPresentation, report });
   function chooseMonster() {
     creationMenu.close();
     void journal
@@ -393,20 +408,31 @@ async function bootMaster() {
     );
   }
   function openJournal(kind: EntityKind, item: AnyEntity, fresh = false) {
-    const entry =
-      entryFor(campaign, item) ||
-      newJournalEntry(uid(), kind === 'creatures' ? 'npc' : kind === 'pins' ? 'place' : 'item', {
-        kind,
-        entity: item,
-      });
+    const owner = { mapId: campaign.activeMap, kind, id: item.id };
     $('#entity-popover').hidden = true;
-    void journal
-      .open({
-        entry,
-        owner: { mapId: campaign.activeMap, kind, id: item.id },
+    return journal
+      .open(() => ({
+        entry:
+          entryFor(campaign, item) ||
+          newJournalEntry(
+            uid(),
+            kind === 'creatures' ? 'npc' : kind === 'pins' ? 'place' : 'item',
+            {
+              kind,
+              entity: item,
+            },
+          ),
+        owner,
         ...(fresh ? { fresh: item } : {}),
-      })
+      }))
       .catch(report);
+  }
+  function hasJournalCard(kind: EntityKind, item: AnyEntity) {
+    return (
+      kind === 'creatures' ||
+      kind === 'pins' ||
+      (kind === 'markers' && (item as Marker).kind !== 'trap')
+    );
   }
   function renderHistory() {
     const h = histories.get(campaign.activeMap);
@@ -617,6 +643,13 @@ async function bootMaster() {
     $('#campaign-name').textContent = campaign.name;
     $('#demo-badge').hidden = !session.demo;
     $('#handout-status').hidden = !presentedHandout;
+    const cardPresented = presentedHandout?.blob.type === catalogHandoutType;
+    $('#handout-kind').textContent = tr(
+      cardPresented ? 'Scheda ai giocatori' : 'Immagine ai giocatori',
+    );
+    $('#handout-dismiss-label').textContent = tr(
+      cardPresented ? 'Chiudi scheda sulla TV' : 'Chiudi immagine',
+    );
     $('#handout-title').textContent = presentedHandout?.title || '';
     $('#handout-title').title = presentedHandout?.title || '';
     const options = session.infos.map((info) => ({
@@ -819,12 +852,7 @@ async function bootMaster() {
   function chooseEntity(kind: EntityKind, item: AnyEntity) {
     selectEntity(kind, item, false);
     if (kind === 'effects') editEffect(item as AnimatedEffect);
-    else if (
-      kind === 'creatures' ||
-      kind === 'pins' ||
-      (kind === 'markers' && (item as Marker).kind !== 'trap')
-    )
-      openJournal(kind, item);
+    else if (hasJournalCard(kind, item)) void openJournal(kind, item);
     else if (kind === 'doors') doorDialog(item as Door);
     else editEntity(kind, item);
     if (tool === 'select' && !$('#entity-popover').hidden)
@@ -1360,16 +1388,19 @@ async function bootMaster() {
     const blob = prepared || session.files.get(path);
     if (!blob) throw new Error('Immagine non trovata.');
     await validateMedia(blob, path, 'handouts');
-    presentedHandout = {
+    showHandout({
       path,
       blob: blob.slice(0, blob.size, blob.type),
       title: mediaFiles(new Map([[path, blob]]), 'handouts')[0].title,
-    };
+    });
+    toast('Immagine mostrata sulla TV. Torna alla mappa quando vuoi.');
+  }
+  function showHandout(handout: NonNullable<typeof presentedHandout>) {
+    presentedHandout = handout;
     campaign.curtain = false;
     save.dirty();
     renderHeader();
-    sync.send('HANDOUT', { blob: presentedHandout.blob, state: playerState(campaign) });
-    toast('Immagine mostrata sulla TV. Torna alla mappa quando vuoi.');
+    sync.send('HANDOUT', { blob: handout.blob, state: playerState(campaign) });
   }
   function stopHandout() {
     presentedHandout = null;
@@ -1781,6 +1812,9 @@ async function bootMaster() {
     'item-catalog': () => {
       void journal.guard(() => bestiary.openItems()).catch(report);
     },
+    'spell-catalog': () => {
+      void journal.guard(() => spells.open()).catch(report);
+    },
     'load-bestiary': () => {
       void journal.guard(() => bestiary.openImport()).catch(report);
     },
@@ -1882,6 +1916,7 @@ async function bootMaster() {
         'bestiary',
         'load-bestiary',
         'item-catalog',
+        'spell-catalog',
         'new-campaign',
         'local-campaigns',
         'open',
@@ -2049,7 +2084,7 @@ async function bootMaster() {
       void importMedia([...(event.dataTransfer?.files || [])], 'effects', position).catch(report);
   });
   interface Gesture {
-    kind: 'pan' | 'brush' | 'measure' | 'drag' | 'click' | 'resize' | 'door-span';
+    kind: 'pan' | 'brush' | 'measure' | 'drag' | 'click' | 'resize' | 'door-span' | 'journal';
     start: Point;
     last: Point;
     client: Point;
@@ -2073,22 +2108,12 @@ async function bootMaster() {
       !stage.image ||
       modal.open ||
       bestiary.isOpen ||
-      journal.isOpen ||
+      spells.isOpen ||
       creationMenu.isOpen() ||
       document.querySelector('.app-menu:popover-open')
     )
       return;
-    event.preventDefault();
-    stage.canvas.focus();
-    stage.canvas.setPointerCapture(event.pointerId);
     const p = stage.point(event);
-    if (event.shiftKey && event.button === 0 && inside(p)) {
-      stage.laser = { ...p, until: Date.now() + 2000 };
-      send('LASER', { point: stage.laser });
-      stage.render();
-      return;
-    }
-    const hit = stage.hit(p);
     const base = {
       start: p,
       last: p,
@@ -2096,6 +2121,38 @@ async function bootMaster() {
       viewport: { ...map().viewport },
       moved: false,
     };
+    if (journal.isOpen) {
+      // Only a click on another notebook pin navigates while a card is open.
+      if (
+        event.button !== 0 ||
+        event.shiftKey ||
+        space ||
+        !inside(p) ||
+        document.querySelector('dialog[open]')
+      )
+        return;
+      const hit = stage.hit(p);
+      if (
+        !hit ||
+        !hasJournalCard(hit.kind, hit.item) ||
+        journal.showsOwner({ mapId: campaign.activeMap, kind: hit.kind, id: hit.item.id })
+      )
+        return;
+      event.preventDefault();
+      stage.canvas.setPointerCapture(event.pointerId);
+      gesture = { ...base, kind: 'journal', entity: hit };
+      return;
+    }
+    event.preventDefault();
+    stage.canvas.focus();
+    stage.canvas.setPointerCapture(event.pointerId);
+    if (event.shiftKey && event.button === 0 && inside(p)) {
+      stage.laser = { ...p, until: Date.now() + 2000 };
+      send('LASER', { point: stage.laser });
+      stage.render();
+      return;
+    }
+    const hit = stage.hit(p);
     if (event.button === 2 || event.button === 1 || space) {
       gesture = { ...base, kind: 'pan', entity: event.button === 2 && hit ? hit : undefined };
       stage.canvas.style.cursor = 'grabbing';
@@ -2262,6 +2319,16 @@ async function bootMaster() {
           ? 'none'
           : 'crosshair';
     if (!g) return;
+    if (g.kind === 'journal') {
+      if (event.type !== 'pointerup' || g.moved || loading || !stage.image || !journal.isOpen)
+        return;
+      const hit = stage.hit(stage.point(event));
+      if (!hit || hit.kind !== g.entity?.kind || hit.item !== g.entity.item) return;
+      void openJournal(hit.kind, hit.item).then((opened) => {
+        if (opened) selectEntity(hit.kind, hit.item, false);
+      });
+      return;
+    }
     if (g.kind === 'door-span') {
       const span = stage.draftDoor;
       stage.draftDoor = null;
@@ -2449,7 +2516,8 @@ async function bootMaster() {
       return;
     }
     if (document.querySelector('dialog[open]')) return;
-    if (editing || loading || !stage.map || journal.isOpen || bestiary.isOpen) return;
+    if (editing || loading || !stage.map || journal.isOpen || bestiary.isOpen || spells.isOpen)
+      return;
     if (event.code === 'Space') {
       event.preventDefault();
       space = true;

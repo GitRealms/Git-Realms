@@ -212,6 +212,7 @@ export function masterShell() {
           icon: 'chest',
           title: 'Catalogo oggetti',
         },
+        { label: 'Incantesimi', action: 'spell-catalog', icon: 'book', title: 'Incantesimi' },
       ])}<a class="button" data-action="atlas" href="https://loremaps.net/maps/faerun/" target="_blank" rel="noopener noreferrer" title="Apri la mappa di Faerûn su LoreMaps" aria-label="Atlante">${icon('map')}<span>Atlante</span></a><span class="local-badge"><span class="status-dot"></span> LOCAL FIRST</span><button class="button primary bg-acid text-shell hover:bg-lime-200 focus-visible:outline-acid" data-action="player" aria-label="Apri Schermo Player" title="Apri Schermo Player">${icon('screen')}<span>Apri Schermo Player</span><span class="external-arrow">↗</span></button></div>
     </header>
     <section class="campaignbar">
@@ -225,7 +226,7 @@ export function masterShell() {
 
       <div class="projection-controls flex items-center gap-1"><button class="icon-button" data-action="player-lock" aria-label="Blocca vista Player" title="Blocca vista Player" aria-pressed="false">${icon('lock')}</button><button class="icon-button" data-action="player-send" aria-label="Invia inquadratura alla TV" title="Invia inquadratura alla TV">${icon('screen')}</button></div><div class="mapbar-right"><span id="player-status" class="player-status"><span class="status-dot muted"></span> Player non collegato</span><button class="button curtain-button" data-action="curtain" title="Oscura lo schermo dei giocatori" aria-label="Oscura TV" aria-pressed="false">${icon('eyeoff')}<span>Oscura TV</span></button></div>
     </section>
-<div id="handout-status" class="handout-status" hidden><div class="handout-status-copy" role="status" aria-live="polite"><span>Immagine ai giocatori</span><strong id="handout-title" data-user-text></strong></div><button class="button handout-dismiss" type="button" data-action="stop-handout">${icon('close')}<span>Chiudi immagine</span></button></div>
+<div id="handout-status" class="handout-status" hidden><div class="handout-status-copy" role="status" aria-live="polite"><span id="handout-kind">Immagine ai giocatori</span><strong id="handout-title" data-user-text></strong></div><button class="button handout-dismiss" type="button" data-action="stop-handout">${icon('close')}<span id="handout-dismiss-label">Chiudi immagine</span></button></div>
     <div class="editor flex min-h-0 flex-1 overflow-hidden">
       <main class="map-region flex min-w-0 flex-1 flex-col">
 

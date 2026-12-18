@@ -130,9 +130,6 @@
     font-size: 16px;
     min-height: 39px;
   }
-  .dm-drawer .beast-picker {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
   @media (max-width: 1100px) {
     :root {
       --dm-panel-width: clamp(520px, 55vw, 640px);
@@ -167,4 +164,212 @@
       padding-inline: 12px;
     }
   }
+}
+
+.catalog-filters {
+  margin-bottom: 1rem;
+}
+
+.catalog-results-group + .catalog-results-group {
+  margin-top: 1rem;
+}
+
+.catalog-results-group ul {
+  padding: 0;
+  list-style: none;
+}
+
+.catalog-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.5rem;
+  border-bottom: 1px solid #ffffff20;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.catalog-row:hover,
+.catalog-row:focus-visible {
+  background: #ffffff10;
+}
+
+.catalog-row-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.catalog-row small {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #b7c1c6;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.spell-school-art {
+  display: grid;
+  flex: 0 0 auto;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, currentColor 12%, #14181b);
+  font-size: 1.5rem;
+}
+
+.school-abjuration {
+  color: #78ccf9;
+}
+.school-conjuration {
+  color: #eab5fd;
+}
+.school-divination {
+  color: #f0dc8b;
+}
+.school-enchantment {
+  color: #f0acc4;
+}
+.school-evocation {
+  color: #ffae83;
+}
+.school-illusion {
+  color: #b3b0ff;
+}
+.school-necromancy {
+  color: #a7d991;
+}
+.school-transmutation {
+  color: #84ded2;
+}
+
+.catalog-card-heading,
+.catalog-preview-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.catalog-preview-options {
+  margin-bottom: 1rem;
+}
+
+.catalog-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: 0.5rem 1rem;
+  margin: 1rem 0;
+}
+
+.catalog-field-full {
+  grid-column: 1 / -1;
+}
+
+.catalog-card p {
+  margin: 0.75rem 0;
+}
+
+.catalog-card dt,
+.catalog-card a {
+  color: #b7c1c6;
+}
+
+.catalog-card a {
+  font-size: 0.875rem;
+  text-decoration: underline;
+}
+
+.player-catalog-card {
+  width: min(52rem, 90vw);
+  max-height: 85dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  border: 1px solid #ffffff24;
+  border-radius: 0.75rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  background: #14181b;
+  color: #f1f3f5;
+  box-shadow: 0 16px 48px #0008;
+  font-size: clamp(1rem, 2vw, 1.4rem);
+}
+
+.catalog-table-scroll {
+  overflow-x: auto;
+  margin: 0.75rem 0;
+}
+
+.catalog-table {
+  width: 100%;
+  text-align: left;
+}
+
+.catalog-table th,
+.catalog-table td {
+  border-bottom: 1px solid #ffffff20;
+  padding: 0.35rem 0.5rem;
+  vertical-align: top;
+}
+
+.spell-source {
+  margin-top: 1rem;
+  font-size: 0.875rem;
+}
+
+.spell-source a {
+  text-decoration: underline;
+}
+
+.catalog-portrait {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: #ffffff10;
+}
+
+.catalog-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.catalog-card-heading .catalog-portrait {
+  width: min(8rem, 26vw);
+  height: min(8rem, 26vw);
+}
+
+.catalog-card-heading .catalog-portrait img {
+  object-fit: contain;
+}
+
+.catalog-card-text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.catalog-reference-notes {
+  margin-top: 1rem;
+}
+
+.srd-progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-block: 0.75rem;
+}
+
+.srd-progress progress {
+  grid-column: 1 / -1;
+  width: 100%;
+  accent-color: var(--color-acid);
 }

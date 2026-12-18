@@ -322,11 +322,11 @@ Il link **Atlante** apre [LoreMaps — Faerûn](https://loremaps.net/maps/faerun
 
 ## Database personale
 
-Dal menu superiore apri **Database → Carica → Importa base SRD 5.1**: 35 creature utilizzabili: 33 SRD e 2 homebrew (Pixie e Bullywug), tutte con statistiche e GS. Il JSON base si può anche scaricare. Crea/modifica modelli, importa ed esporta il tuo archivio; importare aggiorna gli ID presenti. Il database resta nel browser e non è incluso automaticamente nello ZIP della campagna: esportalo separatamente come backup. Ogni mostro piazzato diventa un’istanza indipendente nella campagna, con ritratto e PF propri. Il software è MIT; i dati SRD sono CC BY 4.0: [attribuzione e fonti](docs/SRD-ATTRIBUTION.md).
+Apri **Database → Carica → Scarica database completo** per ottenere creature, oggetti e incantesimi. Il primo caricamento richiede una connessione. **Importa database JSON** serve per le altre collezioni. Il selettore sulla mappa mostra solo le schede complete. Puoi creare, modificare ed esportare i tuoi modelli. Un’importazione aggiorna gli ID presenti. Il database resta nel browser e non è incluso automaticamente nello ZIP della campagna: esportalo separatamente come backup. Ogni mostro piazzato diventa un’istanza indipendente nella campagna, con ritratto e PF propri. Il software è MIT; i dati SRD sono CC BY 4.0: [attribuzione e fonti](docs/SRD-ATTRIBUTION.md).
 
 Con **Seleziona**, Ctrl/⌘ C/V copia e incolla elementi nella stessa campagna e Canc li elimina. Le copie di NPC/luoghi riusano la scheda; i mostri hanno una nuova scheda. Entrambe le operazioni supportano annulla/ripristina. Le aree incantesimo si selezionano cliccando al loro interno. Il manuale in app spiega comandi e limiti.
 
-Il catalogo dei contenuti è mantenuto separatamente in [GitRealms/DnD-Database](https://github.com/GitRealms/DnD-Database), con una cartella per collection e pacchetti JSON portabili. L’app include una copia iniziale per l’uso offline.
+Il catalogo dei contenuti è mantenuto separatamente in [GitRealms/DnD-Database](https://github.com/GitRealms/DnD-Database), con una cartella per collection e pacchetti JSON portabili. I cataloghi importati sono consultabili offline.
 
 Usa **Database → Catalogo oggetti** per consultare equipaggiamento e oggetti magici per categoria. **Database → Carica → Importa database JSON** supporta il database completo e i cataloghi separati.
 

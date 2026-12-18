@@ -49,6 +49,7 @@ export interface BeastTemplate {
   sourceUrl?: string;
   incomplete: boolean;
   collection?: BestiaryCollection;
+  originCollection?: BestiaryCollection;
   /** Portable bitmap only. Never fetch an imported external URL. */
   portrait?: string;
   /** Explicitly removed default art must not reappear when reopening the library. */
@@ -100,6 +101,7 @@ export const validBeast = (v: unknown): v is BeastTemplate => {
     (b.incomplete || !!b.cr.trim()) &&
     b.cr.length <= 20 &&
     (b.portraitHidden === undefined || typeof b.portraitHidden === 'boolean') &&
+    (b.originCollection === undefined || validCollection(b.originCollection)) &&
     (b.portrait === undefined || validPortrait(b.portrait))
   );
 };

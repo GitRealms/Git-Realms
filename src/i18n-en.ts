@@ -658,10 +658,7 @@ Voce da completare (non piazzabile)	Incomplete entry (cannot be placed)
 Avatar (PNG, JPG o WebP)	Portrait (PNG, JPG or WebP)
 Elimina modello	Delete template
 Importa il tuo archivio di creature, separatamente dalla campagna. Le creature caricate saranno disponibili in + → Creatura.	Import your creature library separately from the campaign. Loaded creatures will be available in + → Creature.
-Importa base SRD 5.1	Import SRD 5.1 starter
-Scarica base SRD 5.1	Download SRD 5.1 starter
 Esporta creature	Export creatures
-La base include 35 creature: 33 SRD e 2 homebrew (Pixie e Bullywug), con GS indicativo. Nomi e descrizioni in italiano e inglese. Statistiche e azioni in inglese. Importare aggiorna i modelli con lo stesso ID.	The starter includes 35 creatures: 33 SRD and two homebrew entries (Pixie and Bullywug) with estimated CR. Names and descriptions are available in Italian and English. Statistics and actions are in English. Imports update matching IDs.
 Creature nel database personale:	Creatures in your personal database:
 Fonti e licenze	Sources and licenses
 Scegli una creatura già caricata. Per importare un archivio usa Database → Carica.	Choose an existing creature. To import a library use Database → Load.
@@ -693,7 +690,6 @@ Catalogo oggetti	Item catalog
 Scegli un file JSON con il database completo, una collezione di creature o un catalogo oggetti.	Choose a JSON file containing the complete database, a creature collection, or an item catalog.
 Importazione completata.	Import complete.
 Un nuovo catalogo oggetti sostituisce quello caricato.	A new item catalog replaces the currently loaded one.
-Base SRD 5.1	SRD 5.1 starter
 Oggetti nel catalogo:	Items in the catalog:
 Scegli un oggetto per il tesoro	Choose an item for the treasure
 Contenuto del tesoro	Treasure contents
@@ -743,6 +739,67 @@ Oggetti meravigliosi	Wondrous items
 Altri oggetti magici	Other magic items
 Tutte le collection	All collections
 Un’altra collection usa già questo ID. Nessun dato importato.	Another collection already uses this ID. Nothing was imported.
+Incantesimi	Spells
+Trucchetti	Cantrips
+Tutte le classi	All classes
+Tutti i livelli	All levels
+Scuola	School
+Tutte le scuole	All schools
+Nessun incantesimo trovato.	No spells found.
+Scheda incantesimo	Spell card
+Torna ai risultati	Back to results
+Torna alla scheda	Back to card
+Anteprima per i giocatori	Player preview
+Mostra scheda ai giocatori	Show card to players
+Chiudi scheda sulla TV	Close card on TV
+Scheda ai giocatori	Card shown to players
+Abiurazione	Abjuration
+Evocazione	Conjuration
+Divinazione	Divination
+Ammaliamento	Enchantment
+Invocazione	Evocation
+Illusione	Illusion
+Necromanzia	Necromancy
+Trasmutazione	Transmutation
+Tempo di lancio	Casting time
+Gittata	Range
+Componenti	Components
+Durata	Duration
+Rituale	Ritual
+Pagina	Page
+Classi	Classes
+Bardo	Bard
+Chierico	Cleric
+Druido	Druid
+Mago	Wizard
+Paladino	Paladin
+Stregone	Sorcerer
+Caratteristiche	Details
+Classe	Class
+Livello	Level
+Effetto	Effect
+Questo lavoro include materiale del System Reference Document 5.1 (“SRD 5.1”) di Wizards of the Coast LLC.	This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC.
+L’SRD 5.1 è concesso in licenza sotto l’Attribuzione 4.0 Internazionale di Creative Commons.	The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License.
+Edizione	Edition
+Quest’opera include materiale tratto dal System Reference Document 5.2.1 (“SRD 5.2.1”) di Wizards of the Coast LLC, disponibile all’indirizzo	This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at
+Il SRD 5.2.1 è concesso in licenza ai sensi della licenza di attribuzione 4.0 Internazionale di Creative Commons, disponibile all’indirizzo	The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at
+Scheda creatura	Creature card
+Scheda oggetto	Item card
+Nome mostrato ai giocatori	Name shown to players
+Descrizione e proprietà	Description and properties
+Mostra voci da completare	Show incomplete entries
+Verifica del catalogo…	Verifying the catalog…
+Salvataggio nel browser…	Saving to the browser…
+L’importazione da file JSON sostituisce il catalogo oggetti caricato.	Importing a JSON file replaces the current item catalog.
+Scarica database completo	Download complete database
+Scaricamento del database…	Downloading database…
+Un solo download per creature, oggetti e incantesimi. Dopo il caricamento sono disponibili offline.	One download for creatures, items and spells. After loading, they are available offline.
+Incantesimi nel catalogo:	Spells in the catalog:
+Tutte le edizioni	All editions
+Nessun incantesimo. Usa Database → Carica.	No spells. Use Database → Load.
+Impossibile scaricare il database. Controlla la connessione e riprova.	Could not download the database. Check your connection and try again.
+Il database completo deve includere gli incantesimi.	The complete database must include spells.
+Catalogo incantesimi non valido. Nessun dato importato.	Invalid spell catalog. No data was imported.
 `
     .trim()
     .split('\n')
