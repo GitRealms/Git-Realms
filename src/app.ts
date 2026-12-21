@@ -2795,5 +2795,5 @@ async function bootMaster() {
       'Impossibile caricare la campagna. Apri una cartella dal pulsante in alto.';
   }
   registerPWA();
-  worldBridge.start();
+  if (new URLSearchParams(location.search).get('mcp') === '1') worldBridge.start();
 }

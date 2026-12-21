@@ -17,7 +17,7 @@ Con Node 24 o superiore, avvia il server MCP senza specificare un file:
 npm run mcp:world
 ```
 
-Poi apri GitRealms nella vista Master. Il bridge è locale e non espone porte sulla rete.
+Poi apri GitRealms nella vista Master aggiungendo `?mcp=1` all’indirizzo, per esempio `http://127.0.0.1:5173/?mcp=1`. Il bridge è locale e non espone porte sulla rete; senza questo parametro l’app non tenta alcuna connessione MCP.
 
 Per usare il server in modalità autonoma su un file, il percorso può essere passato come primo argomento:
 

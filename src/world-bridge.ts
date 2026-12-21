@@ -23,12 +23,27 @@ export function createWorldBridge(options: WorldBridgeOptions) {
   let polling = false;
   const handled = new Set<string>();
 
-  async function respond(id: string, result?: unknown, error?: string) {
-    await fetch(`${url}/bridge/response`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ id, result, error }),
+  function request(path: string, method: 'GET' | 'POST', body?: unknown) {
+    return new Promise<unknown>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open(method, `${url}${path}`);
+      xhr.timeout = 2500;
+      xhr.responseType = 'json';
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) resolve(xhr.response);
+        else reject(new Error(`Bridge HTTP ${xhr.status}.`));
+      };
+      xhr.onerror = () => reject(new Error('Bridge non disponibile.'));
+      xhr.ontimeout = () => reject(new Error('Bridge non disponibile.'));
+      if (body !== undefined) {
+        xhr.setRequestHeader('content-type', 'application/json');
+        xhr.send(JSON.stringify(body));
+      } else xhr.send();
     });
+  }
+
+  async function respond(id: string, result?: unknown, error?: string) {
+    await request('/bridge/response', 'POST', { id, result, error });
   }
 
   async function handle(request: BridgeRequest) {
@@ -75,14 +90,11 @@ export function createWorldBridge(options: WorldBridgeOptions) {
     if (stopped || polling) return;
     polling = true;
     try {
-      const response = await fetch(`${url}/bridge/pending`, { signal: AbortSignal.timeout(2500) });
-      if (response.ok) {
-        const requests = (await response.json()) as BridgeRequest[];
-        for (const request of requests) {
-          if (handled.has(request.id)) continue;
-          handled.add(request.id);
-          void handle(request).finally(() => handled.delete(request.id));
-        }
+      const requests = (await request('/bridge/pending', 'GET')) as BridgeRequest[];
+      for (const request of requests) {
+        if (handled.has(request.id)) continue;
+        handled.add(request.id);
+        void handle(request).finally(() => handled.delete(request.id));
       }
     } catch {
       // The MCP process is optional; do not disturb the table when it is not running.
