@@ -255,6 +255,42 @@
     gap: 10px;
     margin-bottom: 20px;
   }
+
+  .session-list {
+    display: grid;
+    gap: 0.45rem;
+    margin: 0.75rem 0 1rem;
+  }
+
+  .session-list > strong {
+    color: #aeb9ab;
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .session-list-item {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid #536456;
+    border-radius: 0.45rem;
+    background: #202c2e;
+    color: #e3e8de;
+    text-align: left;
+  }
+
+  .session-list-item.active {
+    border-color: var(--acid);
+    box-shadow: inset 0 0 0 1px var(--acid);
+  }
+
+  .session-list-item small {
+    color: #aeb9ab;
+  }
   .journal-relation {
     display: flex;
     align-items: center;

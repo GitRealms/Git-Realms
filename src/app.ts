@@ -197,6 +197,7 @@ async function bootMaster() {
   let space = false;
   let calibrationActive = false;
   let presentedHandout: { path: string; blob: Blob; title: string } | null = null;
+  let requestedSessionId = '';
   let mediaMode: MediaMode = 'handouts';
   let effectSignature = '';
   let mapOptionsSignature = '';
@@ -1708,17 +1709,36 @@ async function bootMaster() {
   function contextDialog() {
     const world = campaign.world;
     const sessionContext = campaign.session;
+    const sessions = campaign.sessions || (sessionContext ? [sessionContext] : []);
+    const sessionList = sessions.length
+      ? `<div class="session-list"><strong>Sessioni della campagna</strong>${sessions
+          .map(
+            (item) =>
+              `<button type="button" class="session-list-item ${item.id === sessionContext?.id ? 'active' : ''}" data-action="select-session" data-session-id="${e(item.id)}"><span>${e(item.number ? `Sessione ${item.number}` : item.title)}</span><small>${e(item.title)}</small></button>`,
+          )
+          .join('')}</div>`
+      : '<p class="empty-state">Nessuna sessione registrata.</p>';
     dialog(
       'Mondo, campagna e sessione',
-      `<p class="dialog-copy">Le mappe appartengono al mondo. La campagna e la sessione descrivono il contesto narrativo e operativo corrente.</p><div class="journal-grid"><label class="journal-field"><span>Mondo</span><input id="context-world-name" value="${e(world?.name || '')}" maxlength="200" placeholder="Forgotten Realms"></label><label class="journal-field"><span>Identificativo mondo</span><input id="context-world-id" value="${e(world?.id || '')}" maxlength="200" placeholder="forgotten-realms"></label><label class="journal-field"><span>Area</span><input id="context-area-name" value="${e(world?.areaName || '')}" maxlength="200" placeholder="Daggerford"></label><label class="journal-field"><span>Identificativo area</span><input id="context-area-id" value="${e(world?.areaId || '')}" maxlength="200" placeholder="daggerford"></label></div><div class="journal-grid"><label class="journal-field"><span>Campagna</span><input id="context-campaign-name" value="${e(campaign.name)}" maxlength="200" required></label><label class="journal-field"><span>Identificativo campagna</span><input id="context-campaign-id" value="${e(
+      `<p class="dialog-copy">Le mappe appartengono al mondo. La campagna e le sue sessioni descrivono il contesto narrativo e operativo.</p><div class="journal-grid"><label class="journal-field"><span>Mondo</span><input id="context-world-name" value="${e(world?.name || '')}" maxlength="200" placeholder="Forgotten Realms"></label><label class="journal-field"><span>Identificativo mondo</span><input id="context-world-id" value="${e(world?.id || '')}" maxlength="200" placeholder="forgotten-realms"></label><label class="journal-field"><span>Area</span><input id="context-area-name" value="${e(world?.areaName || '')}" maxlength="200" placeholder="Daggerford"></label><label class="journal-field"><span>Identificativo area</span><input id="context-area-id" value="${e(world?.areaId || '')}" maxlength="200" placeholder="daggerford"></label></div><div class="journal-grid"><label class="journal-field"><span>Campagna</span><input id="context-campaign-name" value="${e(campaign.name)}" maxlength="200" required></label><label class="journal-field"><span>Identificativo campagna</span><input id="context-campaign-id" value="${e(
         campaign.campaignWorld?.worldId === world?.id
           ? campaign.name
               .toLocaleLowerCase('it')
               .replace(/[^\\p{L}\\p{N}]+/gu, '-')
               .replace(/^-|-$/g, '')
           : '',
-      )}" maxlength="200" placeholder="il-coro-del-silenzio"></label></div><div class="journal-grid"><label class="journal-field"><span>Sessione corrente</span><input id="context-session-title" value="${e(sessionContext?.title || '')}" maxlength="200" placeholder="Sessione 01"></label><label class="journal-field"><span>Numero sessione</span><input id="context-session-number" type="number" min="1" max="9999" value="${sessionContext?.number ?? ''}"></label><label class="journal-field"><span>Luogo corrente</span><input id="context-session-place" value="${e(sessionContext?.placeId || '')}" maxlength="200" placeholder="daggerford:cimitero"></label></div>`,
-      `${button('Annulla', 'close-modal')}${button('Salva contesto', 'save-context', 'primary')}`,
+      )}" maxlength="200" placeholder="il-coro-del-silenzio"></label></div>${sessionList}<div class="journal-grid"><label class="journal-field"><span>Titolo sessione attiva</span><input id="context-session-title" value="${e(sessionContext?.title || '')}" maxlength="200" placeholder="La strada per il cimitero"></label><label class="journal-field"><span>Numero sessione</span><input id="context-session-number" type="number" min="1" max="9999" value="${sessionContext?.number ?? ''}"></label><label class="journal-field"><span>Data</span><input id="context-session-date" type="date" value="${e(sessionContext?.date || '')}"></label><label class="journal-field"><span>Luogo corrente</span><input id="context-session-place" value="${e(sessionContext?.placeId || '')}" maxlength="200" placeholder="daggerford:cimitero"></label></div><label class="journal-field"><span>Appunti del DM</span><textarea id="context-session-notes" rows="6" maxlength="50000" placeholder="Cosa è successo in questa sessione?">${e(sessionContext?.notes || '')}</textarea></label>`,
+      `${button('Nuova sessione', 'new-session')}${button('Chiudi', 'close-modal')}${button('Salva sessione', 'save-context', 'primary')}`,
+    );
+  }
+
+  function newSessionDialog() {
+    const nextNumber =
+      Math.max(0, ...(campaign.sessions || []).map((item) => item.number || 0)) + 1;
+    dialog(
+      'Nuova sessione',
+      `<p class="dialog-copy">La sessione resta collegata a questa campagna e può essere riaperta in seguito. Il mondo e le mappe rimangono condivisi.</p><div class="journal-grid"><label class="journal-field"><span>Titolo</span><input id="new-session-title" maxlength="200" required placeholder="Es. Il viaggio verso Daggerford"></label><label class="journal-field"><span>Numero</span><input id="new-session-number" type="number" min="1" max="9999" value="${nextNumber}"></label><label class="journal-field"><span>Data</span><input id="new-session-date" type="date"></label><label class="journal-field"><span>Luogo</span><input id="new-session-place" maxlength="200" placeholder="daggerford:cimitero"></label></div><label class="journal-field"><span>Appunti del DM</span><textarea id="new-session-notes" rows="8" maxlength="50000" placeholder="Annotazioni iniziali della sessione"></textarea></label>`,
+      `${button('Annulla', 'close-modal')}${button('Crea sessione', 'create-session', 'primary')}`,
     );
   }
 
@@ -1748,6 +1768,37 @@ async function bootMaster() {
       );
     },
     context: contextDialog,
+    'new-session': newSessionDialog,
+    'select-session': () => {
+      const selectedSession = (campaign.sessions || []).find(
+        (item) => item.id === requestedSessionId,
+      );
+      if (!selectedSession) return;
+      campaign.session = selectedSession;
+      renderHeader();
+      contextDialog();
+    },
+    'create-session': () => {
+      const read = (id: string) => $<HTMLInputElement | HTMLTextAreaElement>(id).value.trim();
+      const title = $<HTMLInputElement>('#new-session-title').value.trim();
+      if (!title) throw new Error('Inserisci il titolo della sessione.');
+      const number = Number($<HTMLInputElement>('#new-session-number').value);
+      const created = {
+        id: uid(),
+        title,
+        ...(Number.isInteger(number) && number > 0 ? { number } : {}),
+        ...(read('#new-session-date') ? { date: read('#new-session-date') } : {}),
+        ...(read('#new-session-place') ? { placeId: read('#new-session-place') } : {}),
+        ...(read('#new-session-notes') ? { notes: read('#new-session-notes') } : {}),
+      };
+      campaign.sessions = [...(campaign.sessions || []), created];
+      campaign.session = created;
+      renderHeader();
+      save.dirty();
+      save.flush().catch(report);
+      toast('Nuova sessione creata.');
+      contextDialog();
+    },
     'save-context': () => {
       const value = (id: string) => $<HTMLInputElement>(`#${id}`).value.trim();
       const worldName = value('context-world-name');
@@ -1758,7 +1809,9 @@ async function bootMaster() {
       const campaignId = value('context-campaign-id');
       const sessionTitle = value('context-session-title');
       const sessionNumber = value('context-session-number');
+      const sessionDate = value('context-session-date');
       const placeId = value('context-session-place');
+      const sessionNotes = value('context-session-notes');
       if (!campaignName) throw new Error('Inserisci il nome della campagna.');
       if (
         [worldName, worldId, areaName, areaId].some(Boolean) &&
@@ -1774,9 +1827,17 @@ async function bootMaster() {
             id: `session-${sessionNumber || '1'}`,
             title: sessionTitle,
             ...(sessionNumber ? { number: Number(sessionNumber) } : {}),
+            ...(sessionDate ? { date: sessionDate } : {}),
             ...(placeId ? { placeId } : {}),
+            ...(sessionNotes ? { notes: sessionNotes } : {}),
           }
         : undefined;
+      if (campaign.session) {
+        campaign.sessions = [
+          ...(campaign.sessions || []).filter((item) => item.id !== campaign.session!.id),
+          campaign.session,
+        ];
+      }
       campaign.version = Math.max(campaign.version, 2);
       renderHeader();
       save.dirty();
@@ -2044,6 +2105,7 @@ async function bootMaster() {
   document.addEventListener('click', (event) => {
     const node = (event.target as Element).closest<HTMLElement>('button,[data-entity]');
     if (!node || loading) return;
+    if (node.dataset.action === 'select-session') requestedSessionId = node.dataset.sessionId || '';
     if (node.dataset.libraryIndex) {
       void loadChoice(Number(node.dataset.libraryIndex)).catch(report);
       return;

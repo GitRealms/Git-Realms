@@ -139,7 +139,11 @@ export function parseCampaign(text: string): Campaign {
   if (
     (data.world !== undefined && !validWorldContext(data.world)) ||
     (data.campaignWorld !== undefined && !validCampaignWorld(data.campaignWorld)) ||
-    (data.session !== undefined && !validSessionContext(data.session))
+    (data.session !== undefined && !validSessionContext(data.session)) ||
+    (data.sessions !== undefined &&
+      (!Array.isArray(data.sessions) ||
+        data.sessions.length > 10000 ||
+        !data.sessions.every(validSessionContext)))
   )
     throw new Error('Contesto mondo, campagna o sessione non valido.');
   if (data.database !== undefined) {
@@ -340,6 +344,9 @@ export function reconcileCampaign(data: Campaign | null, infos: MapInfo[], name:
     maps: {},
   };
   campaign.name ||= name;
+  if (campaign.session && !campaign.sessions?.some((item) => item.id === campaign.session?.id))
+    campaign.sessions = [...(campaign.sessions || []), campaign.session];
+  if (!campaign.session && campaign.sessions?.length) campaign.session = campaign.sessions.at(-1);
   for (const info of infos) {
     const defaults = newMap(info);
     const saved = campaign.maps[info.id];
