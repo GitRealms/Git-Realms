@@ -1,9 +1,14 @@
 import { createServer } from 'node:http';
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { applyWorldDraft, previewWorldDraft, searchWorld, worldContext } from '../src/world-api.ts';
-import { parseCampaign } from '../src/model.ts';
-import type { WorldDraft } from '../src/world-api.ts';
+import {
+  applyWorldDraft,
+  previewWorldDraft,
+  searchWorld,
+  worldContext,
+} from '../src/domain/world/world-api.ts';
+import { parseCampaign } from '../src/domain/model.ts';
+import type { WorldDraft } from '../src/domain/world/world-api.ts';
 
 type JsonRpcRequest = {
   jsonrpc: '2.0';
