@@ -103,6 +103,7 @@ import { mapImportDialog } from './map-import.ts';
 import { getLanguage, installTranslations, tr } from './i18n.ts';
 import { manualContent } from './manual.ts';
 import { diagnoseWorld } from './world-diagnostics.ts';
+import { createWorldBridge } from './world-bridge.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
@@ -488,6 +489,22 @@ async function bootMaster() {
   let currentRuntime: Runtime;
   const map = () => campaign.maps[campaign.activeMap];
   const save = new SaveQueue({ snapshot, status: saveStatus });
+  const worldBridge = createWorldBridge({
+    getCampaign: () => campaign,
+    confirmApply: (message) => window.confirm(message),
+    onApplied: async (updated) => {
+      campaign = updated;
+      session.campaign = updated;
+      stage.journal = updated.journal || {};
+      renderHeader();
+      renderSidebar();
+      stage.render();
+      save.dirty();
+      await save.flush();
+      toast('Modifiche dell’assistente AI applicate e salvate.');
+    },
+    report,
+  });
   const sync = new TableSync(
     false,
     (message) => {
@@ -2778,4 +2795,5 @@ async function bootMaster() {
       'Impossibile caricare la campagna. Apri una cartella dal pulsante in alto.';
   }
   registerPWA();
+  if (new URLSearchParams(location.search).get('mcp') === '1') worldBridge.start();
 }
