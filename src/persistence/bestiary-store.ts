@@ -6,15 +6,28 @@ import { parseDeityCatalog } from '../deity-catalog.ts';
 import type { DeityCatalog } from '../deity-catalog.ts';
 import { parseBestiary, srdAttribution, withStarterPortraits, collectionFor } from '../bestiary.ts';
 import type { BeastTemplate, BestiaryPack } from '../bestiary.ts';
+import type { DatabaseCatalog } from '../database-import.ts';
+import type { DatabaseSource } from '../database-import.ts';
+
+export interface CatalogCacheMetadata {
+  schemaVersion: 1;
+  importedAt: number;
+  source?: DatabaseSource;
+  counts: { creatures: number; items: number; spells: number; deities: number };
+}
 const open = () =>
   new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open('gitrealms-bestiary', 2);
+    const request = indexedDB.open('gitrealms-bestiary', 3);
     request.onupgradeneeded = (event) => {
-      if (event.oldVersion === 0) {
+      const database = request.result;
+      if (event.oldVersion < 1) {
         request.result.createObjectStore('creatures', { keyPath: 'id' });
         request.result.createObjectStore('credits');
       }
-      request.result.createObjectStore('items');
+      if (event.oldVersion < 2 && !database.objectStoreNames.contains('items'))
+        database.createObjectStore('items');
+      if (event.oldVersion < 3 && !database.objectStoreNames.contains('meta'))
+        database.createObjectStore('meta');
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
@@ -58,6 +71,7 @@ export async function importBestiary(
   mode: 'replace' | 'merge' = 'replace',
   deities?: DeityCatalog,
   replaceCatalogs = false,
+  source?: DatabaseSource,
 ) {
   const valid = pack && parseBestiary(pack);
   const items = catalog && parseItemCatalog(catalog);
@@ -66,7 +80,7 @@ export async function importBestiary(
   const db = await open();
   try {
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(['creatures', 'credits', 'items'], 'readwrite');
+      const tx = db.transaction(['creatures', 'credits', 'items', 'meta'], 'readwrite');
       let conflict: Error | undefined;
       for (const entry of valid?.entries ?? []) {
         const store = tx.objectStore('creatures');
@@ -122,6 +136,20 @@ export async function importBestiary(
       } else if (items) itemStore.put(items, 'catalog');
       if (spellPack) itemStore.put(spellPack, 'spells');
       if (deityPack) itemStore.put(deityPack, 'deities');
+      tx.objectStore('meta').put(
+        {
+          schemaVersion: 1,
+          importedAt: Date.now(),
+          ...(source ? { source } : {}),
+          counts: {
+            creatures: valid?.entries.length ?? 0,
+            items: items?.entries.length ?? 0,
+            spells: spellPack?.entries.length ?? 0,
+            deities: deityPack?.entries.length ?? 0,
+          },
+        } satisfies CatalogCacheMetadata,
+        'catalog',
+      );
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(conflict || tx.error);
       tx.onabort = () =>
@@ -158,11 +186,41 @@ export const readItemCatalog = () => readLibraryValue<ItemCatalog>('catalog');
 export const readSpellCatalog = () => readLibraryValue<SpellCatalog>('spells');
 export const readDeityCatalog = () => readLibraryValue<DeityCatalog>('deities');
 
-async function readLibraryValue<T>(key: string): Promise<T | undefined> {
+export async function readDatabase(): Promise<DatabaseCatalog> {
+  const [creatures, items, spells, deities, metadata] = await Promise.all([
+    readBestiary(),
+    readItemCatalog(),
+    readSpellCatalog(),
+    readDeityCatalog(),
+    readCatalogCacheMetadata(),
+  ]);
+  return {
+    format: 'gitrealms-database',
+    version: 1,
+    name: 'Database personale',
+    ...(metadata?.source ? { source: metadata.source } : {}),
+    creatures,
+    items: items || {
+      format: 'gitrealms-items',
+      version: 1,
+      name: 'Catalogo oggetti personale',
+      attribution: 'Creato localmente in GitRealms.',
+      entries: [],
+    },
+    ...(spells ? { spells } : {}),
+    ...(deities ? { deities } : {}),
+  };
+}
+
+export async function readCatalogCacheMetadata(): Promise<CatalogCacheMetadata | undefined> {
+  return readLibraryValue<CatalogCacheMetadata>('catalog', 'meta');
+}
+
+async function readLibraryValue<T>(key: string, storeName = 'items'): Promise<T | undefined> {
   const db = await open();
   try {
     return await new Promise((resolve, reject) => {
-      const request = db.transaction('items').objectStore('items').get(key);
+      const request = db.transaction(storeName).objectStore(storeName).get(key);
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });

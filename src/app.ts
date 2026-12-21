@@ -1,9 +1,6 @@
 import type { CatalogPresentation } from './catalog-card.ts';
-import { createSpellCatalog } from './spell-catalog-ui.ts';
-import { createDeityCatalog } from './deity-catalog-ui.ts';
 import { catalogHandoutType } from './handout.ts';
 import { mountCreationMenu, mountTopMenus } from './creation-menu.ts';
-import { createBestiary } from './bestiary-ui.ts';
 import { beastEntry } from './bestiary.ts';
 import type { BeastTemplate } from './bestiary.ts';
 import { copyEntity, pasteEntity } from './entity-clipboard.ts';
@@ -105,6 +102,7 @@ import { newCampaignWizard } from './campaign-wizard.ts';
 import { mapImportDialog } from './map-import.ts';
 import { getLanguage, installTranslations, tr } from './i18n.ts';
 import { manualContent } from './manual.ts';
+import { diagnoseWorld } from './world-diagnostics.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
@@ -210,6 +208,37 @@ async function bootMaster() {
   let brushStrokes: BrushStroke[] = [];
   const histories = new Map<string, History>();
   const history = () => histories.get(campaign.activeMap)!;
+  type BestiaryUI = Awaited<ReturnType<(typeof import('./bestiary-ui.ts'))['createBestiary']>>;
+  type SpellUI = Awaited<
+    ReturnType<(typeof import('./spell-catalog-ui.ts'))['createSpellCatalog']>
+  >;
+  type DeityUI = Awaited<
+    ReturnType<(typeof import('./deity-catalog-ui.ts'))['createDeityCatalog']>
+  >;
+  let bestiary: BestiaryUI | undefined;
+  let spells: SpellUI | undefined;
+  let deities: DeityUI | undefined;
+  async function getBestiary() {
+    if (!bestiary) {
+      const { createBestiary } = await import('./bestiary-ui.ts');
+      bestiary = createBestiary({ ...catalogPresentation, report });
+    }
+    return bestiary;
+  }
+  async function getSpells() {
+    if (!spells) {
+      const { createSpellCatalog } = await import('./spell-catalog-ui.ts');
+      spells = createSpellCatalog(catalogPresentation);
+    }
+    return spells;
+  }
+  async function getDeities() {
+    if (!deities) {
+      const { createDeityCatalog } = await import('./deity-catalog-ui.ts');
+      deities = createDeityCatalog(catalogPresentation);
+    }
+    return deities;
+  }
   const journal = createJournalDrawer($('.editor'), {
     campaign: () => campaign,
     files: () => session.files,
@@ -341,9 +370,11 @@ async function bootMaster() {
     },
     present: presentImage,
     sceneNotes: () => setTab('notes'),
-    chooseItem: (pick) => bestiary.openItems(pick),
+    chooseItem: (pick) => getBestiary().then((ui) => ui.openItems(pick)),
     bestiary: () => {
-      void bestiary.open().catch(report);
+      void getBestiary()
+        .then((ui) => ui.open())
+        .catch(report);
     },
     report,
   });
@@ -360,15 +391,13 @@ async function bootMaster() {
     stop: stopHandout,
     isPresenting: () => presentedHandout?.blob.type === catalogHandoutType,
   };
-  const spells = createSpellCatalog(catalogPresentation);
-  const deities = createDeityCatalog(catalogPresentation);
-  const bestiary = createBestiary({ ...catalogPresentation, report });
   function chooseMonster() {
     creationMenu.close();
     void journal
       .guard(async () => {
         await journal.close();
-        await bestiary.open((template) => {
+        const ui = await getBestiary();
+        await ui.open((template) => {
           monsterTemplate = template;
           setTool('monster');
           stage.canvas.focus();
@@ -382,6 +411,13 @@ async function bootMaster() {
     else setTool(next);
   }
   async function placeMonster(template: BeastTemplate | null, point: Point) {
+    if (template) {
+      campaign.database ||= { version: 1, collections: [], creatures: {} };
+      const collection = template.collection;
+      if (collection && !campaign.database.collections.some((item) => item.id === collection.id))
+        campaign.database.collections.push(structuredClone(collection));
+      campaign.database.creatures[template.id] = structuredClone(template);
+    }
     const entry = template
       ? beastEntry(template, uid(), getLanguage())
       : newJournalEntry(uid(), 'monster');
@@ -1635,7 +1671,7 @@ async function bootMaster() {
     }
     dialog(
       'La tua campagna, sempre tua',
-      `<div class="menu-choices">${button(`${icon('plus')} Nuova campagna`, 'new-campaign')}${button(`${icon('folder')} Campagne nel browser`, 'local-campaigns')}${button(`${icon('folder')} Cambia cartella sorgente`, 'pick-source')}${source ? button(`${icon('folder')} Campagne nella sorgente`, 'library') : ''}${button(`${icon('download')} Esporta campagna completa (.zip)`, 'export')}${button(`${icon('download')} Esporta solo metadati (.json)`, 'export-json')}${button(`${icon('grid')} Regola griglia`, 'grid-settings')}${button(`${icon('ruler')} Scala fisica TV`, 'table-settings')}${button(`${icon('grid')} Calibra griglia della mappa`, 'calibrate')}${button(`${icon('grid')} ${map().grid.visible ? 'Nascondi' : 'Mostra'} griglia`, 'grid')}${pendingHandle ? button(`${icon('folder')} Ricollega cartella campagna`, 'reconnect') : ''}${button(`${icon('map')} Riapri campagna dimostrativa`, 'demo')}</div><p class="file-warning">${session.handle ? 'Accesso diretto alla cartella attivo. I salvataggi sono pronti per Git quando compare «Salvato su disco».' : 'Stai lavorando sulla copia nel browser. Esporta lo ZIP per conservare metadati e nebbia PNG. Estrai i file nella cartella originale prima di riaprirla.'}</p>`,
+      `<div class="menu-choices">${button(`${icon('plus')} Nuova campagna`, 'new-campaign')}${button(`${icon('folder')} Campagne nel browser`, 'local-campaigns')}${button(`${icon('folder')} Cambia cartella sorgente`, 'pick-source')}${source ? button(`${icon('folder')} Campagne nella sorgente`, 'library') : ''}${button(`${icon('download')} Esporta campagna completa (.zip)`, 'export')}${button(`${icon('download')} Esporta solo metadati (.json)`, 'export-json')}${button(`${icon('book')} Diagnostica mondo`, 'world-diagnostics')}${button(`${icon('grid')} Regola griglia`, 'grid-settings')}${button(`${icon('ruler')} Scala fisica TV`, 'table-settings')}${button(`${icon('grid')} Calibra griglia della mappa`, 'calibrate')}${button(`${icon('grid')} ${map().grid.visible ? 'Nascondi' : 'Mostra'} griglia`, 'grid')}${pendingHandle ? button(`${icon('folder')} Ricollega cartella campagna`, 'reconnect') : ''}${button(`${icon('map')} Riapri campagna dimostrativa`, 'demo')}</div><p class="file-warning">${session.handle ? 'Accesso diretto alla cartella attivo. I salvataggi sono pronti per Git quando compare «Salvato su disco».' : 'Stai lavorando sulla copia nel browser. Esporta lo ZIP per conservare metadati e nebbia PNG. Estrai i file nella cartella originale prima di riaprirla.'}</p>`,
       button('Chiudi', 'close-modal'),
     );
   }
@@ -1654,6 +1690,16 @@ async function bootMaster() {
     'stop-handout': stopHandout,
     journal: async () => {
       await journal.openIndex();
+    },
+    'world-diagnostics': () => {
+      const diagnostics = diagnoseWorld(campaign);
+      dialog(
+        'Diagnostica mondo',
+        diagnostics.length
+          ? `<p class="dialog-copy">Sono stati trovati ${diagnostics.length} elementi da verificare.</p><ul class="dialog-list">${diagnostics.map((item) => `<li><strong>${e(item.severity === 'warning' ? 'Verifica' : 'Informazione')}</strong> ${e(item.message)}</li>`).join('')}</ul>`
+          : '<p class="dialog-copy">Il mondo non presenta incoerenze rilevabili.</p>',
+        button('Chiudi', 'close-modal', 'primary'),
+      );
     },
     'journal-selected': () => {
       if (selected) openJournal(selected.kind, selected.item);
@@ -1814,20 +1860,20 @@ async function bootMaster() {
       if (selected) editEntity(selected.kind, selected.item);
     },
     bestiary: () => {
-      void journal.guard(() => bestiary.open()).catch(report);
+      void journal.guard(async () => (await getBestiary()).open()).catch(report);
     },
     'choose-monster': chooseMonster,
     'item-catalog': () => {
-      void journal.guard(() => bestiary.openItems()).catch(report);
+      void journal.guard(async () => (await getBestiary()).openItems()).catch(report);
     },
     'spell-catalog': () => {
-      void journal.guard(() => spells.open()).catch(report);
+      void journal.guard(async () => (await getSpells()).open()).catch(report);
     },
     'deity-catalog': () => {
-      void journal.guard(() => deities.open()).catch(report);
+      void journal.guard(async () => (await getDeities()).open()).catch(report);
     },
     'load-bestiary': () => {
-      void journal.guard(() => bestiary.openImport()).catch(report);
+      void journal.guard(async () => (await getBestiary()).openImport()).catch(report);
     },
     'delete-selected': () => {
       if (!selected) return;
@@ -2119,8 +2165,9 @@ async function bootMaster() {
       loading ||
       !stage.image ||
       modal.open ||
-      bestiary.isOpen ||
-      spells.isOpen ||
+      bestiary?.isOpen ||
+      spells?.isOpen ||
+      deities?.isOpen ||
       creationMenu.isOpen() ||
       document.querySelector('.app-menu:popover-open')
     )
@@ -2534,7 +2581,15 @@ async function bootMaster() {
       return;
     }
     if (document.querySelector('dialog[open]')) return;
-    if (editing || loading || !stage.map || journal.isOpen || bestiary.isOpen || spells.isOpen)
+    if (
+      editing ||
+      loading ||
+      !stage.map ||
+      journal.isOpen ||
+      bestiary?.isOpen ||
+      spells?.isOpen ||
+      deities?.isOpen
+    )
       return;
     if (event.code === 'Space') {
       event.preventDefault();

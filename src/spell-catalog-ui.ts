@@ -16,6 +16,7 @@ import { icon } from './ui.ts';
 
 import { catalogCardHTML, catalogResultCount, catalogRow, catalogSearch } from './catalog-card.ts';
 import type { CatalogPresentation } from './catalog-card.ts';
+import { DatabaseIndex } from './database-index.ts';
 
 export function createSpellCatalog(options: CatalogPresentation) {
   const dialog = document.createElement('dialog');
@@ -69,6 +70,10 @@ export function createSpellCatalog(options: CatalogPresentation) {
     const level = dialog.querySelector<HTMLSelectElement>('#spell-level')!;
     const school = dialog.querySelector<HTMLSelectElement>('#spell-school')!;
     const results = dialog.querySelector<HTMLElement>('#spell-results')!;
+    const index = new DatabaseIndex(
+      entries,
+      (spell) => `${spell.name} ${spell.classes.join(' ')} ${spell.school} ${spell.edition}`,
+    );
     const sorted = entries
       .map((spell, index) => ({ spell, index, name: catalogSearch(spell.name) }))
       .sort((a, b) => a.spell.level - b.spell.level || a.spell.name.localeCompare(b.spell.name));
@@ -79,14 +84,15 @@ export function createSpellCatalog(options: CatalogPresentation) {
       opt('', tr('Tutte le classi')) + classes.map((key) => opt(key, tr(classNames[key]))).join('');
     const update = () => {
       const term = catalogSearch(search.value);
-      const found = sorted.filter(
-        ({ spell, name }) =>
-          name.includes(term) &&
+      const foundEntries = index.search(
+        term,
+        (spell) =>
           (!editionSelect.value || spell.edition === editionSelect.value) &&
           (!cls.value || spell.classes.includes(cls.value)) &&
           (!level.value || spell.level === Number(level.value)) &&
           (!school.value || spell.school === school.value),
       );
+      const found = sorted.filter(({ spell }) => foundEntries.includes(spell));
       const sections = Array.from({ length: 10 }, (_, n) => n)
         .map((n) => {
           const rows = found.filter(({ spell }) => spell.level === n);

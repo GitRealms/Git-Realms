@@ -1,3 +1,5 @@
+import type { BeastTemplate, BestiaryCollection } from './bestiary.ts';
+
 export interface Point {
   x: number;
   y: number;
@@ -138,9 +140,17 @@ export interface Campaign {
   curtain: boolean;
   maps: Record<string, MapState>;
   journal?: Record<string, JournalEntry>;
+  /** Optional portable snapshot of catalog entries used by this campaign. */
+  database?: CampaignDatabase;
+}
+export interface CampaignDatabase {
+  version: 1;
+  collections: BestiaryCollection[];
+  creatures: Record<string, BeastTemplate>;
 }
 export type JournalKind = 'npc' | 'monster' | 'place' | 'item' | 'event';
 export type Attitude = 'friendly' | 'neutral' | 'hostile';
+export type WorldStatus = 'active' | 'absent' | 'dead' | 'destroyed' | 'replaced' | 'unknown';
 /** Private campaign information, independent of map positions and plot automation. */
 export interface JournalEntry {
   id: string;
@@ -151,6 +161,8 @@ export interface JournalEntry {
   alignment: string;
   personality: string;
   location: string;
+  /** Current world state, manually controlled by the Master. */
+  status?: WorldStatus;
   attitude: Attitude;
   facts: { id: string; text: string }[];
   materials: string[];
