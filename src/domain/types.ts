@@ -151,6 +151,8 @@ export interface Campaign {
   campaignWorld?: CampaignWorldReference;
   /** Optional operational session currently being prepared. */
   session?: SessionContext;
+  /** Session history for the campaign; `session` remains the active session for compatibility. */
+  sessions?: SessionContext[];
 }
 export interface CampaignDatabase {
   version: 1;

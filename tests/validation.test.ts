@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCampaign, playerState } from '../src/domain/model.ts';
+import { parseCampaign, playerState, reconcileCampaign } from '../src/domain/model.ts';
 import { testSession } from './helpers/session.ts';
 
 test('campaign validation rejects invalid metadata and duplicate identities before the editor loads', () => {
@@ -50,4 +50,27 @@ test('public projection strips unknown nested fields and produces a detached sna
   map.playerView.locked = true;
   Object.assign(map.playerView.viewport, { secret: 'SPOILER' });
   assert.equal(JSON.stringify(playerState(campaign)).includes('SPOILER'), false);
+});
+
+test('campaigns preserve session history while keeping a legacy active session', () => {
+  const campaign = testSession().campaign;
+  const sessions = [
+    {
+      id: 'session-1',
+      title: 'Arrivo a Daggerford',
+      number: 1,
+      notes: 'Il gruppo arriva in città.',
+    },
+    { id: 'session-2', title: 'Il cimitero', number: 2, placeId: 'daggerford:cimitero' },
+  ];
+  const parsed = parseCampaign(JSON.stringify({ ...campaign, sessions, session: sessions[0] }));
+  assert.deepEqual(parsed.sessions, sessions);
+  assert.equal(parsed.session?.id, 'session-1');
+
+  const restored = reconcileCampaign(
+    parseCampaign(JSON.stringify({ ...campaign, session: sessions[0] })),
+    [{ id: 'm', title: 'Map', sources: { day: 'maps/m.png' } }],
+    'Test',
+  );
+  assert.deepEqual(restored.sessions, [sessions[0]]);
 });
