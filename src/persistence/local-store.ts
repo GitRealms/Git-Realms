@@ -1,4 +1,4 @@
-import type { DirectoryHandle, Session } from '../types.ts';
+import type { DirectoryHandle, Session } from '../domain/types.ts';
 
 const db = () =>
   new Promise<IDBDatabase>((resolve, reject) => {

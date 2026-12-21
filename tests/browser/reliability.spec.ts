@@ -1,5 +1,5 @@
 import { test, expect, campaignAction, type Page } from './fixtures.ts';
-import { playerState } from '../../src/model.ts';
+import { playerState } from '../../src/domain/model.ts';
 import { testSession } from '../helpers/session.ts';
 
 async function ready(page: Page) {

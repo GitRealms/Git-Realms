@@ -1,20 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newMap, parseCampaign, playerState, clone } from '../src/model.ts';
+import { newMap, parseCampaign, playerState, clone } from '../src/domain/model.ts';
 import {
   applyJournalPatch,
   attitudes,
   entryFor,
   newJournalEntry,
   validJournalEntry,
-} from '../src/journal.ts';
-import { History } from '../src/history.ts';
-import { campaignArchiveEntries } from '../src/campaign-archive.ts';
-import { loadFiles } from '../src/storage.ts';
+} from '../src/features/journal/journal.ts';
+import { History } from '../src/features/maps/history.ts';
+import { campaignArchiveEntries } from '../src/domain/campaign/campaign-archive.ts';
+import { loadFiles } from '../src/persistence/storage.ts';
 import { testSession } from './helpers/session.ts';
-import type { JournalPatch } from '../src/types.ts';
-import { starterBestiary } from '../src/bestiary.ts';
-import { diagnoseWorld } from '../src/world-diagnostics.ts';
+import type { JournalPatch } from '../src/domain/types.ts';
+import { starterBestiary } from '../src/features/catalogs/bestiary.ts';
+import { diagnoseWorld } from '../src/domain/world/world-diagnostics.ts';
 
 test('one private journal entry survives multiple map bindings; version 1 stays readable and unknown versions are rejected', () => {
   const s = testSession();

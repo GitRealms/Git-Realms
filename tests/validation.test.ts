@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCampaign, playerState } from '../src/model.ts';
+import { parseCampaign, playerState } from '../src/domain/model.ts';
 import { testSession } from './helpers/session.ts';
 
 test('campaign validation rejects invalid metadata and duplicate identities before the editor loads', () => {

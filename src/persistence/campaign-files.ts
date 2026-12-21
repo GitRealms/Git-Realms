@@ -1,7 +1,7 @@
-import { readMediaDirectory } from '../media-assets.ts';
-import { safeAssetPath, imageBlob } from '../media-paths.ts';
-import { groupMapFiles, parseCampaign, reconcileCampaign } from '../model.ts';
-import type { DirectoryHandle, Session } from '../types.ts';
+import { readMediaDirectory } from '../features/media/media-assets.ts';
+import { safeAssetPath, imageBlob } from '../features/media/media-paths.ts';
+import { groupMapFiles, parseCampaign, reconcileCampaign } from '../domain/model.ts';
+import type { DirectoryHandle, Session } from '../domain/types.ts';
 
 export async function readDirectory(handle: DirectoryHandle) {
   const files = new Map<string, Blob>();

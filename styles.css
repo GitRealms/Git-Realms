@@ -1,6 +1,6 @@
 @import 'tailwindcss';
-@import './src/journal.css';
-@import './src/drawer.css';
+@import './src/features/journal/journal.css';
+@import './src/ui/drawer.css';
 @source './src';
 @theme {
   --color-acid: #c6f34a;

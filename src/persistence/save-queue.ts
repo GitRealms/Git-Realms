@@ -1,6 +1,6 @@
 import { cacheSession } from './local-store.ts';
 import { writeCampaignFile } from './campaign-files.ts';
-import type { DirectoryHandle, Session, SaveStatus } from '../types.ts';
+import type { DirectoryHandle, Session, SaveStatus } from '../domain/types.ts';
 
 // One writer, immutable snapshots, and revision tracking prevent overlapping autosaves.
 export class SaveQueue {

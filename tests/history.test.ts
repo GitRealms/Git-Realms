@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { History } from '../src/history.ts';
-import { newMap } from '../src/model.ts';
+import { History } from '../src/features/maps/history.ts';
+import { newMap } from '../src/domain/model.ts';
 
 test('history undoes and redoes edits without recording camera navigation', async () => {
   const map = newMap({ id: 'm', title: 'M', sources: { day: 'm.png' } });

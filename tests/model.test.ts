@@ -11,11 +11,11 @@ import {
   gridOrigin,
   tableScale,
   pointInRoom,
-} from '../src/model.ts';
-import { crc32, zipFiles } from '../src/storage.ts';
-import type { Campaign } from '../src/types.ts';
-import { discoverCampaigns } from '../src/library.ts';
-import type { DirectoryHandle } from '../src/types.ts';
+} from '../src/domain/model.ts';
+import { crc32, zipFiles } from '../src/persistence/storage.ts';
+import type { Campaign } from '../src/domain/types.ts';
+import { discoverCampaigns } from '../src/shared/library.ts';
+import type { DirectoryHandle } from '../src/domain/types.ts';
 
 test('legacy campaigns gain grid alignment, physical scale and room defaults', () => {
   const legacy = {

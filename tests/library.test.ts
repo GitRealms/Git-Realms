@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { discoverCampaigns, discoverImported } from '../src/library.ts';
-import { readMediaDirectory } from '../src/media-assets.ts';
+import { discoverCampaigns, discoverImported } from '../src/shared/library.ts';
+import { readMediaDirectory } from '../src/features/media/media-assets.ts';
 import { MemoryDirectory } from './helpers/memory-directory.ts';
 
 function imported(paths: string[]) {

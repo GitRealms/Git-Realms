@@ -1,4 +1,4 @@
-import type { DirectoryHandle } from '../../src/types.ts';
+import type { DirectoryHandle } from '../../src/domain/types.ts';
 
 /** Filesystem contract for deterministic writer errors and concurrent-save tests. */
 export class MemoryDirectory {

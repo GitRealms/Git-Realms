@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { areaPoints, defaultTrap } from '../src/entities.ts';
-import { newMap, parseCampaign, playerState, reconcileCampaign } from '../src/model.ts';
-import { History } from '../src/history.ts';
-import type { Campaign, Marker } from '../src/types.ts';
+import { areaPoints, defaultTrap } from '../src/features/maps/entities.ts';
+import { newMap, parseCampaign, playerState, reconcileCampaign } from '../src/domain/model.ts';
+import { History } from '../src/features/maps/history.ts';
+import type { Campaign, Marker } from '../src/domain/types.ts';
 
 const info = { id: 'm', title: 'Map', sources: { day: 'map.png' } };
 function fixture() {

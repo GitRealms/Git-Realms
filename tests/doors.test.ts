@@ -7,12 +7,12 @@ import {
   doorLocked,
   doorPaint,
   spanGeometry,
-} from '../src/doors.ts';
-import { defaultTrap } from '../src/entities.ts';
-import { parseCampaign, playerState } from '../src/model.ts';
-import { History } from '../src/history.ts';
+} from '../src/features/maps/doors.ts';
+import { defaultTrap } from '../src/features/maps/entities.ts';
+import { parseCampaign, playerState } from '../src/domain/model.ts';
+import { History } from '../src/features/maps/history.ts';
 import { testSession } from './helpers/session.ts';
-import type { Door } from '../src/types.ts';
+import type { Door } from '../src/domain/types.ts';
 const door = (): Door => ({
   id: 'door',
   x: 0.5,

@@ -1,5 +1,5 @@
-import { newMap } from '../../src/model.ts';
-import type { Session } from '../../src/types.ts';
+import { newMap } from '../../src/domain/model.ts';
+import type { Session } from '../../src/domain/types.ts';
 
 export function testSession(): Session {
   const info = { id: 'm', title: 'Map', sources: { day: 'maps/m.png' } };

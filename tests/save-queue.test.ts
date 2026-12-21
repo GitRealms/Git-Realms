@@ -4,7 +4,7 @@ import { SaveQueue } from '../src/persistence/save-queue.ts';
 import { removeMediaFile, readDirectory } from '../src/persistence/campaign-files.ts';
 import { testSession, deferred } from './helpers/session.ts';
 import { MemoryDirectory } from './helpers/memory-directory.ts';
-import type { SaveStatus } from '../src/types.ts';
+import type { SaveStatus } from '../src/domain/types.ts';
 
 function setup() {
   const session = testSession();
@@ -152,7 +152,7 @@ test('deleting a gallery file after flushing prevents resurrection by subsequent
 
 test('journal metadata is committed after its PDF and portrait; native reopen preserves shared references', async () => {
   const { queue, disk, session } = setup();
-  const { newJournalEntry } = await import('../src/journal.ts');
+  const { newJournalEntry } = await import('../src/features/journal/journal.ts');
   const entry = newJournalEntry('npc');
   entry.name = 'Oste';
   entry.portrait = 'handouts/portrait.svg';

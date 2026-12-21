@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deityCard, parseDeityCatalog } from '../src/deity-catalog.ts';
+import { deityCard, parseDeityCatalog } from '../src/features/catalogs/deity-catalog.ts';
 
 const sample = {
   format: 'gitrealms-deities' as const,
