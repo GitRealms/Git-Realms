@@ -40,7 +40,7 @@ export function createDeityCatalog(options: CatalogPresentation) {
         const image = dialog.querySelector<HTMLImageElement>(
           `[data-deity-image="${CSS.escape(deity.id)}"]`,
         );
-        if (!image || image.src) return;
+        if (!image || image.hasAttribute('src')) return;
         image.src = await loader();
       }),
     );
@@ -53,6 +53,7 @@ export function createDeityCatalog(options: CatalogPresentation) {
     const alignments = [...new Set(entries.map((d) => d.alignment))].sort();
     const domains = [...new Set(entries.flatMap((d) => d.domains))].sort();
     dialog.innerHTML = `${heading('Divinità')}<p data-user-text>${e(catalog?.name ?? tr('Carica il database completo per consultare le divinità.'))}</p>${entries.length ? `<div class="journal-grid catalog-filters"><label class="journal-field">${tr('Cerca')}<input id="deity-search" type="search" autocomplete="off"></label><label class="journal-field">${tr('Pantheon')}<select id="deity-pantheon"><option value="">${tr('Tutti i pantheon')}</option>${options(pantheons)}</select></label><label class="journal-field">${tr('Allineamento')}<select id="deity-alignment"><option value="">${tr('Tutti gli allineamenti')}</option>${options(alignments)}</select></label><label class="journal-field">${tr('Dominio')}<select id="deity-domain"><option value="">${tr('Tutti i domini')}</option>${options(domains)}</select></label></div><div id="deity-results"></div>` : `<p role="status">${tr('Nessuna divinità. Usa Database → Carica.')}</p>`}`;
+    layoutDrawer(dialog);
     listFrame = dialog.firstElementChild as HTMLElement;
     if (!entries.length) return;
     const search = dialog.querySelector<HTMLInputElement>('#deity-search')!;
