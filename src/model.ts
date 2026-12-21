@@ -3,6 +3,9 @@ import { entityCollections, markerDefinitions, trapDetails } from './entities.ts
 import { safeAssetPath } from './media-paths.ts';
 import { attachedTrap, doorDiscovered, isDoor, validComponents, validDoor } from './doors.ts';
 import { validBeast } from './bestiary.ts';
+import type { CampaignWorldReference } from './domain/campaign/types.ts';
+import type { SessionContext } from './domain/session/types.ts';
+import type { WorldContext } from './domain/world/types.ts';
 // Schema 2 protects journal/PDF data from being rewritten by older readers.
 export const VERSION = 2;
 export const clone = <T>(value: T): T => structuredClone(value);
@@ -13,6 +16,44 @@ export const titleFromId = (id: string) =>
     .replace(/^\d+[_ -]*/, '')
     .replace(/[_-]/g, ' ')
     .replace(/^./, (c) => c.toUpperCase());
+
+const validText = (value: unknown, max = 200): value is string =>
+  typeof value === 'string' && value.trim().length > 0 && value.length <= max;
+const validWorldContext = (value: unknown): value is WorldContext => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const world = value as WorldContext;
+  return (
+    validText(world.id) &&
+    validText(world.name) &&
+    validText(world.areaId) &&
+    validText(world.areaName)
+  );
+};
+const validCampaignWorld = (value: unknown): value is CampaignWorldReference => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const reference = value as CampaignWorldReference;
+  return (
+    validText(reference.campaignId) &&
+    validText(reference.worldId) &&
+    Array.isArray(reference.areaIds) &&
+    reference.areaIds.length <= 100 &&
+    reference.areaIds.every((id) => validText(id))
+  );
+};
+const validSessionContext = (value: unknown): value is SessionContext => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const session = value as SessionContext;
+  return (
+    validText(session.id) &&
+    validText(session.title) &&
+    (session.number === undefined || (Number.isInteger(session.number) && session.number > 0)) &&
+    (session.date === undefined ||
+      (typeof session.date === 'string' && session.date.length <= 40)) &&
+    (session.placeId === undefined || validText(session.placeId)) &&
+    (session.notes === undefined ||
+      (typeof session.notes === 'string' && session.notes.length <= 50000))
+  );
+};
 export const escapeHTML = (value: unknown) =>
   String(value ?? '').replace(
     /[&<>"']/g,
@@ -89,6 +130,12 @@ export function parseCampaign(text: string): Campaign {
     (data.curtain != null && typeof data.curtain !== 'boolean')
   )
     throw new Error('Metadati campagna non validi.');
+  if (
+    (data.world !== undefined && !validWorldContext(data.world)) ||
+    (data.campaignWorld !== undefined && !validCampaignWorld(data.campaignWorld)) ||
+    (data.session !== undefined && !validSessionContext(data.session))
+  )
+    throw new Error('Contesto mondo, campagna o sessione non valido.');
   if (data.database !== undefined) {
     const database = data.database;
     if (

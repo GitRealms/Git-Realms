@@ -216,6 +216,40 @@ test('validates files and rejects incompatible schemas, traversal, invalid PF an
   );
   assert.throws(() => parseCampaign(JSON.stringify({ ...base, maps: { a: { ...m, notes: 42 } } })));
 });
+test('preserves and validates world, campaign and session context', () => {
+  const map = newMap({ id: 'a', title: 'Daggerford', sources: { day: 'a.png' } });
+  const campaign = parseCampaign(
+    JSON.stringify({
+      version: 2,
+      name: 'Il Coro Del Silenzio',
+      activeMap: 'a',
+      curtain: false,
+      world: {
+        id: 'forgotten-realms',
+        name: 'Forgotten Realms',
+        areaId: 'daggerford',
+        areaName: 'Daggerford',
+      },
+      campaignWorld: {
+        campaignId: 'il-coro-del-silenzio',
+        worldId: 'forgotten-realms',
+        areaIds: ['daggerford'],
+      },
+      session: {
+        id: 'session-03',
+        title: 'Sessione 03',
+        number: 3,
+        placeId: 'daggerford:cemetery',
+      },
+      maps: { a: map },
+    }),
+  );
+  assert.equal(campaign.world?.areaId, 'daggerford');
+  assert.equal(campaign.session?.placeId, 'daggerford:cemetery');
+  assert.throws(() =>
+    parseCampaign(JSON.stringify({ version: 2, maps: { a: map }, world: { id: 'only-world' } })),
+  );
+});
 test('ruler calibrates normalized distances against natural image pixels', () => {
   const result = distance({ x: 0.1, y: 0.1 }, { x: 0.3, y: 0.1 }, 1500, 1000, {
     ...newMap({ id: 'm', title: 'M', sources: {} }).grid,

@@ -1,4 +1,7 @@
 import type { BeastTemplate, BestiaryCollection } from './bestiary.ts';
+import type { CampaignWorldReference } from './domain/campaign/types.ts';
+import type { SessionContext } from './domain/session/types.ts';
+import type { WorldContext } from './domain/world/types.ts';
 
 export interface Point {
   x: number;
@@ -142,6 +145,12 @@ export interface Campaign {
   journal?: Record<string, JournalEntry>;
   /** Optional portable snapshot of catalog entries used by this campaign. */
   database?: CampaignDatabase;
+  /** World location selected by the Master; legacy campaigns may omit it. */
+  world?: WorldContext;
+  /** Campaign-to-world relationship; maps remain backward compatible for now. */
+  campaignWorld?: CampaignWorldReference;
+  /** Optional operational session currently being prepared. */
+  session?: SessionContext;
 }
 export interface CampaignDatabase {
   version: 1;
