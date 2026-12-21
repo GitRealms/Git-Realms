@@ -1,8 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { campaignName, initialMapFiles, attachCampaignFolder } from '../src/campaign-create.ts';
-import { translate } from '../src/i18n.ts';
-import type { DirectoryHandle, Session } from '../src/types.ts';
+import {
+  campaignName,
+  initialMapFiles,
+  attachCampaignFolder,
+} from '../src/domain/campaign/campaign-create.ts';
+import { translate } from '../src/ui/i18n.ts';
+import type { DirectoryHandle, Session } from '../src/domain/types.ts';
 
 // A real directory tree contract: lookup without create must never mutate it.
 function directory(name: string): DirectoryHandle & { children: Map<string, DirectoryHandle> } {

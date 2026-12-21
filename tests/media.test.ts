@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { safeAssetPath } from '../src/media-paths.ts';
-import { mediaFiles } from '../src/media.ts';
-import { newMap, parseCampaign, playerState, groupMapFiles } from '../src/model.ts';
-import { loadFiles, removeMediaFile } from '../src/storage.ts';
-import type { Campaign } from '../src/types.ts';
+import { safeAssetPath } from '../src/features/media/media-paths.ts';
+import { mediaFiles } from '../src/features/media/media.ts';
+import { newMap, parseCampaign, playerState, groupMapFiles } from '../src/domain/model.ts';
+import { loadFiles, removeMediaFile } from '../src/persistence/storage.ts';
+import type { Campaign } from '../src/domain/types.ts';
 
 test('media paths stay inside their folders and never become maps', () => {
   assert.equal(safeAssetPath('effects/fire/portal.gif', 'effects'), true);

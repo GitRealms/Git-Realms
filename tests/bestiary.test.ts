@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { beastEntry, parseBestiary, starterBestiary } from '../src/bestiary.ts';
-import { validJournalEntry } from '../src/journal.ts';
-import { copyEntity, pasteEntity } from '../src/entity-clipboard.ts';
-import { newMap } from '../src/model.ts';
-import { History } from '../src/history.ts';
-import { applyJournalPatch } from '../src/journal.ts';
-import type { Creature, Campaign } from '../src/types.ts';
+import { beastEntry, parseBestiary, starterBestiary } from '../src/features/catalogs/bestiary.ts';
+import { validJournalEntry } from '../src/features/journal/journal.ts';
+import { copyEntity, pasteEntity } from '../src/shared/entity-clipboard.ts';
+import { newMap } from '../src/domain/model.ts';
+import { History } from '../src/features/maps/history.ts';
+import { applyJournalPatch } from '../src/features/journal/journal.ts';
+import type { Creature, Campaign } from '../src/domain/types.ts';
 
 const newCampaign = (): Campaign => ({
   version: 2,
@@ -180,7 +180,7 @@ test('pasting a monster forks private stats and is one undoable journal/map tran
 });
 
 test('bundled portraits are portable, populate older starter imports and respect personal overrides and removals', async () => {
-  const { withStarterPortraits } = await import('../src/bestiary.ts');
+  const { withStarterPortraits } = await import('../src/features/catalogs/bestiary.ts');
   const hydrated = await withStarterPortraits(starterBestiary());
   assert.equal(hydrated.entries.filter((beast) => !!beast.portrait).length, 35);
   for (const beast of hydrated.entries) {

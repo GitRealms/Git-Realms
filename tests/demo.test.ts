@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { parseCampaign, playerState } from '../src/model.ts';
+import { parseCampaign, playerState } from '../src/domain/model.ts';
 
 test('bundled Valdombra metadata and original PNGs are consistent, including explored and hidden fog regions', async () => {
   const root = new URL('../public/assets/demo/', import.meta.url);

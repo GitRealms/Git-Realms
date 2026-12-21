@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
-import { TableSync } from '../src/sync.ts';
+import { TableSync } from '../src/shared/sync.ts';
 import { deferred } from './helpers/session.ts';
 
 const options = { timeout: 3000 };

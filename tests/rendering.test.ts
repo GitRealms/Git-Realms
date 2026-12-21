@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { RenderScheduler } from '../src/render-scheduler.ts';
-import { visibleGridLines } from '../src/grid-geometry.ts';
-import { newMap } from '../src/model.ts';
-import { Stage } from '../src/renderer.ts';
+import { RenderScheduler } from '../src/shared/render-scheduler.ts';
+import { visibleGridLines } from '../src/features/maps/grid-geometry.ts';
+import { newMap } from '../src/domain/model.ts';
+import { Stage } from '../src/features/maps/renderer.ts';
 
 function stageView(player: boolean, rotation: number) {
   const stage = Object.create(Stage.prototype) as Stage;

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseDatabase, serializeDatabase } from '../src/database-import.ts';
-import { starterBestiary } from '../src/bestiary.ts';
+import { parseDatabase, serializeDatabase } from '../src/features/catalogs/database-import.ts';
+import { starterBestiary } from '../src/features/catalogs/bestiary.ts';
 
 const items = {
   format: 'gitrealms-items' as const,

@@ -1,13 +1,18 @@
-import { parseSpellCatalog } from '../spell-catalog.ts';
-import type { SpellCatalog } from '../spell-catalog.ts';
-import { parseItemCatalog } from '../item-catalog.ts';
-import type { ItemCatalog } from '../item-catalog.ts';
-import { parseDeityCatalog } from '../deity-catalog.ts';
-import type { DeityCatalog } from '../deity-catalog.ts';
-import { parseBestiary, srdAttribution, withStarterPortraits, collectionFor } from '../bestiary.ts';
-import type { BeastTemplate, BestiaryPack } from '../bestiary.ts';
-import type { DatabaseCatalog } from '../database-import.ts';
-import type { DatabaseSource } from '../database-import.ts';
+import { parseSpellCatalog } from '../features/catalogs/spell-catalog.ts';
+import type { SpellCatalog } from '../features/catalogs/spell-catalog.ts';
+import { parseItemCatalog } from '../features/catalogs/item-catalog.ts';
+import type { ItemCatalog } from '../features/catalogs/item-catalog.ts';
+import { parseDeityCatalog } from '../features/catalogs/deity-catalog.ts';
+import type { DeityCatalog } from '../features/catalogs/deity-catalog.ts';
+import {
+  parseBestiary,
+  srdAttribution,
+  withStarterPortraits,
+  collectionFor,
+} from '../features/catalogs/bestiary.ts';
+import type { BeastTemplate, BestiaryPack } from '../features/catalogs/bestiary.ts';
+import type { DatabaseCatalog } from '../features/catalogs/database-import.ts';
+import type { DatabaseSource } from '../features/catalogs/database-import.ts';
 
 export interface CatalogCacheMetadata {
   schemaVersion: 1;

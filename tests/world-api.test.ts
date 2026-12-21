@@ -1,8 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newMap } from '../src/model.ts';
-import { applyWorldDraft, previewWorldDraft, searchWorld, worldContext } from '../src/world-api.ts';
-import type { Campaign } from '../src/types.ts';
+import { newMap } from '../src/domain/model.ts';
+import {
+  applyWorldDraft,
+  previewWorldDraft,
+  searchWorld,
+  worldContext,
+} from '../src/domain/world/world-api.ts';
+import type { Campaign } from '../src/domain/types.ts';
 
 const campaign = (): Campaign => ({
   version: 2,

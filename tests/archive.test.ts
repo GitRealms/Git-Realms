@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { campaignArchiveEntries, campaignArchive } from '../src/campaign-archive.ts';
+import {
+  campaignArchiveEntries,
+  campaignArchive,
+} from '../src/domain/campaign/campaign-archive.ts';
 import { loadFiles } from '../src/persistence/campaign-files.ts';
 import { testSession } from './helpers/session.ts';
 

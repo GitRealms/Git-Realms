@@ -1,13 +1,13 @@
-import type { CatalogPresentation } from './catalog-card.ts';
-import { catalogHandoutType } from './handout.ts';
-import { mountCreationMenu, mountTopMenus } from './creation-menu.ts';
-import { beastEntry } from './bestiary.ts';
-import type { BeastTemplate } from './bestiary.ts';
-import { copyEntity, pasteEntity } from './entity-clipboard.ts';
-import type { EntityCopy } from './entity-clipboard.ts';
-import { bootAtlas } from './atlas.ts';
-import { createJournalDrawer } from './journal-drawer.ts';
-import type { JournalTarget } from './journal-drawer.ts';
+import type { CatalogPresentation } from './features/catalogs/catalog-card.ts';
+import { catalogHandoutType } from './features/media/handout.ts';
+import { mountCreationMenu, mountTopMenus } from './ui/creation-menu.ts';
+import { beastEntry } from './features/catalogs/bestiary.ts';
+import type { BeastTemplate } from './features/catalogs/bestiary.ts';
+import { copyEntity, pasteEntity } from './shared/entity-clipboard.ts';
+import type { EntityCopy } from './shared/entity-clipboard.ts';
+import { bootAtlas } from './features/maps/atlas.ts';
+import { createJournalDrawer } from './features/journal/journal-drawer.ts';
+import type { JournalTarget } from './features/journal/journal-drawer.ts';
 import {
   applyJournalPatch,
   entryFor,
@@ -17,11 +17,11 @@ import {
   journalUsesAsset,
   newJournalEntry,
   validJournalEntry,
-} from './journal.ts';
-import type { JournalPatch } from './types.ts';
-import { createDialog } from './dialog.ts';
-import { bootPlayer } from './player.ts';
-import { openDoorEditor } from './door-ui.ts';
+} from './features/journal/journal.ts';
+import type { JournalPatch } from './domain/types.ts';
+import { createDialog } from './ui/dialog.ts';
+import { bootPlayer } from './features/player/player.ts';
+import { openDoorEditor } from './features/maps/door-ui.ts';
 import {
   attachedTrap,
   doorDiscovered,
@@ -30,18 +30,18 @@ import {
   isDoor,
   spanGeometry,
   validDoorStyle,
-} from './doors.ts';
-import { registerPWA } from './pwa.ts';
-import { campaignArchive } from './campaign-archive.ts';
-import { imageBlob } from './media-paths.ts';
+} from './features/maps/doors.ts';
+import { registerPWA } from './shared/pwa.ts';
+import { campaignArchive } from './domain/campaign/campaign-archive.ts';
+import { imageBlob } from './features/media/media-paths.ts';
 import {
   defaultTrap,
   entityDefinitions,
   trapDetails,
   trapStatuses,
   validArea,
-} from './entities.ts';
-import { markerEditorHTML, mountMarkerEditor } from './marker-ui.ts';
+} from './features/maps/entities.ts';
+import { markerEditorHTML, mountMarkerEditor } from './ui/marker-ui.ts';
 import type {
   AnyEntity,
   BrushStroke,
@@ -59,7 +59,7 @@ import type {
   Tool,
   AnimatedEffect,
   AreaGeometry,
-} from './types.ts';
+} from './domain/types.ts';
 import {
   clamp,
   clone,
@@ -68,7 +68,7 @@ import {
   playerState,
   uid,
   reconcileCampaign,
-} from './model.ts';
+} from './domain/model.ts';
 import {
   cachedSession,
   localCampaigns,
@@ -80,9 +80,9 @@ import {
   rememberedSource,
   rememberSource,
   SaveQueue,
-} from './storage.ts';
-import { Fog, loadImage, Stage } from './renderer.ts';
-import { openPlayer, TableSync } from './sync.ts';
+} from './persistence/storage.ts';
+import { Fog, loadImage, Stage } from './features/maps/renderer.ts';
+import { openPlayer, TableSync } from './shared/sync.ts';
 import {
   brushContext,
   icon,
@@ -90,20 +90,25 @@ import {
   masterShell,
   tools,
   onDialogLeave,
-} from './ui.ts';
-import { demoSession } from './demo.ts';
-import { discoverCampaigns, discoverImported } from './library.ts';
-import { History } from './history.ts';
-import { mapBrowserHTML, mountMapBrowser } from './map-browser.ts';
-import { gridSettings, physicalSettings } from './settings.ts';
-import { mediaFiles, mediaGalleryHTML, mountMediaGallery, validateMedia } from './media.ts';
-import type { MediaMode } from './media.ts';
-import { newCampaignWizard } from './campaign-wizard.ts';
-import { mapImportDialog } from './map-import.ts';
-import { getLanguage, installTranslations, tr } from './i18n.ts';
-import { manualContent } from './manual.ts';
-import { diagnoseWorld } from './world-diagnostics.ts';
-import { createWorldBridge } from './world-bridge.ts';
+} from './ui/ui.ts';
+import { demoSession } from './domain/campaign/demo.ts';
+import { discoverCampaigns, discoverImported } from './shared/library.ts';
+import { History } from './features/maps/history.ts';
+import { mapBrowserHTML, mountMapBrowser } from './features/maps/map-browser.ts';
+import { gridSettings, physicalSettings } from './ui/settings.ts';
+import {
+  mediaFiles,
+  mediaGalleryHTML,
+  mountMediaGallery,
+  validateMedia,
+} from './features/media/media.ts';
+import type { MediaMode } from './features/media/media.ts';
+import { newCampaignWizard } from './domain/campaign/campaign-wizard.ts';
+import { mapImportDialog } from './features/maps/map-import.ts';
+import { getLanguage, installTranslations, tr } from './ui/i18n.ts';
+import { manualContent } from './ui/manual.ts';
+import { diagnoseWorld } from './domain/world/world-diagnostics.ts';
+import { createWorldBridge } from './domain/world/world-bridge.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
@@ -209,33 +214,35 @@ async function bootMaster() {
   let brushStrokes: BrushStroke[] = [];
   const histories = new Map<string, History>();
   const history = () => histories.get(campaign.activeMap)!;
-  type BestiaryUI = Awaited<ReturnType<(typeof import('./bestiary-ui.ts'))['createBestiary']>>;
+  type BestiaryUI = Awaited<
+    ReturnType<(typeof import('./features/catalogs/bestiary-ui.ts'))['createBestiary']>
+  >;
   type SpellUI = Awaited<
-    ReturnType<(typeof import('./spell-catalog-ui.ts'))['createSpellCatalog']>
+    ReturnType<(typeof import('./features/catalogs/spell-catalog-ui.ts'))['createSpellCatalog']>
   >;
   type DeityUI = Awaited<
-    ReturnType<(typeof import('./deity-catalog-ui.ts'))['createDeityCatalog']>
+    ReturnType<(typeof import('./features/catalogs/deity-catalog-ui.ts'))['createDeityCatalog']>
   >;
   let bestiary: BestiaryUI | undefined;
   let spells: SpellUI | undefined;
   let deities: DeityUI | undefined;
   async function getBestiary() {
     if (!bestiary) {
-      const { createBestiary } = await import('./bestiary-ui.ts');
+      const { createBestiary } = await import('./features/catalogs/bestiary-ui.ts');
       bestiary = createBestiary({ ...catalogPresentation, report });
     }
     return bestiary;
   }
   async function getSpells() {
     if (!spells) {
-      const { createSpellCatalog } = await import('./spell-catalog-ui.ts');
+      const { createSpellCatalog } = await import('./features/catalogs/spell-catalog-ui.ts');
       spells = createSpellCatalog(catalogPresentation);
     }
     return spells;
   }
   async function getDeities() {
     if (!deities) {
-      const { createDeityCatalog } = await import('./deity-catalog-ui.ts');
+      const { createDeityCatalog } = await import('./features/catalogs/deity-catalog-ui.ts');
       deities = createDeityCatalog(catalogPresentation);
     }
     return deities;
@@ -697,6 +704,11 @@ async function bootMaster() {
   function renderHeader() {
     delete $('#campaign-name').dataset.i18n;
     $('#campaign-name').textContent = campaign.name;
+    const world = campaign.world;
+    const sessionTitle = campaign.session?.title;
+    $('#source-label').textContent = world
+      ? [world.name, world.areaName, sessionTitle].filter(Boolean).join(' · ')
+      : 'IL TAVOLO DEL MASTER';
     $('#demo-badge').hidden = !session.demo;
     $('#handout-status').hidden = !presentedHandout;
     const cardPresented = presentedHandout?.blob.type === catalogHandoutType;
@@ -1688,8 +1700,25 @@ async function bootMaster() {
     }
     dialog(
       'La tua campagna, sempre tua',
-      `<div class="menu-choices">${button(`${icon('plus')} Nuova campagna`, 'new-campaign')}${button(`${icon('folder')} Campagne nel browser`, 'local-campaigns')}${button(`${icon('folder')} Cambia cartella sorgente`, 'pick-source')}${source ? button(`${icon('folder')} Campagne nella sorgente`, 'library') : ''}${button(`${icon('download')} Esporta campagna completa (.zip)`, 'export')}${button(`${icon('download')} Esporta solo metadati (.json)`, 'export-json')}${button(`${icon('book')} Diagnostica mondo`, 'world-diagnostics')}${button(`${icon('grid')} Regola griglia`, 'grid-settings')}${button(`${icon('ruler')} Scala fisica TV`, 'table-settings')}${button(`${icon('grid')} Calibra griglia della mappa`, 'calibrate')}${button(`${icon('grid')} ${map().grid.visible ? 'Nascondi' : 'Mostra'} griglia`, 'grid')}${pendingHandle ? button(`${icon('folder')} Ricollega cartella campagna`, 'reconnect') : ''}${button(`${icon('map')} Riapri campagna dimostrativa`, 'demo')}</div><p class="file-warning">${session.handle ? 'Accesso diretto alla cartella attivo. I salvataggi sono pronti per Git quando compare «Salvato su disco».' : 'Stai lavorando sulla copia nel browser. Esporta lo ZIP per conservare metadati e nebbia PNG. Estrai i file nella cartella originale prima di riaprirla.'}</p>`,
+      `<div class="menu-choices">${button(`${icon('plus')} Nuova campagna`, 'new-campaign')}${button(`${icon('folder')} Campagne nel browser`, 'local-campaigns')}${button(`${icon('folder')} Cambia cartella sorgente`, 'pick-source')}${source ? button(`${icon('folder')} Campagne nella sorgente`, 'library') : ''}${button(`${icon('book')} Mondo, campagna e sessione`, 'context')}${button(`${icon('download')} Esporta campagna completa (.zip)`, 'export')}${button(`${icon('download')} Esporta solo metadati (.json)`, 'export-json')}${button(`${icon('book')} Diagnostica mondo`, 'world-diagnostics')}${button(`${icon('grid')} Regola griglia`, 'grid-settings')}${button(`${icon('ruler')} Scala fisica TV`, 'table-settings')}${button(`${icon('grid')} Calibra griglia della mappa`, 'calibrate')}${button(`${icon('grid')} ${map().grid.visible ? 'Nascondi' : 'Mostra'} griglia`, 'grid')}${pendingHandle ? button(`${icon('folder')} Ricollega cartella campagna`, 'reconnect') : ''}${button(`${icon('map')} Riapri campagna dimostrativa`, 'demo')}</div><p class="file-warning">${session.handle ? 'Accesso diretto alla cartella attivo. I salvataggi sono pronti per Git quando compare «Salvato su disco».' : 'Stai lavorando sulla copia nel browser. Esporta lo ZIP per conservare metadati e nebbia PNG. Estrai i file nella cartella originale prima di riaprirla.'}</p>`,
       button('Chiudi', 'close-modal'),
+    );
+  }
+
+  function contextDialog() {
+    const world = campaign.world;
+    const sessionContext = campaign.session;
+    dialog(
+      'Mondo, campagna e sessione',
+      `<p class="dialog-copy">Le mappe appartengono al mondo. La campagna e la sessione descrivono il contesto narrativo e operativo corrente.</p><div class="journal-grid"><label class="journal-field"><span>Mondo</span><input id="context-world-name" value="${e(world?.name || '')}" maxlength="200" placeholder="Forgotten Realms"></label><label class="journal-field"><span>Identificativo mondo</span><input id="context-world-id" value="${e(world?.id || '')}" maxlength="200" placeholder="forgotten-realms"></label><label class="journal-field"><span>Area</span><input id="context-area-name" value="${e(world?.areaName || '')}" maxlength="200" placeholder="Daggerford"></label><label class="journal-field"><span>Identificativo area</span><input id="context-area-id" value="${e(world?.areaId || '')}" maxlength="200" placeholder="daggerford"></label></div><div class="journal-grid"><label class="journal-field"><span>Campagna</span><input id="context-campaign-name" value="${e(campaign.name)}" maxlength="200" required></label><label class="journal-field"><span>Identificativo campagna</span><input id="context-campaign-id" value="${e(
+        campaign.campaignWorld?.worldId === world?.id
+          ? campaign.name
+              .toLocaleLowerCase('it')
+              .replace(/[^\\p{L}\\p{N}]+/gu, '-')
+              .replace(/^-|-$/g, '')
+          : '',
+      )}" maxlength="200" placeholder="il-coro-del-silenzio"></label></div><div class="journal-grid"><label class="journal-field"><span>Sessione corrente</span><input id="context-session-title" value="${e(sessionContext?.title || '')}" maxlength="200" placeholder="Sessione 01"></label><label class="journal-field"><span>Numero sessione</span><input id="context-session-number" type="number" min="1" max="9999" value="${sessionContext?.number ?? ''}"></label><label class="journal-field"><span>Luogo corrente</span><input id="context-session-place" value="${e(sessionContext?.placeId || '')}" maxlength="200" placeholder="daggerford:cimitero"></label></div>`,
+      `${button('Annulla', 'close-modal')}${button('Salva contesto', 'save-context', 'primary')}`,
     );
   }
 
@@ -1717,6 +1746,42 @@ async function bootMaster() {
           : '<p class="dialog-copy">Il mondo non presenta incoerenze rilevabili.</p>',
         button('Chiudi', 'close-modal', 'primary'),
       );
+    },
+    context: contextDialog,
+    'save-context': () => {
+      const value = (id: string) => $<HTMLInputElement>(`#${id}`).value.trim();
+      const worldName = value('context-world-name');
+      const worldId = value('context-world-id');
+      const areaName = value('context-area-name');
+      const areaId = value('context-area-id');
+      const campaignName = value('context-campaign-name');
+      const campaignId = value('context-campaign-id');
+      const sessionTitle = value('context-session-title');
+      const sessionNumber = value('context-session-number');
+      const placeId = value('context-session-place');
+      if (!campaignName) throw new Error('Inserisci il nome della campagna.');
+      if (
+        [worldName, worldId, areaName, areaId].some(Boolean) &&
+        [worldName, worldId, areaName, areaId].some((item) => !item)
+      )
+        throw new Error('Completa tutti i campi del mondo e dell’area.');
+      campaign.name = campaignName;
+      campaign.world = worldName ? { id: worldId, name: worldName, areaId, areaName } : undefined;
+      campaign.campaignWorld =
+        campaignId && worldId ? { campaignId, worldId, areaIds: [areaId] } : undefined;
+      campaign.session = sessionTitle
+        ? {
+            id: `session-${sessionNumber || '1'}`,
+            title: sessionTitle,
+            ...(sessionNumber ? { number: Number(sessionNumber) } : {}),
+            ...(placeId ? { placeId } : {}),
+          }
+        : undefined;
+      campaign.version = Math.max(campaign.version, 2);
+      renderHeader();
+      save.dirty();
+      modal.close();
+      toast('Contesto mondo, campagna e sessione aggiornato.');
     },
     'journal-selected': () => {
       if (selected) openJournal(selected.kind, selected.item);
