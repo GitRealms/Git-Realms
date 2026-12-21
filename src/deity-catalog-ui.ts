@@ -7,7 +7,12 @@ import type { CatalogPresentation } from './catalog-card.ts';
 import { deityCard } from './deity-catalog.ts';
 import type { Deity, DeityCatalog } from './deity-catalog.ts';
 import { icon } from './ui.ts';
-import deityPortrait from './data/deity-forgotten-realms.png';
+
+const deityPortraits = import.meta.glob('./data/deities/*.png', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+}) as Record<string, string>;
 
 export function createDeityCatalog(options: CatalogPresentation) {
   const dialog = document.createElement('dialog');
@@ -23,8 +28,10 @@ export function createDeityCatalog(options: CatalogPresentation) {
     `<button type="button" class="button ${cls}" data-deity-action="${action}">${e(tr(label))}</button>`;
   const heading = (title: string) =>
     `<header class="dialog-heading"><h2>${e(tr(title))}</h2><button type="button" class="button" data-deity-action="stop" title="${e(tr('Chiudi scheda sulla TV'))}" ${options.isPresenting() ? '' : 'hidden'}>${e(tr('Chiudi scheda sulla TV'))}</button><button type="button" class="icon-button" data-deity-action="close" aria-label="${e(tr('Chiudi'))}" title="${e(tr('Chiudi'))}">${icon('close')}</button></header>`;
-  const art = () =>
-    `<span class="catalog-portrait deity-portrait" aria-hidden="true"><img src="${deityPortrait}" alt="" loading="lazy" decoding="async"></span>`;
+  const art = (deity?: Deity) => {
+    const portrait = deity?.image ? deityPortraits[`./data/deities/${deity.image}`] : undefined;
+    return `<span class="catalog-portrait deity-portrait" aria-hidden="true">${portrait ? `<img src="${portrait}" alt="" loading="lazy" decoding="async">` : '✦'}</span>`;
+  };
   function showList() {
     const entries = catalog?.entries ?? [];
     const options = (values: string[]) =>
@@ -54,7 +61,7 @@ export function createDeityCatalog(options: CatalogPresentation) {
         )
         .sort((a, b) => a.name.localeCompare(b.name, getLanguage()));
       results.innerHTML = found.length
-        ? `${catalogResultCount(found.length, tr('Risultati'))}<section class="catalog-results-group"><ul>${found.map((d) => catalogRow('data-deity-id', d.id, d.name, `${d.domains.join(', ')} · ${d.alignment}`, art())).join('')}</ul></section>`
+        ? `${catalogResultCount(found.length, tr('Risultati'))}<section class="catalog-results-group"><ul>${found.map((d) => catalogRow('data-deity-id', d.id, d.name, `${d.domains.join(', ')} · ${d.alignment}`, art(d))).join('')}</ul></section>`
         : `<p role="status">${tr('Nessuna divinità trovata.')}</p>`;
     };
     search.addEventListener('input', update);
@@ -71,7 +78,7 @@ export function createDeityCatalog(options: CatalogPresentation) {
   }
   function showDetail() {
     if (!selected) return;
-    dialog.innerHTML = `${heading('Scheda divinità')}<article class="catalog-card"><header class="catalog-card-heading">${art()}<div><h3>${e(selected.name)}</h3><span>${e(selected.pantheon)} · ${e(selected.alignment)}</span></div></header>${catalogCardHTML(deityCard(selected)).replace(/^<header[\s\S]*?<\/header>/, '')}</article><footer class="dialog-actions">${button('Torna ai risultati', 'list')}${button('Mostra scheda ai giocatori', 'present', 'primary')}</footer>`;
+    dialog.innerHTML = `${heading('Scheda divinità')}<article class="catalog-card"><header class="catalog-card-heading">${art(selected)}<div><h3>${e(selected.name)}</h3><span>${e(selected.pantheon)} · ${e(selected.alignment)}</span></div></header>${catalogCardHTML(deityCard(selected)).replace(/^<header[\s\S]*?<\/header>/, '')}</article><footer class="dialog-actions">${button('Torna ai risultati', 'list')}${button('Mostra scheda ai giocatori', 'present', 'primary')}</footer>`;
     layoutDrawer(dialog);
   }
   dialog.addEventListener('click', (event) => {
