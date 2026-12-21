@@ -2,7 +2,7 @@
 
 GitRealms espone un piccolo server MCP per aiutare un client AI a costruire il mondo senza scrivere direttamente nel modello interno.
 
-Il server lavora su un `campaign.json` locale. Il browser continua a essere la fonte principale per IndexedDB e per la revisione visuale; questo adapter è il primo ponte per un client AI esterno. Le operazioni disponibili sono:
+Quando viene avviato senza argomenti, il server apre anche un bridge HTTP solo su `127.0.0.1:38765`. Il Master aperto nel browser interroga questo bridge, usa la campagna presente in IndexedDB e chiede una conferma prima di ogni `world_apply`. Le operazioni disponibili sono:
 
 - `world_context`: mappe e identità del taccuino;
 - `world_search`: ricerca di luoghi, NPC, oggetti e fatti;
@@ -11,13 +11,15 @@ Il server lavora su un `campaign.json` locale. Il browser continua a essere la f
 
 ## Avvio
 
-Con Node 24 o superiore:
+Con Node 24 o superiore, avvia il server MCP senza specificare un file:
 
 ```sh
-GITREALMS_CAMPAIGN=/percorso/al/campaign.json npm run mcp:world
+npm run mcp:world
 ```
 
-In alternativa il percorso può essere passato come primo argomento:
+Poi apri GitRealms nella vista Master. Il bridge è locale e non espone porte sulla rete.
+
+Per usare il server in modalità autonoma su un file, il percorso può essere passato come primo argomento:
 
 ```sh
 npm run mcp:world -- /percorso/al/campaign.json
@@ -34,4 +36,4 @@ Il processo usa JSON-RPC su stdin/stdout, una richiesta per riga. Non stampa log
 
 Ogni bozza viene applicata su una copia, validata con lo stesso parser usato dal caricamento di GitRealms e salvata con sostituzione atomica. Una bozza non valida non modifica il file.
 
-Questa prima versione non aggiorna ancora IndexedDB direttamente: il prossimo passo è collegare l'adapter al salvataggio locale dell'app, mantenendo lo stesso contratto della World API.
+In modalità autonoma il server non ha bisogno del browser. In modalità bridge, invece, IndexedDB resta la fonte autorevole: l’app aggiorna la campagna attiva e passa dal normale autosave, inclusa la cartella Git quando è collegata.

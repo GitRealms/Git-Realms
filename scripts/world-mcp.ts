@@ -1,3 +1,4 @@
+import { createServer } from 'node:http';
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { applyWorldDraft, previewWorldDraft, searchWorld, worldContext } from '../src/world-api.ts';
@@ -12,6 +13,30 @@ type JsonRpcRequest = {
 };
 const protocolVersion = '2025-03-26';
 const campaignPath = resolve(process.env.GITREALMS_CAMPAIGN || process.argv[2] || 'campaign.json');
+const fileMode = Boolean(process.env.GITREALMS_CAMPAIGN || process.argv[2]);
+const bridgePort = Number(process.env.GITREALMS_BRIDGE_PORT || 38765);
+const pending = new Map<string, { tool: string; arguments: Record<string, unknown> }>();
+const responses = new Map<string, { result?: unknown; error?: string }>();
+
+const bridgeCall = (tool: string, args: Record<string, unknown>) =>
+  new Promise<unknown>((resolve, reject) => {
+    const id = crypto.randomUUID();
+    pending.set(id, { tool, arguments: args });
+    const timer = setInterval(() => {
+      const response = responses.get(id);
+      if (!response) return;
+      clearInterval(timer);
+      responses.delete(id);
+      if (response.error) reject(new Error(response.error));
+      else resolve(response.result);
+    }, 100);
+    setTimeout(() => {
+      clearInterval(timer);
+      pending.delete(id);
+      responses.delete(id);
+      reject(new Error('Nessuna app GitRealms collegata al bridge locale.'));
+    }, 120000);
+  });
 
 const send = (id: number | string | undefined, result: unknown) => {
   if (id === undefined) return;
@@ -75,6 +100,7 @@ const tools = [
 ];
 
 async function callTool(name: string, args: Record<string, unknown>) {
+  if (!fileMode) return textResult(await bridgeCall(name, args));
   const campaign = await load();
   switch (name) {
     case 'world_context':
@@ -98,6 +124,46 @@ async function callTool(name: string, args: Record<string, unknown>) {
       throw new Error(`Tool non trovato: ${name}.`);
   }
 }
+
+const bridgeServer = createServer(async (request, response) => {
+  response.setHeader('access-control-allow-origin', '*');
+  response.setHeader('access-control-allow-headers', 'content-type');
+  response.setHeader('access-control-allow-methods', 'GET,POST,OPTIONS');
+  if (request.method === 'OPTIONS') {
+    response.writeHead(204).end();
+    return;
+  }
+  const url = new URL(request.url || '/', `http://${request.headers.host || '127.0.0.1'}`);
+  if (request.method === 'GET' && url.pathname === '/bridge/pending') {
+    response
+      .writeHead(200, { 'content-type': 'application/json' })
+      .end(JSON.stringify([...pending].map(([id, value]) => ({ id, ...value }))));
+    return;
+  }
+  if (request.method === 'POST' && url.pathname === '/bridge/response') {
+    let body = '';
+    request.setEncoding('utf8');
+    request.on('data', (chunk) => (body += chunk));
+    request.on('end', () => {
+      try {
+        const value = JSON.parse(body) as { id?: string; result?: unknown; error?: string };
+        if (!value.id || !pending.has(value.id)) throw new Error('Richiesta bridge sconosciuta.');
+        pending.delete(value.id);
+        responses.set(value.id, { result: value.result, error: value.error });
+        response.writeHead(204).end();
+      } catch (error) {
+        response.writeHead(400, { 'content-type': 'application/json' }).end(
+          JSON.stringify({
+            error: error instanceof Error ? error.message : 'Payload non valido.',
+          }),
+        );
+      }
+    });
+    return;
+  }
+  response.writeHead(404).end();
+});
+bridgeServer.listen(bridgePort, '127.0.0.1');
 
 async function handle(request: JsonRpcRequest) {
   try {
