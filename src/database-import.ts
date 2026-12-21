@@ -9,7 +9,7 @@ import type { SpellCatalog } from './spell-catalog.ts';
 import type { DeityCatalog } from './deity-catalog.ts';
 
 const source =
-  'https://raw.githubusercontent.com/GitRealms/DnD-Database/33ffbdbaf41fa9c0cdf8b983594b6538b930ec7f/packages/DND-Database.json';
+  'https://raw.githubusercontent.com/GitRealms/DnD-Database/594af73677ae6d5ecee84d736c80d29b5e855521/packages/DND-Database.json';
 const downloadSize = 43_219_915;
 export const databaseSchemaVersion = 1;
 
