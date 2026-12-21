@@ -53,6 +53,12 @@ Clone or download campaign repositories with your Git client. Click **Open campa
 
 Discovery searches up to four levels and 500 folders, skipping Git internals, hidden folders, `node_modules`, `dist`, `state`, `handouts` and `effects`. A folder containing images at its root or in `maps/` is treated as a campaign, and scanning stops there. Each campaign writes its own metadata and fog state. GitRealms does not run clone, pull, commit or push.
 
+## AI assistant through MCP
+
+This repository includes an experimental MCP server that connects an AI client to the campaign open in the Master view. The assistant can search the world and prepare changes; GitRealms validates the draft and always asks the Master for confirmation before applying it.
+
+The setup is local and is not part of the published website. See [the World API and MCP bridge guide](docs/world-mcp.md) to start the server and connect it to the app.
+
 ```text
 CampaignRepositories/              # Outside the software repository
 └── TheLostCity/

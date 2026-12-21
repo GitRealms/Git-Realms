@@ -88,6 +88,12 @@ RepositoryCampagne/                 ← sorgente, fuori da GitRealms
 
 Per un’unica campagna con molte mappe scegli direttamente la sua root: le aree appariranno nel selettore mappa. Per archivi con cartelle autonome scegli la sorgente che le contiene. GitRealms non esegue clone, pull, commit o push: queste operazioni restano al tuo client Git.
 
+## Assistente AI tramite MCP
+
+Il repository include un server MCP sperimentale per collegare un client AI alla campagna aperta nel Master. L’assistente può cercare informazioni e preparare modifiche al mondo; GitRealms valida la bozza e richiede sempre la conferma del Master prima di applicarla.
+
+La configurazione è locale e non fa parte del sito pubblicato. Consulta [la guida al World API e al bridge MCP](docs/world-mcp.md) per avviare il server e collegarlo all’app.
+
 ## La cartella della campagna
 
 ```text
