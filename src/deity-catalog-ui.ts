@@ -9,7 +9,7 @@ import type { Deity, DeityCatalog } from './deity-catalog.ts';
 import { icon } from './ui.ts';
 import { DatabaseIndex } from './database-index.ts';
 
-const deityPortraits = import.meta.glob('./data/deities/*.png', {
+const deityPortraits = import.meta.glob('./data/**/*.png', {
   query: '?url',
   import: 'default',
 }) as Record<string, () => Promise<string>>;
@@ -35,7 +35,9 @@ export function createDeityCatalog(options: CatalogPresentation) {
     await Promise.all(
       entries.map(async (deity) => {
         if (!deity.image || deity.imageData) return;
-        const loader = deityPortraits[`./data/deities/${deity.image}`];
+        const loader =
+          deityPortraits[`./data/${deity.image}`] ??
+          deityPortraits[`./data/deities/${deity.image}`];
         if (!loader) return;
         const image = dialog.querySelector<HTMLImageElement>(
           `[data-deity-image="${CSS.escape(deity.id)}"]`,

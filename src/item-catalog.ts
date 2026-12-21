@@ -43,6 +43,8 @@ export function itemType(item: CatalogItem): string {
 export interface CatalogItem {
   id: string;
   name: string;
+  /** Italian display name; English name remains the canonical fallback. */
+  nameIt?: string;
   category: (typeof itemCategories)[number];
   subcategory?: string;
   rarity?: string;
@@ -81,6 +83,7 @@ export function parseItemCatalog(value: unknown): ItemCatalog {
         item &&
         text(item.id, 200) &&
         text(item.name) &&
+        (item.nameIt === undefined || text(item.nameIt)) &&
         text(item.pricing, 100) &&
         itemCategories.includes(item.category) &&
         (item.portrait === undefined || validPortrait(item.portrait)) &&

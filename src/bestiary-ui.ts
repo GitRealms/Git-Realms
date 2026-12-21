@@ -76,7 +76,9 @@ export function createBestiary(
   let pickCatalogItem: ((item: CatalogItem) => void) | undefined;
   let catalog: ItemCatalog | undefined;
   let beastIndex = new DatabaseIndex<BeastTemplate>([], (beast) => beast.name);
-  let itemIndex = new DatabaseIndex<CatalogItem>([], (item) => item.name);
+  const itemName = (item: CatalogItem) =>
+    getLanguage() === 'it' ? item.nameIt || item.name : item.name;
+  let itemIndex = new DatabaseIndex<CatalogItem>([], (item) => `${item.name} ${item.nameIt ?? ''}`);
   let itemsMode = false;
   const itemsButton = () => (catalog ? button('Catalogo oggetti', 'items') : '');
   const rating = (cr: string) => {
@@ -191,7 +193,7 @@ export function createBestiary(
           (!category || category === itemType(item)) &&
           (!search ||
             catalogSearch(
-              `${item.name} ${itemLabel(item)} ${item.subcategory ?? ''} ${item.rarity ?? ''}`,
+              `${item.name} ${item.nameIt ?? ''} ${itemLabel(item)} ${item.subcategory ?? ''} ${item.rarity ?? ''}`,
             ).includes(catalogSearch(search))),
       )
       .sort((a, b) => a.name.localeCompare(b.name, getLanguage()));
@@ -201,7 +203,7 @@ export function createBestiary(
             catalogRow(
               'data-item-row',
               item.id,
-              item.name,
+              itemName(item),
               item.description || `${itemLabel(item)} · ${price(item)}`,
               catalogPortrait(item.portrait),
             ),
@@ -265,7 +267,7 @@ export function createBestiary(
       if (!effect.length && !publicCard)
         effect.push(tr('Descrizione non inclusa in questo catalogo.'));
       return {
-        title: title(item.name),
+        title: title(itemName(item)),
         portrait: enabled('portrait') ? item.portrait : undefined,
         subtitle: !publicCard ? (catalog?.name ?? '') : '',
         fields,
@@ -371,7 +373,8 @@ export function createBestiary(
     );
     itemIndex = new DatabaseIndex(
       catalog?.entries ?? [],
-      (item) => `${item.name} ${itemLabel(item)} ${item.subcategory ?? ''} ${item.rarity ?? ''}`,
+      (item) =>
+        `${item.name} ${item.nameIt ?? ''} ${itemLabel(item)} ${item.subcategory ?? ''} ${item.rarity ?? ''}`,
     );
     spellCount = spells?.entries.filter(({ language }) => language === getLanguage()).length ?? 0;
     deityCount = deities?.entries.length ?? 0;
