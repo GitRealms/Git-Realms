@@ -9,6 +9,7 @@ import {
   journalOwner,
   newJournalEntry,
   validJournalEntry,
+  worldStatuses,
 } from './journal.ts';
 import { mediaFiles, validateMedia } from './media-assets.ts';
 import { imageBlob, staticImage } from './media-paths.ts';
@@ -233,7 +234,7 @@ export function createJournalDrawer(parent: HTMLElement, options: Options) {
       draft?.name || (draft ? tr(newJournalTitles[draft.kind]) : tr('Taccuino della campagna'));
     const a = draft && attitudes[draft.attitude];
     get('#journal-meta').innerHTML = draft
-      ? `<span>${tr(journalKinds[draft.kind])}</span>${isCharacterKind(draft.kind) && a ? `<span style="color:${a.color}">${a.glyph} ${tr(a.label)}</span>` : ''}<span data-user-text>${e(draft.location)}</span>`
+      ? `<span>${tr(journalKinds[draft.kind])}</span>${draft.status ? `<span class="world-status world-status-${e(draft.status)}">${tr(worldStatuses[draft.status])}</span>` : ''}${isCharacterKind(draft.kind) && a ? `<span style="color:${a.color}">${a.glyph} ${tr(a.label)}</span>` : ''}<span data-user-text>${e(draft.location)}</span>`
       : `<span>${tr('Informazioni di gioco · Solo Master')}</span>`;
     get('[data-journal-action=back]').hidden = !history.length;
     root.classList.toggle('expanded', expanded);
@@ -272,7 +273,7 @@ export function createJournalDrawer(parent: HTMLElement, options: Options) {
         .filter(
           (row) =>
             (!filter || row.target.entry.kind === filter) &&
-            `${row.target.entry.name} ${row.target.entry.description} ${row.target.entry.role} ${row.target.entry.alignment} ${row.target.entry.personality} ${row.target.entry.location} ${row.target.entry.stats?.loot || ''} ${row.target.entry.facts.map((f) => f.text).join(' ')}`
+            `${row.target.entry.name} ${row.target.entry.description} ${row.target.entry.role} ${row.target.entry.alignment} ${row.target.entry.personality} ${row.target.entry.location} ${row.target.entry.status || ''} ${row.target.entry.stats?.loot || ''} ${row.target.entry.facts.map((f) => f.text).join(' ')}`
               .toLocaleLowerCase()
               .includes(query.toLocaleLowerCase()),
         )
@@ -332,7 +333,14 @@ export function createJournalDrawer(parent: HTMLElement, options: Options) {
       const existing = Object.values(options.campaign().journal || {}).filter(
         (entry) => entry.id !== d.id && entry.kind === d.kind && d.kind !== 'monster',
       );
-      body.innerHTML = `${target?.fresh && d.kind !== 'monster' ? `<label class="journal-field">Collega una scheda esistente<select id="journal-binding"><option value="">${tr(newJournalTitles[d.kind])}</option>${existing.map((entry) => `<option data-user-text value="${e(entry.id)}">${e(entry.name)}</option>`).join('')}</select></label>` : ''}<div class="journal-portrait-row"><div class="journal-portrait">${d.portrait && file(d.portrait) ? `<img src="${e(url(d.portrait))}" alt="${e(d.name)}">` : `<span>${icon(isCharacterKind(d.kind) ? (d.attitude === 'hostile' ? 'creature' : 'npc') : 'book')}</span>`}</div><div><span class="journal-muted">${isCharacterKind(d.kind) ? 'Ritratto del personaggio' : 'Immagine della scheda'}</span><div class="journal-portrait-actions">${d.portrait ? button('Mostra ai giocatori', 'portrait-present') : ''}${button(d.portrait ? 'Cambia immagine' : 'Carica immagine', 'portrait-upload', 'text-button')}${d.portrait ? button('Rimuovi immagine', 'portrait-remove', 'text-button') : ''}</div></div></div>${isCharacterKind(d.kind) ? `<label class="journal-checkbox"><input type="checkbox" name="showOnMap" ${d.showOnMap ? 'checked' : ''}>${tr('Mostra il pin sulla mappa dei giocatori')}</label><p class="journal-muted">${tr('Condivide solo un simbolo neutrale coperto dalla nebbia. Ritratto, atteggiamento, nome, statistiche e note restano privati. Vale per tutti i pin collegati a questa scheda.')}</p>` : ''}${area('Descrizione breve', 'description', d.description)}<div class="journal-grid">${input('Nome', 'name', d.name, 'text', 'required maxlength="200"')}<div class="journal-field"><span>Tipo</span><strong>${tr(journalKinds[d.kind])}</strong></div>${input('Ruolo', 'role', d.role)}${
+      body.innerHTML = `${target?.fresh && d.kind !== 'monster' ? `<label class="journal-field">Collega una scheda esistente<select id="journal-binding"><option value="">${tr(newJournalTitles[d.kind])}</option>${existing.map((entry) => `<option data-user-text value="${e(entry.id)}">${e(entry.name)}</option>`).join('')}</select></label>` : ''}<div class="journal-portrait-row"><div class="journal-portrait">${d.portrait && file(d.portrait) ? `<img src="${e(url(d.portrait))}" alt="${e(d.name)}">` : `<span>${icon(isCharacterKind(d.kind) ? (d.attitude === 'hostile' ? 'creature' : 'npc') : 'book')}</span>`}</div><div><span class="journal-muted">${isCharacterKind(d.kind) ? 'Ritratto del personaggio' : 'Immagine della scheda'}</span><div class="journal-portrait-actions">${d.portrait ? button('Mostra ai giocatori', 'portrait-present') : ''}${button(d.portrait ? 'Cambia immagine' : 'Carica immagine', 'portrait-upload', 'text-button')}${d.portrait ? button('Rimuovi immagine', 'portrait-remove', 'text-button') : ''}</div></div></div>${isCharacterKind(d.kind) ? `<label class="journal-checkbox"><input type="checkbox" name="showOnMap" ${d.showOnMap ? 'checked' : ''}>${tr('Mostra il pin sulla mappa dei giocatori')}</label><p class="journal-muted">${tr('Condivide solo un simbolo neutrale coperto dalla nebbia. Ritratto, atteggiamento, nome, statistiche e note restano privati. Vale per tutti i pin collegati a questa scheda.')}</p>` : ''}${area('Descrizione breve', 'description', d.description)}<div class="journal-grid">${input('Nome', 'name', d.name, 'text', 'required maxlength="200"')}<div class="journal-field"><span>Tipo</span><strong>${tr(journalKinds[d.kind])}</strong></div>${input('Ruolo', 'role', d.role)}<label class="journal-field"><span>Stato nel mondo</span><select name="status">${Object.entries(
+        worldStatuses,
+      )
+        .map(
+          ([id, label]) =>
+            `<option value="${id}" ${d.status === id ? 'selected' : ''}>${tr(label)}</option>`,
+        )
+        .join('')}</select></label>${
         isCharacterKind(d.kind)
           ? `<label class="journal-field">Atteggiamento verso il gruppo<select name="attitude">${Object.entries(
               attitudes,
@@ -418,9 +426,16 @@ export function createJournalDrawer(parent: HTMLElement, options: Options) {
         [input.name]: ['loot', 'cr'].includes(input.name) ? input.value : Number(input.value),
       });
     } else if (
-      ['name', 'description', 'role', 'alignment', 'personality', 'location', 'attitude'].includes(
-        input.name,
-      )
+      [
+        'name',
+        'description',
+        'role',
+        'alignment',
+        'personality',
+        'location',
+        'attitude',
+        'status',
+      ].includes(input.name)
     )
       Object.assign(draft, { [input.name]: input.value });
     // Keep focus and authored text while updating only the private heading.

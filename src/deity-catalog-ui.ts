@@ -2,17 +2,17 @@ import { readDeityCatalog } from './persistence/bestiary-store.ts';
 import { layoutDrawer, mountDrawer } from './drawer.ts';
 import { getLanguage, tr } from './i18n.ts';
 import { escapeHTML as e } from './model.ts';
-import { catalogCardHTML, catalogResultCount, catalogRow, catalogSearch } from './catalog-card.ts';
+import { catalogCardHTML, catalogResultCount, catalogRow } from './catalog-card.ts';
 import type { CatalogPresentation } from './catalog-card.ts';
 import { deityCard } from './deity-catalog.ts';
 import type { Deity, DeityCatalog } from './deity-catalog.ts';
 import { icon } from './ui.ts';
+import { DatabaseIndex } from './database-index.ts';
 
 const deityPortraits = import.meta.glob('./data/deities/*.png', {
-  eager: true,
   query: '?url',
   import: 'default',
-}) as Record<string, string>;
+}) as Record<string, () => Promise<string>>;
 
 export function createDeityCatalog(options: CatalogPresentation) {
   const dialog = document.createElement('dialog');
@@ -29,9 +29,22 @@ export function createDeityCatalog(options: CatalogPresentation) {
   const heading = (title: string) =>
     `<header class="dialog-heading"><h2>${e(tr(title))}</h2><button type="button" class="button" data-deity-action="stop" title="${e(tr('Chiudi scheda sulla TV'))}" ${options.isPresenting() ? '' : 'hidden'}>${e(tr('Chiudi scheda sulla TV'))}</button><button type="button" class="icon-button" data-deity-action="close" aria-label="${e(tr('Chiudi'))}" title="${e(tr('Chiudi'))}">${icon('close')}</button></header>`;
   const art = (deity?: Deity) => {
-    const portrait = deity?.image ? deityPortraits[`./data/deities/${deity.image}`] : undefined;
-    return `<span class="catalog-portrait deity-portrait" aria-hidden="true">${portrait ? `<img src="${portrait}" alt="" loading="lazy" decoding="async">` : '✦'}</span>`;
+    return `<span class="catalog-portrait deity-portrait" aria-hidden="true">${deity?.image || deity?.imageData ? `<img data-deity-image="${e(deity.id)}" ${deity.imageData ? `src="${e(deity.imageData)}"` : ''} alt="" loading="lazy" decoding="async">` : '✦'}</span>`;
   };
+  async function loadPortraits(entries: Deity[]) {
+    await Promise.all(
+      entries.map(async (deity) => {
+        if (!deity.image || deity.imageData) return;
+        const loader = deityPortraits[`./data/deities/${deity.image}`];
+        if (!loader) return;
+        const image = dialog.querySelector<HTMLImageElement>(
+          `[data-deity-image="${CSS.escape(deity.id)}"]`,
+        );
+        if (!image || image.src) return;
+        image.src = await loader();
+      }),
+    );
+  }
   function showList() {
     const entries = catalog?.entries ?? [];
     const options = (values: string[]) =>
@@ -47,14 +60,15 @@ export function createDeityCatalog(options: CatalogPresentation) {
     const alignment = dialog.querySelector<HTMLSelectElement>('#deity-alignment')!;
     const domain = dialog.querySelector<HTMLSelectElement>('#deity-domain')!;
     const results = dialog.querySelector<HTMLElement>('#deity-results')!;
+    const index = new DatabaseIndex(
+      entries,
+      (deity) => `${deity.name} ${deity.pantheon} ${deity.domains.join(' ')} ${deity.alignment}`,
+    );
     const update = () => {
-      const term = catalogSearch(search.value);
-      const found = entries
-        .filter(
+      const found = index
+        .search(
+          search.value,
           (d) =>
-            catalogSearch(`${d.name} ${d.pantheon} ${d.domains.join(' ')} ${d.alignment}`).includes(
-              term,
-            ) &&
             (!pantheon.value || d.pantheon === pantheon.value) &&
             (!alignment.value || d.alignment === alignment.value) &&
             (!domain.value || d.domains.includes(domain.value)),
@@ -63,6 +77,7 @@ export function createDeityCatalog(options: CatalogPresentation) {
       results.innerHTML = found.length
         ? `${catalogResultCount(found.length, tr('Risultati'))}<section class="catalog-results-group"><ul>${found.map((d) => catalogRow('data-deity-id', d.id, d.name, `${d.domains.join(', ')} · ${d.alignment}`, art(d))).join('')}</ul></section>`
         : `<p role="status">${tr('Nessuna divinità trovata.')}</p>`;
+      void loadPortraits(found);
     };
     search.addEventListener('input', update);
     for (const select of [pantheon, alignment, domain]) select.addEventListener('change', update);
@@ -80,6 +95,7 @@ export function createDeityCatalog(options: CatalogPresentation) {
     if (!selected) return;
     dialog.innerHTML = `${heading('Scheda divinità')}<article class="catalog-card"><header class="catalog-card-heading">${art(selected)}<div><h3>${e(selected.name)}</h3><span>${e(selected.pantheon)} · ${e(selected.alignment)}</span></div></header>${catalogCardHTML(deityCard(selected)).replace(/^<header[\s\S]*?<\/header>/, '')}</article><footer class="dialog-actions">${button('Torna ai risultati', 'list')}${button('Mostra scheda ai giocatori', 'present', 'primary')}</footer>`;
     layoutDrawer(dialog);
+    void loadPortraits([selected]);
   }
   dialog.addEventListener('click', (event) => {
     const action = (event.target as Element).closest<HTMLElement>('[data-deity-action]')?.dataset

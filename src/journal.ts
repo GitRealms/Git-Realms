@@ -8,6 +8,7 @@ import type {
   JournalKind,
   JournalOwner,
   JournalPatch,
+  WorldStatus,
   Marker,
   Pin,
 } from './types.ts';
@@ -26,6 +27,14 @@ export const newJournalTitles: Record<JournalKind, string> = {
   place: 'Nuovo luogo',
   item: 'Nuovo oggetto',
   event: 'Nuovo evento',
+};
+export const worldStatuses: Record<WorldStatus, string> = {
+  active: 'Attivo',
+  absent: 'Assente',
+  dead: 'Morto',
+  destroyed: 'Distrutto',
+  replaced: 'Sostituito',
+  unknown: 'Sconosciuto',
 };
 export const isCharacterKind = (kind: JournalKind) => kind === 'npc' || kind === 'monster';
 export const attitudes: Record<Attitude, { label: string; glyph: string; color: string }> = {
@@ -61,6 +70,7 @@ export function validJournalEntry(value: unknown): value is JournalEntry {
     e.materials.every((p) => safeAssetPath(p, 'handouts')) &&
     new Set(e.materials).size === e.materials.length &&
     (e.showOnMap === undefined || typeof e.showOnMap === 'boolean') &&
+    (e.status === undefined || Object.hasOwn(worldStatuses, e.status)) &&
     (e.portrait === undefined ||
       (safeAssetPath(e.portrait, 'handouts') && staticImage(e.portrait))) &&
     Array.isArray(e.links) &&
@@ -158,6 +168,7 @@ export function newJournalEntry(
     alignment: '',
     personality: '',
     location: '',
+    status: 'active',
     attitude: 'neutral',
     facts: [],
     materials: [],

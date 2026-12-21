@@ -13,6 +13,8 @@ import { campaignArchiveEntries } from '../src/campaign-archive.ts';
 import { loadFiles } from '../src/storage.ts';
 import { testSession } from './helpers/session.ts';
 import type { JournalPatch } from '../src/types.ts';
+import { starterBestiary } from '../src/bestiary.ts';
+import { diagnoseWorld } from '../src/world-diagnostics.ts';
 
 test('one private journal entry survives multiple map bindings; version 1 stays readable and unknown versions are rejected', () => {
   const s = testSession();
@@ -41,6 +43,42 @@ test('one private journal entry survives multiple map bindings; version 1 stays 
   assert.throws(() => parseCampaign(JSON.stringify({ ...c, version: 999 })));
   assert.equal(attitudes.neutral.color, '#76cfff');
   assert.equal(new Set(Object.values(attitudes).map((a) => a.glyph)).size, 3);
+});
+test('campaigns may carry a validated snapshot of catalog entries used on the map', () => {
+  const campaign = testSession().campaign;
+  const creature = starterBestiary().entries[0];
+  campaign.database = {
+    version: 1,
+    collections: [creature.collection!],
+    creatures: { [creature.id]: creature },
+  };
+  const parsed = parseCampaign(JSON.stringify(campaign));
+  assert.equal(parsed.database?.creatures[creature.id].name, creature.name);
+  assert.throws(() =>
+    parseCampaign(
+      JSON.stringify({
+        ...campaign,
+        database: { ...campaign.database, creatures: { bad: { ...creature, id: 'other' } } },
+      }),
+    ),
+  );
+});
+test('world diagnostics identify unplaced places, duplicate names and missing replacement links', () => {
+  const campaign = testSession().campaign;
+  campaign.journal = {
+    one: { ...newJournalEntry('one', 'place'), name: 'Daggerford' },
+    two: { ...newJournalEntry('two', 'place'), name: 'Daggerford', status: 'replaced' },
+  };
+  const diagnostics = diagnoseWorld(campaign);
+  assert.equal(diagnostics.filter((item) => item.kind === 'duplicate-name').length, 2);
+  assert.equal(
+    diagnostics.some((item) => item.kind === 'unplaced'),
+    true,
+  );
+  assert.equal(
+    diagnostics.some((item) => item.kind === 'replacement-without-link'),
+    true,
+  );
 });
 test('journal validation rejects malformed fields, unsafe paths, dangling references and duplicate facts', () => {
   const s = testSession();

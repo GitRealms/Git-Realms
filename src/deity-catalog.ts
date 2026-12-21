@@ -1,5 +1,6 @@
 import type { CatalogCard } from './catalog-card.ts';
 import { tr } from './i18n.ts';
+import { validPortrait } from './bestiary.ts';
 
 export interface Deity {
   id: string;
@@ -10,6 +11,8 @@ export interface Deity {
   domains: string[];
   symbol: string;
   image?: string;
+  /** Portable default artwork. The filename remains only as a legacy fallback. */
+  imageData?: string;
   cult: string;
   source: string;
   edition: string;
@@ -42,6 +45,8 @@ export function parseDeityCatalog(value: unknown): DeityCatalog {
         Array.isArray(d.domains) &&
         d.domains.every((x) => typeof x === 'string') &&
         typeof d.symbol === 'string' &&
+        (d.image === undefined || typeof d.image === 'string') &&
+        (d.imageData === undefined || validPortrait(d.imageData)) &&
         typeof d.cult === 'string' &&
         typeof d.source === 'string' &&
         typeof d.edition === 'string',

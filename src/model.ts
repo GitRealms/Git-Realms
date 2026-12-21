@@ -2,6 +2,7 @@ import { validateJournal } from './journal.ts';
 import { entityCollections, markerDefinitions, trapDetails } from './entities.ts';
 import { safeAssetPath } from './media-paths.ts';
 import { attachedTrap, doorDiscovered, isDoor, validComponents, validDoor } from './doors.ts';
+import { validBeast } from './bestiary.ts';
 // Schema 2 protects journal/PDF data from being rewritten by older readers.
 export const VERSION = 2;
 export const clone = <T>(value: T): T => structuredClone(value);
@@ -88,6 +89,28 @@ export function parseCampaign(text: string): Campaign {
     (data.curtain != null && typeof data.curtain !== 'boolean')
   )
     throw new Error('Metadati campagna non validi.');
+  if (data.database !== undefined) {
+    const database = data.database;
+    if (
+      !database ||
+      typeof database !== 'object' ||
+      Array.isArray(database) ||
+      database.version !== 1 ||
+      !Array.isArray(database.collections) ||
+      !database.collections.every(
+        (c: unknown) =>
+          c && typeof c === 'object' && typeof (c as { id?: unknown }).id === 'string',
+      ) ||
+      !database.creatures ||
+      typeof database.creatures !== 'object' ||
+      Array.isArray(database.creatures)
+    )
+      throw new Error('Snapshot del database campagna non valido.');
+    for (const [id, creature] of Object.entries(database.creatures)) {
+      if (id !== (creature as { id?: unknown })?.id || !validBeast(creature))
+        throw new Error('Creatura non valida nello snapshot del database campagna.');
+    }
+  }
   for (const [id, m] of Object.entries(data.maps) as [string, MapState][]) {
     if (
       ['__proto__', 'constructor', 'prototype'].includes(id) ||
