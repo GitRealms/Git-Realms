@@ -1,9 +1,32 @@
-import { parseCampaign } from '../model.ts';
 import { journalAssets } from '../../features/journal/journal.ts';
 import { loadFiles } from '../../persistence/storage.ts';
+import type { JournalEntry } from '../../domain/types.ts';
 
-// The public demo is a normal campaign: metadata, original maps and saved fog.
-// Keep it aligned with the mixed Valdombra scene shown on the project website.
+const bundledCampaign = async (folder: string, name: string, requiredFiles: readonly string[]) => {
+  const entries = await Promise.all(
+    requiredFiles.map(async (path): Promise<[string, Blob]> => {
+      const response = await fetch(`./assets/${folder}/${path}`);
+      if (!response.ok) throw new Error('Mappa dimostrativa non disponibile.');
+      return [path, await response.blob()];
+    }),
+  );
+  const files = new Map(entries);
+  const metadata = JSON.parse(await files.get('campaign.json')!.text()) as {
+    journal?: Record<string, JournalEntry>;
+  };
+  const media = new Set(Object.values(metadata.journal || {}).flatMap(journalAssets));
+  await Promise.all(
+    [...media].map(async (path) => {
+      const response = await fetch(`./assets/${folder}/${path}`);
+      if (!response.ok) throw new Error('Materiale della scheda non trovato.');
+      files.set(path, await response.blob());
+    }),
+  );
+  const session = await loadFiles(files, name);
+  session.demo = true;
+  return session;
+};
+
 const demoFiles = [
   'campaign.json',
   'maps/01_santuario_day.png',
@@ -11,25 +34,10 @@ const demoFiles = [
   'state/demo.png',
 ] as const;
 
-export async function demoSession() {
-  const entries = await Promise.all(
-    demoFiles.map(async (path): Promise<[string, Blob]> => {
-      const response = await fetch(`./assets/demo/${path}`);
-      if (!response.ok) throw new Error('Mappa dimostrativa non disponibile.');
-      return [path, await response.blob()];
-    }),
-  );
-  const files = new Map(entries);
-  const metadata = parseCampaign(await files.get('campaign.json')!.text());
-  const media = new Set(Object.values(metadata.journal || {}).flatMap(journalAssets));
-  await Promise.all(
-    [...media].map(async (path) => {
-      const response = await fetch(`./assets/demo/${path}`);
-      if (!response.ok) throw new Error('Materiale della scheda non trovato.');
-      files.set(path, await response.blob());
-    }),
-  );
-  const session = await loadFiles(files, 'Le rovine di Valdombra');
-  session.demo = true;
-  return session;
-}
+// The public demo is a normal campaign: metadata, original maps and saved fog.
+export const demoSession = () => bundledCampaign('demo', 'Le rovine di Valdombra', demoFiles);
+
+// A smaller original scenario used by the first-session guide. It is intentionally
+// separate from the marketing demo and from every personal campaign.
+export const firstSession = () =>
+  bundledCampaign('onboarding', 'La lanterna di Brumavia', ['campaign.json', 'maps/01_piazza.svg']);

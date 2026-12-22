@@ -92,7 +92,7 @@ import {
   tools,
   onDialogLeave,
 } from './ui/ui.ts';
-import { demoSession } from './domain/campaign/demo.ts';
+import { demoSession, firstSession } from './domain/campaign/demo.ts';
 import { discoverCampaigns, discoverImported } from './shared/library.ts';
 import { History } from './features/maps/history.ts';
 import { mapBrowserHTML, mountMapBrowser } from './features/maps/map-browser.ts';
@@ -1716,7 +1716,7 @@ async function bootMaster() {
     }
     dialog(
       'La tua campagna, sempre tua',
-      `<div class="menu-choices">${button(`${icon('plus')} Nuova campagna`, 'new-campaign')}${button(`${icon('folder')} Campagne nel browser`, 'local-campaigns')}${button(`${icon('folder')} Cambia cartella sorgente`, 'pick-source')}${source ? button(`${icon('folder')} Campagne nella sorgente`, 'library') : ''}${button(`${icon('book')} Mondo, campagna e sessione`, 'context')}${button(`${icon('download')} Esporta campagna completa (.zip)`, 'export')}${button(`${icon('download')} Esporta solo metadati (.json)`, 'export-json')}${button(`${icon('book')} Diagnostica mondo`, 'world-diagnostics')}${button(`${icon('grid')} Regola griglia`, 'grid-settings')}${button(`${icon('ruler')} Scala fisica TV`, 'table-settings')}${button(`${icon('grid')} Calibra griglia della mappa`, 'calibrate')}${button(`${icon('grid')} ${map().grid.visible ? 'Nascondi' : 'Mostra'} griglia`, 'grid')}${pendingHandle ? button(`${icon('folder')} Ricollega cartella campagna`, 'reconnect') : ''}${button(`${icon('map')} Riapri campagna dimostrativa`, 'demo')}</div><p class="file-warning">${session.handle ? 'Accesso diretto alla cartella attivo: il disco è la fonte autorevole. I salvataggi sono pronti per Git quando compare «Salvato su disco».' : 'Stai lavorando su un backup locale del browser, non sulla fonte autorevole. Collega una cartella su disco oppure esporta lo ZIP e usalo come nuova cartella campagna.'}</p>`,
+      `<div class="menu-choices">${button(`${icon('plus')} Nuova campagna`, 'new-campaign')}${button(`${icon('sparkle')} Prima sessione guidata`, 'guided-demo')}${button(`${icon('folder')} Campagne nel browser`, 'local-campaigns')}${button(`${icon('folder')} Cambia cartella sorgente`, 'pick-source')}${source ? button(`${icon('folder')} Campagne nella sorgente`, 'library') : ''}${button(`${icon('book')} Mondo, campagna e sessione`, 'context')}${button(`${icon('download')} Esporta campagna completa (.zip)`, 'export')}${button(`${icon('download')} Esporta solo metadati (.json)`, 'export-json')}${button(`${icon('book')} Diagnostica mondo`, 'world-diagnostics')}${button(`${icon('grid')} Regola griglia`, 'grid-settings')}${button(`${icon('ruler')} Scala fisica TV`, 'table-settings')}${button(`${icon('grid')} Calibra griglia della mappa`, 'calibrate')}${button(`${icon('grid')} ${map().grid.visible ? 'Nascondi' : 'Mostra'} griglia`, 'grid')}${pendingHandle ? button(`${icon('folder')} Ricollega cartella campagna`, 'reconnect') : ''}${button(`${icon('map')} Riapri campagna dimostrativa`, 'demo')}</div><p class="file-warning">${session.handle ? 'Accesso diretto alla cartella attivo: il disco è la fonte autorevole. I salvataggi sono pronti per Git quando compare «Salvato su disco».' : 'Stai lavorando su un backup locale del browser, non sulla fonte autorevole. Collega una cartella su disco oppure esporta lo ZIP e usalo come nuova cartella campagna.'}</p>`,
       button('Chiudi', 'close-modal'),
     );
   }
@@ -2087,6 +2087,14 @@ async function bootMaster() {
       modal.close();
       toast('Campagna dimostrativa caricata.');
     },
+    'guided-demo': async () => {
+      await save.flush();
+      await switchSession(await firstSession());
+      modal.close();
+      toast(
+        'Prima sessione guidata caricata. Apri gli appunti della mappa per seguire i passaggi.',
+      );
+    },
     reconnect: async () => {
       if (!pendingHandle) return;
       const permission = await pendingHandle.requestPermission({ mode: 'readwrite' });
@@ -2144,6 +2152,7 @@ async function bootMaster() {
         'pick-source',
         'library',
         'demo',
+        'guided-demo',
         'help',
         'close-modal',
         'campaign-menu',
@@ -2166,6 +2175,7 @@ async function bootMaster() {
         'sidebar',
         'import-maps',
         'demo',
+        'guided-demo',
       ].includes(node.dataset.action)
     ) {
       const action = actions[node.dataset.action];

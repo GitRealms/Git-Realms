@@ -19,6 +19,12 @@ Open **http://localhost:5173**. Switch **IT / EN** in the top bar. The interface
 
 The demo uses the **Ruins of Valdombra**, the same mixed day/night map shown on the website: an outdoor courtyard, dungeon and caves, oriented doors, secret passages, a trapped door and explored areas. It is a regular campaign in `public/assets/demo/`, with metadata, original maps and a fog PNG. It contains no personal campaign data. Choose **⋯ → Reopen demo campaign** to start with the updated scene; existing browser copies are not automatically replaced.
 
+### First session guide
+
+For a complete first run, choose **First session guide** on the welcome screen or in the **Campaign** menu. It loads the original **The Brumavia Lantern** scenario: one map, one door, a goblin linked to the campaign database snapshot, private GM notes and a handout. Open the map elements, inspect the goblin from the GM window, open the Player window and show the board handout only with **Show to players**. The goblin stays private until you explicitly decide to share something.
+
+The session takes about 15–20 minutes and never uses or changes personal campaigns. Afterwards, create a real folder with **New campaign** or open an existing folder; disk remains the authoritative source, while the browser backup is local protection.
+
 For the installable offline build:
 
 ```sh

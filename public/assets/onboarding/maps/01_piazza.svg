@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="1024" viewBox="0 0 1536 1024">
+  <rect width="1536" height="1024" fill="#26352f"/>
+  <rect x="48" y="48" width="1440" height="928" rx="28" fill="#56634b" stroke="#b7c58a" stroke-width="8"/>
+  <path d="M80 700 C300 640 420 720 600 650 S920 580 1120 680 S1320 720 1460 650" fill="none" stroke="#788c91" stroke-width="90" opacity=".8"/>
+  <path d="M80 700 C300 640 420 720 600 650 S920 580 1120 680 S1320 720 1460 650" fill="none" stroke="#b9d1c5" stroke-width="8" opacity=".7"/>
+  <rect x="190" y="210" width="500" height="320" rx="18" fill="#b9a880" stroke="#e2d4ac" stroke-width="12"/>
+  <path d="M230 250h420v240H230z" fill="#85765f" stroke="#4b4c42" stroke-width="8"/>
+  <path d="M265 285h350v170H265z" fill="#5c6e5a" stroke="#c7c28f" stroke-width="6"/>
+  <rect x="900" y="190" width="390" height="270" rx="18" fill="#b9a880" stroke="#e2d4ac" stroke-width="12"/>
+  <path d="M940 230h310v190H940z" fill="#735e52" stroke="#4b403c" stroke-width="8"/>
+  <circle cx="795" cy="500" r="115" fill="#9bb3a0" stroke="#d7e3b5" stroke-width="12"/>
+  <circle cx="795" cy="500" r="78" fill="#5d8890" stroke="#c4e1d1" stroke-width="8"/>
+  <path d="M795 405v190M700 500h190" stroke="#d4ead6" stroke-width="6" opacity=".8"/>
+  <rect x="1080" y="720" width="270" height="150" rx="16" fill="#8f6c4b" stroke="#d8bb82" stroke-width="10"/>
+  <path d="M1110 760h210v70h-210z" fill="#c19d65"/>
+  <path d="M120 120h240M120 140h150" stroke="#d2e09a" stroke-width="6" opacity=".7"/>
+  <g fill="#d2e09a" font-family="sans-serif" font-size="30" font-weight="700">
+    <text x="250" y="180">CASA DELLE LANTERNE</text>
+    <text x="980" y="160">TORRE DELL’ACQUA</text>
+    <text x="700" y="680">FONTANA</text>
+    <text x="1110" y="910">PONTE</text>
+  </g>
+  <g fill="#d5e0b0" opacity=".65">
+    <circle cx="120" cy="300" r="8"/><circle cx="140" cy="330" r="8"/><circle cx="1360" cy="260" r="8"/>
+    <circle cx="1410" cy="300" r="8"/><circle cx="350" cy="820" r="8"/><circle cx="420" cy="850" r="8"/>
+  </g>
+</svg>
