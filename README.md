@@ -19,6 +19,12 @@ Apri **http://localhost:5173** e scegli la cartella sorgente delle tue campagne.
 
 La demo usa le **rovine di Valdombra**, la stessa mappa mista giorno/notte mostrata sul sito: cortile all’aperto, dungeon e caverne, porte orientate, passaggi segreti, una porta con trappola e aree già esplorate. È una campagna ordinaria in `public/assets/demo/`, con JSON, mappe originali e PNG della nebbia. Non contiene dati di campagne personali. Per ripartire dalla versione aggiornata usa **⋯ → Riapri campagna dimostrativa**; le copie già salvate nel browser non vengono sostituite automaticamente.
 
+### Prima sessione guidata
+
+Per un primo giro completo scegli **Prima sessione guidata** nella schermata iniziale oppure nel menu **Campagna**. Carica lo scenario originale **La lanterna di Brumavia**: una mappa, una porta, un goblin collegato allo snapshot del database, appunti privati del DM e un handout. Apri gli elementi della mappa, controlla il goblin dalla finestra Master, apri la finestra Player e mostra il materiale del tabellone soltanto con **Mostra ai giocatori**. Il goblin resta riservato finché non decidi esplicitamente cosa condividere.
+
+La sessione dura circa 15–20 minuti e non usa né modifica le campagne personali. Dopo la prova, puoi creare una cartella reale con **Nuova campagna** o aprire una cartella esistente; il salvataggio su disco resta la fonte autorevole, mentre il backup del browser è una protezione locale.
+
 Per la versione installabile e offline:
 
 ```sh

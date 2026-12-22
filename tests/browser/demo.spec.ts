@@ -94,3 +94,38 @@ test('public Valdombra demo matches the website scene, keeps secrets private and
   await expect(page.locator('[data-action=phase-toggle]')).toHaveAttribute('aria-checked', 'true');
   await context.setOffline(false);
 });
+
+test('first-session guide is an independent original scenario with database content and private notes', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/');
+  await page.locator('#welcome [data-action=guided-demo]').click();
+  await expect(page.locator('#campaign-name')).toHaveText('La lanterna di Brumavia');
+  await expect(page.locator('#map-select option:checked')).toHaveText('Piazza delle Lanterne');
+  await page.locator('[data-tab=entities]').click();
+  await page.locator('[data-entity=creatures][data-id=brumavia-goblin-pin]').click();
+  await expect(page.locator('#journal-name')).toHaveText('Goblin');
+  await expect(page.locator('#journal-body')).toContainText('già copiato dal database');
+
+  const player = await context.newPage();
+  await player.addInitScript(() => {
+    const channel = new BroadcastChannel('gitrealms-table-v1');
+    channel.onmessage = ({ data }) => {
+      if (data.state) (window as any).guidedPublicState = data.state;
+    };
+  });
+  await player.goto('/?view=player');
+  await expect
+    .poll(() => player.evaluate(() => JSON.stringify((window as any).guidedPublicState || {})))
+    .not.toContain('brumavia-goblin');
+  await expect(player.locator('#curtain')).toBeVisible();
+
+  await page.locator('[data-journal-action=close]').click();
+  await page.locator('[data-tab=notes]').click();
+  await page.locator('[data-entity=pins][data-id=brumavia-board-pin]').click();
+  await page.locator('[data-journal-tab=materials]').click();
+  await expect(page.locator('.journal-material')).toHaveCount(1);
+  await page.locator('.journal-material [data-journal-action^="present:"]').click();
+  await expect(player.locator('#player-handout img')).toBeVisible();
+});

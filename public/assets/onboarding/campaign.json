@@ -1,0 +1,276 @@
+{
+  "version": 2,
+  "name": "La lanterna di Brumavia",
+  "activeMap": "01_piazza",
+  "curtain": true,
+  "world": {
+    "id": "brumavia",
+    "name": "Brumavia",
+    "areaId": "piazza-delle-lanterne",
+    "areaName": "Piazza delle Lanterne"
+  },
+  "campaignWorld": {
+    "campaignId": "lanterna-di-brumavia",
+    "worldId": "brumavia",
+    "areaIds": [
+      "piazza-delle-lanterne"
+    ]
+  },
+  "dmJournal": "## Prima sessione guidata\n\n1. Apri **Mondo e sessione** per vedere il contesto.\n2. Rivela la fontana con lo strumento nebbia.\n3. Mostra l’avviso dalla scheda della bacheca.\n4. Apri il catalogo creature e cerca il Goblin: questo esempio contiene già una copia collegata al database.\n5. Apri Schermo Player e verifica che la nota privata e il goblin non siano visibili.\n6. Salva, esporta lo ZIP e riaprilo per provare la portabilità.",
+  "sessions": [
+    {
+      "id": "brumavia-sessione-1",
+      "title": "La lanterna scomparsa",
+      "number": 1,
+      "placeId": "piazza-delle-lanterne",
+      "notes": "Una prova breve: trovare la lanterna, parlare con Nera e decidere se fidarsi delle impronte."
+    }
+  ],
+  "activeSessionId": "brumavia-sessione-1",
+  "database": {
+    "version": 1,
+    "collections": [
+      {
+        "id": "DND-2014-Starter",
+        "name": "D&D 2014 · Starter",
+        "edition": "2014",
+        "version": "0.2.0"
+      }
+    ],
+    "creatures": {
+      "srd51-goblin": {
+        "id": "srd51-goblin",
+        "name": "Goblin",
+        "englishName": "Goblin",
+        "category": "humanoid",
+        "cr": "1/4",
+        "ac": 15,
+        "hp": 7,
+        "description": "Small humanoid, neutral evil",
+        "descriptionIt": "Umanoide Piccolo, neutrale malvagio.",
+        "notes": "Fugge se resta solo. Preferisce nascondersi e usare il vicolo.",
+        "source": "SRD 5.1 · CC BY 4.0",
+        "incomplete": false,
+        "collection": {
+          "id": "DND-2014-Starter",
+          "name": "D&D 2014 · Starter",
+          "edition": "2014",
+          "version": "0.2.0"
+        }
+      }
+    }
+  },
+  "maps": {
+    "01_piazza": {
+      "title": "Piazza delle Lanterne",
+      "sources": {
+        "day": "maps/01_piazza.svg"
+      },
+      "phase": "day",
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      },
+      "rotation": 0,
+      "playerView": {
+        "locked": false,
+        "viewport": {
+          "x": 0,
+          "y": 0,
+          "zoom": 1
+        },
+        "table": {
+          "enabled": false,
+          "pixelsPerMm": 4,
+          "squareMm": 25
+        }
+      },
+      "grid": {
+        "pixels": 64,
+        "meters": 1.5,
+        "visible": false,
+        "offsetX": 0,
+        "offsetY": 0,
+        "color": "#d2e09a",
+        "opacity": 0.3
+      },
+      "fogFile": "state/01_piazza_fow.png",
+      "fogInitialized": false,
+      "doors": [
+        {
+          "id": "brumavia-door",
+          "x": 0.45,
+          "y": 0.21,
+          "name": "Porta della Casa delle Lanterne",
+          "type": "normal",
+          "open": false,
+          "requirement": "",
+          "geometry": {
+            "width": 0.04,
+            "angle": 0
+          },
+          "leaves": 1,
+          "hinge": "start",
+          "swing": 1,
+          "discovered": true
+        }
+      ],
+      "creatures": [
+        {
+          "id": "brumavia-goblin-pin",
+          "x": 0.76,
+          "y": 0.67,
+          "journalId": "brumavia-goblin",
+          "name": "Goblin",
+          "notes": "Si nasconde vicino al ponte.",
+          "ac": 15,
+          "hp": 7,
+          "maxHp": 7,
+          "loot": "Lanterna di ottone",
+          "visible": false,
+          "defeated": false
+        }
+      ],
+      "markers": [],
+      "pins": [
+        {
+          "id": "brumavia-fountain-pin",
+          "x": 0.52,
+          "y": 0.49,
+          "number": 1,
+          "title": "La fontana",
+          "notes": "Rivela qui la nebbia quando il gruppo arriva.",
+          "journalId": "brumavia-fountain"
+        },
+        {
+          "id": "brumavia-board-pin",
+          "x": 0.29,
+          "y": 0.35,
+          "number": 2,
+          "title": "La bacheca",
+          "notes": "La scheda contiene l’avviso da mostrare ai giocatori.",
+          "journalId": "brumavia-board"
+        },
+        {
+          "id": "brumavia-nera-pin",
+          "x": 0.35,
+          "y": 0.42,
+          "number": 3,
+          "title": "Nera, custode delle lanterne",
+          "notes": "Sa che qualcuno è passato dal ponte.",
+          "journalId": "brumavia-nera"
+        }
+      ],
+      "spells": [],
+      "rooms": [],
+      "effects": [],
+      "notes": "## La lanterna scomparsa\n\nBrumavia ha perso la lanterna che illumina la fontana. Il gruppo può interrogare Nera, leggere l’avviso e seguire le impronte fino al ponte.\n\n**Prova guidata**\n- Rivela la fontana.\n- Apri la scheda della bacheca e mostra l’avviso.\n- Consulta il Goblin nel database della campagna.\n- Oscura di nuovo la mappa prima di chiudere la sessione.\n\nLe note e le creature sono private del Master finché non scegli di mostrarle.",
+      "atmosphere": false
+    }
+  },
+  "journal": {
+    "brumavia-fountain": {
+      "id": "brumavia-fountain",
+      "kind": "place",
+      "name": "La fontana",
+      "description": "Una vasca di pietra al centro della piazza. L’acqua riflette una luce calda anche quando la lanterna non c’è.",
+      "role": "Punto di ritrovo",
+      "alignment": "",
+      "personality": "",
+      "location": "Piazza delle Lanterne",
+      "attitude": "neutral",
+      "facts": [
+        {
+          "id": "brumavia-fountain-fact-0",
+          "text": "Le impronte terminano vicino alla grata del ponte."
+        }
+      ],
+      "materials": [],
+      "links": [
+        {
+          "id": "brumavia-board",
+          "reason": "L’avviso indica la fontana."
+        }
+      ]
+    },
+    "brumavia-board": {
+      "id": "brumavia-board",
+      "kind": "place",
+      "name": "La bacheca",
+      "description": "Una bacheca di legno davanti alla Casa delle Lanterne.",
+      "role": "Informazioni pubbliche",
+      "alignment": "",
+      "personality": "",
+      "location": "Piazza delle Lanterne",
+      "attitude": "neutral",
+      "facts": [],
+      "materials": [
+        "handouts/avviso_della_lanterna.svg"
+      ],
+      "links": [
+        {
+          "id": "brumavia-nera",
+          "reason": "Nera conosce il borgomastro."
+        }
+      ]
+    },
+    "brumavia-nera": {
+      "id": "brumavia-nera",
+      "kind": "npc",
+      "name": "Nera, custode delle lanterne",
+      "description": "Una donna pratica con un grembiule pieno di fuliggine e un mazzo di chiavi.",
+      "role": "Custode della Casa delle Lanterne",
+      "alignment": "neutrale",
+      "personality": "",
+      "location": "Casa delle Lanterne",
+      "attitude": "friendly",
+      "facts": [
+        {
+          "id": "brumavia-nera-fact-0",
+          "text": "Ha sentito un rumore metallico vicino al ponte dopo il tramonto."
+        }
+      ],
+      "materials": [],
+      "links": [
+        {
+          "id": "brumavia-board",
+          "reason": "Ha affisso l’avviso."
+        }
+      ]
+    },
+    "brumavia-goblin": {
+      "id": "brumavia-goblin",
+      "kind": "monster",
+      "name": "Goblin",
+      "description": "Un goblin SRD già copiato dal database della campagna.",
+      "role": "humanoid",
+      "alignment": "neutral evil",
+      "personality": "Fugge se resta solo. Preferisce nascondersi e usare il vicolo.\n\nCollection: D&D 2014 · Starter · v0.2.0\n\nSRD 5.1 · CC BY 4.0",
+      "location": "Vicino al ponte",
+      "attitude": "hostile",
+      "facts": [
+        {
+          "id": "brumavia-goblin-fact-0",
+          "text": "Tiene con sé la lanterna di ottone."
+        }
+      ],
+      "materials": [],
+      "links": [
+        {
+          "id": "brumavia-fountain",
+          "reason": "Ha portato via la lanterna."
+        }
+      ],
+      "stats": {
+        "ac": 15,
+        "hp": 7,
+        "maxHp": 7,
+        "loot": "Lanterna di ottone",
+        "defeated": false,
+        "cr": "1/4"
+      }
+    }
+  }
+}
+
