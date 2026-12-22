@@ -5,7 +5,7 @@ test('Master panels stay inside the viewport across laptop, narrow and short win
 }) => {
   await page.goto('/');
   await page.locator('#welcome [data-action=demo]').click();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve) => {
       const request = indexedDB.open('gitrealms-local');
@@ -26,7 +26,7 @@ test('Master panels stay inside the viewport across laptop, narrow and short win
     db.close();
   });
   await page.reload();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   const failures: unknown[] = [];
   for (const [width, height] of [
     [1512, 745],

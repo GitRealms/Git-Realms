@@ -14,11 +14,11 @@ const letter = Buffer.from(
 async function ready(page: Page) {
   await page.goto('/');
   await page.locator('#welcome [data-action=demo]').click();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
 }
 async function saved(page: Page) {
   await campaignAction(page, 'save');
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   return page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve) => {
       const r = indexedDB.open('gitrealms-local');
@@ -74,7 +74,7 @@ async function dropSvg(page: Page, x = 0.25, y = 0.25) {
     .dispatchEvent('drop', { dataTransfer: transfer, clientX: p.x, clientY: p.y });
   await transfer.dispose();
   await expect(page.locator('.animated-effect')).toHaveCount(1);
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
 }
 function zipEntries(buffer: Buffer) {
   const entries = new Map<string, Buffer>();
@@ -148,7 +148,7 @@ test('handout preview is private, presentation reconnects and returns to the exa
   });
   await context.setOffline(true);
   await page.reload();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   await page.locator('.rail [data-action=media]').click();
   await page.locator('.media-card').click();
   await page.locator('#media-present').click();
@@ -427,7 +427,7 @@ test('gallery deletion confirms, stops a presented image and persists to cache a
     ),
   ).toBe(false);
   await page.reload();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   await page.locator('.rail [data-action=media]').click();
   await expect(page.locator('.media-card')).toHaveCount(0);
 });
@@ -490,7 +490,7 @@ test('new effects accept SVG only, support CSS animation, and protect assets use
   await dismiss(page);
   await saved(page);
   await page.reload();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   await page.locator('.rail [data-action=media]').click();
   await page.locator('[data-media-mode=effects]').click();
   await page.locator('.media-card').click();

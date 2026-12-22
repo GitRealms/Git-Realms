@@ -4,7 +4,7 @@ import { dismiss } from './fixtures.ts';
 async function ready(page: Page) {
   await page.goto('/');
   await page.locator('#welcome [data-action=demo]').click();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
 }
 async function point(page: Page, x: number, y: number, player = false) {
   const rect = (await page.locator('#stage canvas').boundingBox())!;
@@ -35,7 +35,7 @@ async function pixel(page: Page, x: number, y: number) {
 }
 async function cachedMap(page: Page) {
   await campaignAction(page, 'save');
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   return page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve) => {
       const r = indexedDB.open('gitrealms-local');
@@ -140,7 +140,7 @@ test('fog polygons reveal and cover pixels only on completion, create no rooms a
   await expect(player.locator('#curtain')).toBeHidden();
   await expect.poll(() => pixel(player, 0.25, 0.27)).not.toBe('0,0,0');
   await page.reload();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   expect((await cachedMap(page)).rooms).toHaveLength(0);
 });
 
@@ -178,7 +178,7 @@ test('fog method cancels drafts, validates polygons, retains brush settings and 
     db.close();
   });
   await page.reload();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   await page.locator('[data-tab=entities]').click();
   await expect(page.locator('[data-room-id]')).toHaveCount(0);
   const p = await point(page, 0.25, 0.27);
@@ -320,7 +320,7 @@ test('grid preview is cancellable, settings persist, camera freeze and physical 
   await page.locator('[data-action=zoom-in]').click();
   expect((await player.locator('#stage').screenshot()).equals(scaled)).toBe(true);
   await page.reload();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   expect((await cachedMap(page)).playerView.table.enabled).toBe(true);
   await page.locator('[data-action=player-lock]').click();
   expect((await cachedMap(page)).playerView.table.enabled).toBe(false);

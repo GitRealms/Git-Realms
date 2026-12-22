@@ -64,6 +64,7 @@ import {
   clamp,
   clone,
   escapeHTML as e,
+  activeSession,
   markdown,
   playerState,
   uid,
@@ -104,6 +105,7 @@ import {
 } from './features/media/media.ts';
 import type { MediaMode } from './features/media/media.ts';
 import { newCampaignWizard } from './domain/campaign/campaign-wizard.ts';
+import { selectSession, upsertSession } from './domain/campaign/campaign-context.ts';
 import { mapImportDialog } from './features/maps/map-import.ts';
 import { getLanguage, installTranslations, tr } from './ui/i18n.ts';
 import { manualContent } from './ui/manual.ts';
@@ -379,6 +381,7 @@ async function bootMaster() {
     },
     present: presentImage,
     sceneNotes: () => setTab('notes'),
+    dmDiary: openDmJournal,
     chooseItem: (pick) => getBestiary().then((ui) => ui.openItems(pick)),
     bestiary: () => {
       void getBestiary()
@@ -533,7 +536,7 @@ async function bootMaster() {
       dirty: 'Modifiche da salvare',
       saving: 'Salvataggio in corso…',
       disk: 'Salvato su disco',
-      local: 'Salvato nel browser',
+      local: 'Backup locale del browser',
       error: 'Salvataggio non riuscito',
     };
     node.innerHTML = `${icon(status === 'disk' || status === 'local' ? 'check' : status === 'error' ? 'marker' : 'save')} ${labels[status]}`;
@@ -541,7 +544,7 @@ async function bootMaster() {
       error instanceof Error
         ? error.message
         : status === 'local'
-          ? 'Per salvare su disco, apri la cartella campagna. Puoi anche esportare i file.'
+          ? 'Il lavoro è protetto nel browser, ma la fonte autorevole resta una cartella su disco. Collega la cartella o esporta la campagna.'
           : '';
     if (error) report(error);
   }
@@ -706,7 +709,7 @@ async function bootMaster() {
     delete $('#campaign-name').dataset.i18n;
     $('#campaign-name').textContent = campaign.name;
     const world = campaign.world;
-    const sessionTitle = campaign.session?.title;
+    const sessionTitle = activeSession(campaign)?.title;
     $('#source-label').textContent = world
       ? [world.name, world.areaName, sessionTitle].filter(Boolean).join(' · ')
       : 'IL TAVOLO DEL MASTER';
@@ -768,6 +771,14 @@ async function bootMaster() {
     $('[data-action="curtain"]').setAttribute(
       'aria-label',
       campaign.curtain ? 'Riapri TV' : 'Oscura TV',
+    );
+  }
+  function openDmJournal() {
+    dialog(
+      'Diario del DM',
+      `<p class="dialog-copy">Annotazioni private della campagna, indipendenti dalle note delle singole mappe.</p><label class="journal-field"><span>Diario del DM</span><textarea id="dm-journal" rows="18" maxlength="200000" placeholder="Scrivi qui il contesto, le decisioni e gli appunti della campagna…">${e(campaign.dmJournal || '')}</textarea></label>`,
+      `${button('Annulla', 'close-modal')}${button('Salva diario', 'save-dm-journal', 'primary')}`,
+      true,
     );
   }
 
@@ -1201,6 +1212,10 @@ async function bootMaster() {
     }
     save.dirty();
     await save.flush();
+    if (next.recoveredFromBackup)
+      toast(
+        'Campagna recuperata dal backup. Il prossimo salvataggio sostituirà il file danneggiato.',
+      );
   }
   function createCampaign() {
     newCampaignWizard({
@@ -1229,7 +1244,7 @@ async function bootMaster() {
           toast(
             next.handle
               ? 'Campagna creata e salvata su disco.'
-              : 'Campagna creata nel browser. Puoi esportarla come ZIP.',
+              : 'Campagna creata come backup locale del browser. Puoi esportarla come ZIP.',
           );
       },
     });
@@ -1240,8 +1255,8 @@ async function bootMaster() {
     dialog(
       'Campagne nel browser',
       entries.length
-        ? `<div class="library-list">${entries.map((entry) => `<button type="button" class="library-choice" data-local-campaign="${e(entry.id)}">${icon('folder')}<span><strong data-user-text>${e(entry.name)}</strong><small data-i18n>Salvata nel browser</small></span></button>`).join('')}</div>`
-        : '<p class="empty-state">Nessuna campagna salvata nel browser.</p>',
+        ? `<div class="library-list">${entries.map((entry) => `<button type="button" class="library-choice" data-local-campaign="${e(entry.id)}">${icon('folder')}<span><strong data-user-text>${e(entry.name)}</strong><small data-i18n>Backup locale del browser</small></span></button>`).join('')}</div>`
+        : '<p class="empty-state">Nessun backup di campagna nel browser.</p>',
       `${button('Nuova campagna', 'new-campaign')}${button('Chiudi', 'close-modal')}`,
     );
     modal.querySelectorAll<HTMLButtonElement>('[data-local-campaign]').forEach((node) =>
@@ -1701,14 +1716,14 @@ async function bootMaster() {
     }
     dialog(
       'La tua campagna, sempre tua',
-      `<div class="menu-choices">${button(`${icon('plus')} Nuova campagna`, 'new-campaign')}${button(`${icon('folder')} Campagne nel browser`, 'local-campaigns')}${button(`${icon('folder')} Cambia cartella sorgente`, 'pick-source')}${source ? button(`${icon('folder')} Campagne nella sorgente`, 'library') : ''}${button(`${icon('book')} Mondo, campagna e sessione`, 'context')}${button(`${icon('download')} Esporta campagna completa (.zip)`, 'export')}${button(`${icon('download')} Esporta solo metadati (.json)`, 'export-json')}${button(`${icon('book')} Diagnostica mondo`, 'world-diagnostics')}${button(`${icon('grid')} Regola griglia`, 'grid-settings')}${button(`${icon('ruler')} Scala fisica TV`, 'table-settings')}${button(`${icon('grid')} Calibra griglia della mappa`, 'calibrate')}${button(`${icon('grid')} ${map().grid.visible ? 'Nascondi' : 'Mostra'} griglia`, 'grid')}${pendingHandle ? button(`${icon('folder')} Ricollega cartella campagna`, 'reconnect') : ''}${button(`${icon('map')} Riapri campagna dimostrativa`, 'demo')}</div><p class="file-warning">${session.handle ? 'Accesso diretto alla cartella attivo. I salvataggi sono pronti per Git quando compare «Salvato su disco».' : 'Stai lavorando sulla copia nel browser. Esporta lo ZIP per conservare metadati e nebbia PNG. Estrai i file nella cartella originale prima di riaprirla.'}</p>`,
+      `<div class="menu-choices">${button(`${icon('plus')} Nuova campagna`, 'new-campaign')}${button(`${icon('folder')} Campagne nel browser`, 'local-campaigns')}${button(`${icon('folder')} Cambia cartella sorgente`, 'pick-source')}${source ? button(`${icon('folder')} Campagne nella sorgente`, 'library') : ''}${button(`${icon('book')} Mondo, campagna e sessione`, 'context')}${button(`${icon('download')} Esporta campagna completa (.zip)`, 'export')}${button(`${icon('download')} Esporta solo metadati (.json)`, 'export-json')}${button(`${icon('book')} Diagnostica mondo`, 'world-diagnostics')}${button(`${icon('grid')} Regola griglia`, 'grid-settings')}${button(`${icon('ruler')} Scala fisica TV`, 'table-settings')}${button(`${icon('grid')} Calibra griglia della mappa`, 'calibrate')}${button(`${icon('grid')} ${map().grid.visible ? 'Nascondi' : 'Mostra'} griglia`, 'grid')}${pendingHandle ? button(`${icon('folder')} Ricollega cartella campagna`, 'reconnect') : ''}${button(`${icon('map')} Riapri campagna dimostrativa`, 'demo')}</div><p class="file-warning">${session.handle ? 'Accesso diretto alla cartella attivo: il disco è la fonte autorevole. I salvataggi sono pronti per Git quando compare «Salvato su disco».' : 'Stai lavorando su un backup locale del browser, non sulla fonte autorevole. Collega una cartella su disco oppure esporta lo ZIP e usalo come nuova cartella campagna.'}</p>`,
       button('Chiudi', 'close-modal'),
     );
   }
 
   function contextDialog() {
     const world = campaign.world;
-    const sessionContext = campaign.session;
+    const sessionContext = activeSession(campaign);
     const sessions = campaign.sessions || (sessionContext ? [sessionContext] : []);
     const sessionList = sessions.length
       ? `<div class="session-list"><strong>Sessioni della campagna</strong>${sessions
@@ -1774,7 +1789,8 @@ async function bootMaster() {
         (item) => item.id === requestedSessionId,
       );
       if (!selectedSession) return;
-      campaign.session = selectedSession;
+      selectSession(campaign, selectedSession.id);
+      save.dirty();
       renderHeader();
       contextDialog();
     },
@@ -1791,8 +1807,7 @@ async function bootMaster() {
         ...(read('#new-session-place') ? { placeId: read('#new-session-place') } : {}),
         ...(read('#new-session-notes') ? { notes: read('#new-session-notes') } : {}),
       };
-      campaign.sessions = [...(campaign.sessions || []), created];
-      campaign.session = created;
+      upsertSession(campaign, created);
       renderHeader();
       save.dirty();
       save.flush().catch(report);
@@ -1822,9 +1837,11 @@ async function bootMaster() {
       campaign.world = worldName ? { id: worldId, name: worldName, areaId, areaName } : undefined;
       campaign.campaignWorld =
         campaignId && worldId ? { campaignId, worldId, areaIds: [areaId] } : undefined;
+      const currentSessionId =
+        campaign.activeSessionId || campaign.session?.id || `session-${sessionNumber || '1'}`;
       campaign.session = sessionTitle
         ? {
-            id: `session-${sessionNumber || '1'}`,
+            id: currentSessionId,
             title: sessionTitle,
             ...(sessionNumber ? { number: Number(sessionNumber) } : {}),
             ...(sessionDate ? { date: sessionDate } : {}),
@@ -1832,12 +1849,7 @@ async function bootMaster() {
             ...(sessionNotes ? { notes: sessionNotes } : {}),
           }
         : undefined;
-      if (campaign.session) {
-        campaign.sessions = [
-          ...(campaign.sessions || []).filter((item) => item.id !== campaign.session!.id),
-          campaign.session,
-        ];
-      }
+      if (campaign.session) upsertSession(campaign, campaign.session);
       campaign.version = Math.max(campaign.version, 2);
       renderHeader();
       save.dirty();
@@ -1919,7 +1931,7 @@ async function bootMaster() {
       toast(
         session.handle
           ? 'Salvato su disco. Puoi fare il tuo commit.'
-          : 'Copia salvata nel browser. Dal menu ⋯ puoi esportare i file.',
+          : 'Backup locale aggiornato. Collega una cartella su disco o esporta la campagna.',
       );
     },
     player: async () => {
@@ -1992,6 +2004,12 @@ async function bootMaster() {
       selectEntity('markers', marker);
     },
     'close-modal': () => modal.close(),
+    'save-dm-journal': () => {
+      campaign.dmJournal = $<HTMLTextAreaElement>('#dm-journal').value;
+      save.dirty();
+      modal.close();
+      toast('Diario del DM salvato.');
+    },
     'close-popover': () => {
       $('#entity-popover').hidden = true;
       selected = null;
@@ -2005,6 +2023,7 @@ async function bootMaster() {
     bestiary: () => {
       void journal.guard(async () => (await getBestiary()).open()).catch(report);
     },
+    dmJournal: openDmJournal,
     'choose-monster': chooseMonster,
     'item-catalog': () => {
       void journal.guard(async () => (await getBestiary()).openItems()).catch(report);
@@ -2072,7 +2091,7 @@ async function bootMaster() {
       if (!pendingHandle) return;
       const permission = await pendingHandle.requestPermission({ mode: 'readwrite' });
       if (permission !== 'granted')
-        throw new Error('Accesso non concesso. La copia nel browser resta disponibile.');
+        throw new Error('Accesso non concesso. Il backup locale del browser resta disponibile.');
       await save.flush();
       const next = await readDirectory(pendingHandle);
       await switchSession(next);
@@ -2900,7 +2919,7 @@ async function bootMaster() {
     ]);
     source = savedSource;
     sourceLabel();
-    if (cached) {
+    if (cached && !cached.handle && !cached.reconnectHandle) {
       session = cached;
       session.localId ||= uid();
       pendingHandle = session.handle || session.reconnectHandle || null;
@@ -2914,6 +2933,11 @@ async function bootMaster() {
         );
       save.dirty();
       await save.flush();
+    } else if (cached) {
+      pendingHandle = cached.handle || cached.reconnectHandle || null;
+      toast(
+        'È disponibile un backup del browser, ma la campagna va riaperta dalla cartella su disco. Usa Apri campagna o Campagne nel browser per recuperarlo esplicitamente.',
+      );
     }
   } catch (error) {
     report(error);

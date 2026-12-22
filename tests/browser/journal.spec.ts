@@ -3,11 +3,11 @@ import { dismiss } from './fixtures.ts';
 async function ready(page: Page) {
   await page.goto('/');
   await page.locator('#welcome [data-action=demo]').click();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
 }
 async function cached(page: Page) {
   await page.locator('[data-action=save]').dispatchEvent('click');
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser', {
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser', {
     timeout: 15000,
   });
   return page.evaluate(async () => {
@@ -400,7 +400,7 @@ test('removing a profile preserves map pins and files, undo restores references,
     await navigator.serviceWorker.ready;
   });
   await page.reload();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   await context.setOffline(true);
   await page.reload();
   await npc(page);

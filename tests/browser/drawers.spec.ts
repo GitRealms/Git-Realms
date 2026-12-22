@@ -3,7 +3,7 @@ import { test, expect, campaignAction, chooseTool, type Page } from './fixtures.
 async function ready(page: Page) {
   await page.goto('/');
   await page.locator('#welcome [data-action=demo]').click();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
 }
 const rect = async (page: Page, selector: string) => {
   await expect(page.locator(selector)).toBeVisible();

@@ -43,7 +43,7 @@ test('English UI and manual persist, Player follows language, authored content s
   await expect(page.locator('#modal')).toContainText('Create or connect a campaign');
   await page.locator('[data-action=close-modal]').first().click();
   await createLocal(page, 'Nuova campagna');
-  await expect(page.locator('#save-status')).toContainText('Saved in browser');
+  await expect(page.locator('#save-status')).toContainText('Local browser backup');
   await expect(page.locator('#map-select option:checked')).toHaveText('Blank map');
   const first = await state(page);
   expect(first.curtain).toBe(true);
@@ -58,7 +58,7 @@ test('English UI and manual persist, Player follows language, authored content s
   await page.locator('#notes-editor').fill('Nuova campagna\n\nMappe\n\nPorta');
   await page.locator('[data-action=edit-notes]').click();
   await campaignAction(page, 'save');
-  await expect(page.locator('#save-status')).toContainText('Saved in browser');
+  await expect(page.locator('#save-status')).toContainText('Local browser backup');
   await page.locator('#language-select').selectOption('it');
   await expect(page.locator('#notes-preview')).toContainText('Nuova campagna');
   await expect(page.locator('#campaign-name')).toHaveText('Nuova campagna');
@@ -91,11 +91,46 @@ test('English UI and manual persist, Player follows language, authored content s
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   await context.setOffline(true);
   await page.reload();
-  await expect(page.locator('#save-status')).toContainText('Saved in browser');
+  await expect(page.locator('#save-status')).toContainText('Local browser backup');
   await expect(page.locator('#campaign-name')).toHaveText('Nuova campagna');
   await page.locator('[data-action=help]').first().click();
   await expect(page.locator('#modal')).toContainText('Create or connect a campaign');
   await context.setOffline(false);
+});
+
+test('campaign context stores multiple sessions and a separate DM diary', async ({ page }) => {
+  await page.goto('/');
+  await createLocal(page, 'Sessioni e diario');
+  await page.locator('[data-action=campaign-menu]').click();
+  await page.locator('#modal [data-action=context]').click();
+  await page.locator('[data-action=new-session]').click();
+  await page.locator('#new-session-title').fill('Arrivo a Daggerford');
+  await page.locator('#new-session-place').fill('daggerford:porta');
+  await page.locator('#new-session-notes').fill('Il gruppo entra in città.');
+  await page.locator('[data-action=create-session]').click();
+  await expect(page.locator('#modal')).toContainText('Arrivo a Daggerford');
+  await page.locator('[data-action=close-modal]').first().click();
+  await page.locator('[data-action=journal]').first().click();
+  await page.locator('[data-journal-action=dm-diary]').click();
+  await page.locator('#dm-journal').fill('Decisioni private del Master.');
+  await page.locator('[data-action=save-dm-journal]').click();
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
+  const saved = await page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve) => {
+      const request = indexedDB.open('gitrealms-local');
+      request.onsuccess = () => resolve(request.result);
+    });
+    const value = await new Promise<any>((resolve) => {
+      const request = database.transaction('session').objectStore('session').get('current');
+      request.onsuccess = () => resolve(request.result.campaign);
+    });
+    database.close();
+    return value;
+  });
+  expect(saved.sessions).toHaveLength(1);
+  expect(saved.sessions[0].title).toBe('Arrivo a Daggerford');
+  expect(saved.activeSessionId).toBe(saved.sessions[0].id);
+  expect(saved.dmJournal).toBe('Decisioni private del Master.');
 });
 
 test('new campaign writes complete folder, imports day/night and rejects collisions without touching the old campaign', async ({
@@ -164,6 +199,7 @@ test('new campaign writes complete folder, imports day/night and rejects collisi
   expect((await readDisk()).text).toBe(before.text);
   await page.locator('[data-action=close-modal]').first().click();
   await page.reload();
+  await campaignAction(page, 'open');
   await expect(page.locator('#campaign-name')).toHaveText('La cripta');
 });
 

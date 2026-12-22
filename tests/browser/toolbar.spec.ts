@@ -12,7 +12,7 @@ test('one compact map toolbar has action tooltips, a map count and a synchronize
 }) => {
   await page.goto('/');
   await page.locator('#welcome [data-action=demo]').click();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   await expect(page.locator('#map-count')).toHaveText('1');
   await expect(page.locator('#map-title, #map-caption, .map-heading, .master-badge')).toHaveCount(
     0,
@@ -74,7 +74,7 @@ test('creation tools live below media in the rail, separate pin and area menus a
 }) => {
   await page.goto('/');
   await page.locator('#welcome [data-action=demo]').click();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   await expect(page.locator('#stage .map-tools')).toHaveCount(0);
   const toolbar = page.locator('.rail .map-tools');
   await expect(toolbar).toBeVisible();
@@ -183,7 +183,7 @@ test('campaign and bestiary menus separate import, management and placement; lib
   ]);
   await page.keyboard.press('Escape');
   await page.locator('#welcome [data-action=demo]').click();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   await page.locator('#create-element').click();
   await page.locator('#create-menu [data-tool=monster]').click();
   await expect(page.locator('#bestiary-title')).toHaveText('Aggiungi creatura');
@@ -256,7 +256,7 @@ test('add creature offers bestiary choice or an independent map-only creature wi
 }) => {
   await page.goto('/');
   await page.locator('#welcome [data-action=demo]').click();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   await page.locator('#create-element').click();
   await page.locator('#create-menu [data-tool=monster]').click();
   await expect(page.locator('#bestiary-title')).toHaveText('Aggiungi creatura');
@@ -286,7 +286,7 @@ test('map clipboard preserves entity geometry and undo; Delete stays disabled du
 }) => {
   await page.goto('/');
   await page.locator('#welcome [data-action=demo]').click();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   await page.locator('#create-area').click();
   await page.locator('#create-area-menu [data-tool=spell]').click();
   const rect = (await page.locator('#stage canvas').boundingBox())!;
@@ -301,7 +301,7 @@ test('map clipboard preserves entity geometry and undo; Delete stays disabled du
   await page.keyboard.press('ControlOrMeta+v');
   const snapshot = async () => {
     await page.keyboard.press('ControlOrMeta+s');
-    await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+    await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
     return page.evaluate(async () => {
       const db = await new Promise<IDBDatabase>((resolve) => {
         const r = indexedDB.open('gitrealms-local');
@@ -427,7 +427,7 @@ test('personal library distinguishes collections, exports provenance and rejects
   await page.locator('[data-beast-action=close]').first().click();
   await page.reload();
   await page.locator('#welcome [data-action=demo]').click();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   await page.locator('#create-element').click();
   await page.locator('#create-menu [data-tool=monster]').click();
   await page.locator('#beast-collection').selectOption('test-2024');

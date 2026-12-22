@@ -20,13 +20,17 @@ const protocolVersion = '2025-03-26';
 const campaignPath = resolve(process.env.GITREALMS_CAMPAIGN || process.argv[2] || 'campaign.json');
 const fileMode = Boolean(process.env.GITREALMS_CAMPAIGN || process.argv[2]);
 const bridgePort = Number(process.env.GITREALMS_BRIDGE_PORT || 38765);
-const pending = new Map<string, { tool: string; arguments: Record<string, unknown> }>();
+const pending = new Map<
+  string,
+  { tool: string; arguments: Record<string, unknown>; createdAt: number }
+>();
 const responses = new Map<string, { result?: unknown; error?: string }>();
+const bridgeRequestTtl = 120000;
 
 const bridgeCall = (tool: string, args: Record<string, unknown>) =>
   new Promise<unknown>((resolve, reject) => {
     const id = crypto.randomUUID();
-    pending.set(id, { tool, arguments: args });
+    pending.set(id, { tool, arguments: args, createdAt: Date.now() });
     const timer = setInterval(() => {
       const response = responses.get(id);
       if (!response) return;
@@ -40,7 +44,7 @@ const bridgeCall = (tool: string, args: Record<string, unknown>) =>
       pending.delete(id);
       responses.delete(id);
       reject(new Error('Nessuna app GitRealms collegata al bridge locale.'));
-    }, 120000);
+    }, bridgeRequestTtl);
   });
 
 const send = (id: number | string | undefined, result: unknown) => {
@@ -131,7 +135,14 @@ async function callTool(name: string, args: Record<string, unknown>) {
 }
 
 const bridgeServer = createServer(async (request, response) => {
-  response.setHeader('access-control-allow-origin', '*');
+  const origin = request.headers.origin;
+  const localOrigin = !origin || /^https?:\/\/(localhost|127\.0\.0\.1)(?::\d+)?$/.test(origin);
+  if (!localOrigin) {
+    response.writeHead(403).end();
+    return;
+  }
+  if (origin) response.setHeader('access-control-allow-origin', origin);
+  response.setHeader('vary', 'Origin');
   response.setHeader('access-control-allow-headers', 'content-type');
   response.setHeader('access-control-allow-methods', 'GET,POST,OPTIONS');
   if (request.method === 'OPTIONS') {
@@ -140,6 +151,9 @@ const bridgeServer = createServer(async (request, response) => {
   }
   const url = new URL(request.url || '/', `http://${request.headers.host || '127.0.0.1'}`);
   if (request.method === 'GET' && url.pathname === '/bridge/pending') {
+    const now = Date.now();
+    for (const [id, value] of pending)
+      if (now - value.createdAt > bridgeRequestTtl) pending.delete(id);
     response
       .writeHead(200, { 'content-type': 'application/json' })
       .end(JSON.stringify([...pending].map(([id, value]) => ({ id, ...value }))));

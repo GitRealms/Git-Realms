@@ -33,12 +33,32 @@ export async function loadFiles(
   if (!infos.length)
     throw new Error('Nessuna mappa trovata. Aggiungi immagini nella root o nella cartella maps.');
   const json = files.get('campaign.json');
+  const backup = files.get('campaign.json.bak');
   const text = json ? await json.text() : null;
-  const parsed = text === null ? null : parseCampaign(text);
+  let recoveredFromBackup = false;
+  let parsed = null;
+  if (text !== null) {
+    try {
+      parsed = parseCampaign(text);
+    } catch (error) {
+      if (!backup) throw error;
+      parsed = parseCampaign(await backup.text());
+      recoveredFromBackup = true;
+    }
+  } else if (backup) {
+    parsed = parseCampaign(await backup.text());
+    recoveredFromBackup = true;
+  }
   // Native Files refer to a disk snapshot which becomes unreadable after a write.
   // Detach the metadata and fog that our own save queue will replace; map assets
   // remain lazy so opening a campaign does not copy every large image into RAM.
-  if (text !== null) files.set('campaign.json', new Blob([text], { type: 'application/json' }));
+  if (text !== null)
+    files.set(
+      'campaign.json',
+      new Blob([recoveredFromBackup ? JSON.stringify(parsed, null, 2) + '\n' : text], {
+        type: 'application/json',
+      }),
+    );
   for (const info of infos) {
     const saved = parsed?.maps[info.id];
     if (saved?.fogInitialized && !files.has(saved.fogFile))
@@ -67,7 +87,16 @@ export async function loadFiles(
       fogs.set(id, fog);
     }
   }
-  return { localId: crypto.randomUUID(), campaign, files, fogs, handle, infos, demo: false };
+  return {
+    localId: crypto.randomUUID(),
+    campaign,
+    files,
+    fogs,
+    handle,
+    infos,
+    demo: false,
+    ...(recoveredFromBackup ? { recoveredFromBackup: true } : {}),
+  };
 }
 export async function writeCampaignFile(
   handle: DirectoryHandle,
@@ -86,6 +115,16 @@ export async function writeCampaignFile(
   } catch (error) {
     await stream.abort().catch(() => {});
     throw error;
+  }
+}
+
+export async function backupCampaignFile(handle: DirectoryHandle) {
+  try {
+    const file = await handle.getFileHandle('campaign.json');
+    const current = await file.getFile();
+    if (current.size) await writeCampaignFile(handle, 'campaign.json.bak', current);
+  } catch (error) {
+    if ((error as Error).name !== 'NotFoundError') throw error;
   }
 }
 

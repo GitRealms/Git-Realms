@@ -5,7 +5,7 @@ async function ready(page: Page) {
   await page.goto('/');
   if (await page.locator('#welcome').isVisible())
     await page.locator('#welcome [data-action=demo]').click();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   await expect(page.locator('#map-select option:checked')).toContainText('abbazia');
 }
 async function mapPoint(page: Page, x: number, y: number) {
@@ -95,9 +95,9 @@ test('Master and Player: full sync, phase, viewport, fog, curtain, creature and 
   await player.reload();
   await expect(player.locator('#curtain')).toBeHidden();
   await campaignAction(page, 'save');
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   await page.reload();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   await page.locator('[data-tab=entities]').click();
   await expect(page.locator('[data-entity=creatures][data-id=creature-1]')).toContainText(
     'Bottino',
@@ -219,7 +219,7 @@ test('export, responsive layout and offline restart of the installed app shell',
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator('#map-select option:checked')).toContainText('abbazia');
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   expect(await page.locator('header button[data-action=open]').count()).toBe(1);
   await page.locator('footer [data-action=help]').click();
   await expect(page.getByRole('heading', { name: 'Manuale d’uso' })).toBeVisible();
@@ -316,9 +316,9 @@ test('directory-input fallback imports collections without claiming a disk save'
   await expect(page.locator('.library-choice')).toHaveCount(2);
   await page.getByRole('button', { name: /Nord/ }).click();
   await expect(page.locator('#campaign-name')).toHaveText('Nord');
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   await page.locator('[data-action=campaign-menu]').click();
-  await expect(page.locator('.file-warning')).toContainText('copia nel browser');
+  await expect(page.locator('.file-warning')).toContainText('backup locale del browser');
   const downloadPromise = page.waitForEvent('download');
   await page.locator('[data-action=export-json]').click();
   const download = await downloadPromise;

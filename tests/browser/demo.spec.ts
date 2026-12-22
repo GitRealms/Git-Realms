@@ -12,7 +12,7 @@ test('public Valdombra demo matches the website scene, keeps secrets private and
   await expect(page.locator('#map-select option:checked')).toHaveText(
     'Il santuario sotto le rovine',
   );
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser', {
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser', {
     timeout: 15000,
   });
   await expect(page.locator('.map-base-image')).toHaveJSProperty('naturalWidth', 1536);
@@ -78,7 +78,7 @@ test('public Valdombra demo matches the website scene, keeps secrets private and
     .toBe('night');
   await expect(player.locator('.map-base-image')).not.toHaveAttribute('src', daySource!);
   await campaignAction(page, 'save');
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser', {
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser', {
     timeout: 15000,
   });
   await page.evaluate(async () => {

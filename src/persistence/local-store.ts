@@ -2,8 +2,15 @@ import type { DirectoryHandle, Session } from '../domain/types.ts';
 
 const db = () =>
   new Promise<IDBDatabase>((resolve, reject) => {
-    const req = indexedDB.open('gitrealms-local', 1);
-    req.onupgradeneeded = () => req.result.createObjectStore('session');
+    const req = indexedDB.open('gitrealms-local', 2);
+    req.onupgradeneeded = () => {
+      const database = req.result;
+      if (!database.objectStoreNames.contains('session')) database.createObjectStore('session');
+      if (!database.objectStoreNames.contains('meta')) database.createObjectStore('meta');
+      req.transaction
+        ?.objectStore('meta')
+        .put({ schemaVersion: 2, migratedAt: Date.now() }, 'schema');
+    };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
@@ -11,10 +18,11 @@ export async function cacheSession(value: Session) {
   const database = await db();
   try {
     await new Promise<void>((resolve, reject) => {
-      const tx = database.transaction('session', 'readwrite');
+      const tx = database.transaction(['session', 'meta'], 'readwrite');
       tx.objectStore('session').put(value, 'current');
       if (value.localId && !value.demo && !value.handle && !value.reconnectHandle)
         tx.objectStore('session').put(value, `local:${value.localId}`);
+      tx.objectStore('meta').put({ schemaVersion: 2, updatedAt: Date.now() }, 'schema');
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error || new Error('Salvataggio locale interrotto.'));

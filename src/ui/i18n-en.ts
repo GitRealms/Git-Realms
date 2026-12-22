@@ -113,11 +113,11 @@ Esiste già una cartella con questo nome. Scegli un altro nome.	A folder with th
 La cartella contiene già dati. Scegli una cartella vuota o crea una nuova sottocartella.	This folder already contains data. Choose an empty folder or create a new subfolder.
 La nuova cartella non è vuota. Nessun file è stato sovrascritto.	The new folder is not empty. No file was overwritten.
 Campagna creata e salvata su disco.	Campaign created and saved to disk.
-Campagna creata nel browser. Puoi esportarla come ZIP.	Campaign created in this browser. You can export it as a ZIP.
+Campagna creata come backup locale del browser. Puoi esportarla come ZIP.	Campaign created as a local browser backup. You can export it as a ZIP.
 Campagna creata nella copia locale. Premi Salva ora per riprovare il salvataggio su disco.	The campaign was created in the local copy. Click Save now to retry saving to disk.
 Campagne nel browser	Browser campaigns
-Nessuna campagna salvata nel browser.	No campaigns saved in this browser.
-Salvata nel browser	Saved in this browser
+Nessun backup di campagna nel browser.	No campaign backups in this browser.
+Backup locale del browser	Local browser backup
 Campagna non trovata.	Campaign not found.
 Lingua	Language
 IL TUO TAVOLO. IL TUO MONDO.	YOUR TABLE. YOUR WORLD.
@@ -193,13 +193,13 @@ Sipario attivo · I giocatori vedono solo nero.	Curtain active · Players see a 
 Mappa dimostrativa · Apri la tua campagna per iniziare.	Demo map · Open your own campaign to begin.
 Salva ora	Save now
 Salvato su disco	Saved to disk
-Salvato nel browser	Saved in browser
+Backup locale del browser	Local browser backup
 Modifiche da salvare	Unsaved changes
 Salvataggio in corso…	Saving…
 Salvataggio non riuscito	Save failed
-Per salvare su disco, apri la cartella campagna. Puoi anche esportare i file.	Open the campaign folder to save to disk. You can also export the files.
+Il lavoro è protetto nel browser, ma la fonte autorevole resta una cartella su disco. Collega la cartella o esporta la campagna.	Your work is protected in the browser, but the authoritative source is a disk folder. Connect the folder or export the campaign.
 Salvato su disco. Puoi fare il tuo commit.	Saved to disk. Ready to commit.
-Copia salvata nel browser. Dal menu ⋯ puoi esportare i file.	Copy saved in this browser. Export the files from the ⋯ menu.
+Backup locale aggiornato. Collega una cartella su disco o esporta la campagna.	Local backup updated. Connect a disk folder or export the campaign.
 Esporta e opzioni	Export and options
 Esporta e opzioni campagna	Export and campaign options
 La tua campagna, sempre tua	Your campaign, always yours
@@ -214,7 +214,7 @@ Riapri campagna dimostrativa	Reopen demo campaign
 Esportazione pronta: mappe, metadati e nebbia PNG.	Export ready: maps, metadata and fog PNGs.
 Metadati esportati. Per includere la nebbia usa lo ZIP completo.	Metadata exported. Use the complete ZIP to include fog.
 Accesso diretto alla cartella attivo. I salvataggi sono pronti per Git quando compare «Salvato su disco».	Direct folder access is active. Saves are ready for Git when “Saved to disk” appears.
-Stai lavorando sulla copia nel browser. Esporta lo ZIP per conservare metadati e nebbia PNG. Estrai i file nella cartella originale prima di riaprirla.	You are working on the browser copy. Export the ZIP to keep metadata and fog PNGs. Extract the files into the original folder before reopening it.
+Stai lavorando su un backup locale del browser, non sulla fonte autorevole. Collega una cartella su disco oppure esporta lo ZIP e usalo come nuova cartella campagna.	You are working on a local browser backup, not the authoritative source. Connect a disk folder or export the ZIP and use it as a new campaign folder.
 Campagna ripristinata dal browser. Ricollega la cartella dal menu ⋯ per leggere lo stato su disco.	Campaign restored from this browser. Reconnect its folder from the ⋯ menu to load the disk state.
 Campagna dimostrativa caricata.	Demo campaign loaded.
 Cartella ricollegata. È stato caricato lo stato presente su disco.	Folder reconnected. The disk state has been loaded.
@@ -231,7 +231,7 @@ Salvataggio automatico nella sua cartella attivo.	Autosave to its folder is acti
 Usa Esporta campagna per conservare i file.	Use Export campaign to keep the files.
 Nessuna campagna o area trovata. Cerca immagini nella root o in maps/, fino a quattro livelli di sottocartelle.	No campaign or area found. Images are searched in the root or maps/, up to four subfolder levels deep.
 Nessuna mappa trovata. Aggiungi immagini nella root o nella cartella maps.	No maps found. Add images to the root or maps/ folder.
-Accesso non concesso. La copia nel browser resta disponibile.	Access denied. The browser copy is still available.
+Accesso non concesso. Il backup locale del browser resta disponibile.	Access denied. The local browser backup is still available.
 Accesso non concesso. Scegli un’altra cartella sorgente dal menu ⋯.	Access denied. Choose another source folder from the ⋯ menu.
 La sorgente contiene più di 500 cartelle. Scegli una cartella più specifica.	The source contains more than 500 folders. Choose a more specific folder.
 Mappa interattiva del Master	Interactive GM map
@@ -808,7 +808,7 @@ Nome mostrato ai giocatori	Name shown to players
 Descrizione e proprietà	Description and properties
 Mostra voci da completare	Show incomplete entries
 Verifica del catalogo…	Verifying the catalog…
-Salvataggio nel browser…	Saving to the browser…
+Salvataggio del backup locale…	Saving local backup…
 L’importazione da file JSON sostituisce il catalogo oggetti caricato.	Importing a JSON file replaces the current item catalog.
 Scarica database completo	Download complete database
 Scaricamento del database…	Downloading database…
