@@ -110,6 +110,7 @@ test('loads PNG day/night into a blank campaign, validates before mutation, pres
   await expect(page.locator('#notes-preview')).toContainText('Appunti del tavolo da conservare');
   await page.locator('#map-select').selectOption(after.campaign.activeMap);
   await page.reload();
+  await campaignAction(page, 'open');
   await expect(page.locator('#map-select option:checked')).toHaveText('La fortezza');
   await expect(page.locator('[data-action=phase-toggle]')).toBeEnabled();
 });

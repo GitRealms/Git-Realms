@@ -7,7 +7,13 @@ export {
   rememberSource,
   rememberedSource,
 } from './local-store.ts';
-export { readDirectory, readFallback, loadFiles, removeMediaFile } from './campaign-files.ts';
+export {
+  readDirectory,
+  readFallback,
+  loadFiles,
+  removeMediaFile,
+  backupCampaignFile,
+} from './campaign-files.ts';
 export { SaveQueue } from './save-queue.ts';
 export { crc32, zipFiles } from './zip.ts';
 

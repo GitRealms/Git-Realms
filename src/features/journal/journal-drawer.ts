@@ -39,6 +39,7 @@ interface Options {
   deleteEntry: (id: string) => void;
   present: (path: string, blob?: Blob) => Promise<void>;
   sceneNotes: () => void;
+  dmDiary: () => void;
   bestiary: () => void;
   chooseItem: (pick: (item: CatalogItem) => void) => Promise<void>;
   report: (error: unknown) => void;
@@ -273,7 +274,7 @@ export function createJournalDrawer(parent: HTMLElement, options: Options) {
         .filter(
           (row) =>
             (!filter || row.target.entry.kind === filter) &&
-            `${row.target.entry.name} ${row.target.entry.description} ${row.target.entry.role} ${row.target.entry.alignment} ${row.target.entry.personality} ${row.target.entry.location} ${row.target.entry.status || ''} ${row.target.entry.stats?.loot || ''} ${row.target.entry.facts.map((f) => f.text).join(' ')}`
+            `${row.target.entry.name} ${row.target.entry.description} ${row.target.entry.role} ${row.target.entry.alignment} ${row.target.entry.personality} ${row.target.entry.location} ${row.target.entry.status || ''} ${row.target.entry.stats?.loot || ''} ${row.target.entry.facts.map((f) => f.text).join(' ')} ${row.target.entry.links.map((link) => link.reason).join(' ')}`
               .toLocaleLowerCase()
               .includes(query.toLocaleLowerCase()),
         )
@@ -317,7 +318,7 @@ export function createJournalDrawer(parent: HTMLElement, options: Options) {
         .map(([kind, label]) => button(label, `new:${kind}`))
         .join(
           '',
-        )}${button('Mostri · Database', 'bestiary', 'primary')}${button('Appunti della mappa', 'scene')}</div><label class="journal-field">Cerca<input id="journal-search" type="search" value="${e(query)}" placeholder="Nome, luogo o informazione…" autocomplete="off"></label><label class="journal-field">Tipo<select id="journal-filter"><option value="">Tutti</option>${Object.entries(
+        )}${button('Mostri · Database', 'bestiary', 'primary')}${button('Diario del DM', 'dm-diary')}${button('Appunti della mappa', 'scene')}</div><label class="journal-field">Cerca<input id="journal-search" type="search" value="${e(query)}" placeholder="Nome, luogo, relazione o informazione…" autocomplete="off"></label><label class="journal-field">Tipo<select id="journal-filter"><option value="">Tutti</option>${Object.entries(
         journalKinds,
       )
         .map(
@@ -534,6 +535,11 @@ export function createJournalDrawer(parent: HTMLElement, options: Options) {
         await guard(() => {
           close();
           options.sceneNotes();
+        });
+      if (action === 'dm-diary')
+        await guard(() => {
+          close();
+          options.dmDiary();
         });
       if (action === 'cancel' && target) {
         if (target.fresh || (!target.owner && !options.campaign().journal?.[target.entry.id]))

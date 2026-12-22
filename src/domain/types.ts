@@ -145,14 +145,19 @@ export interface Campaign {
   journal?: Record<string, JournalEntry>;
   /** Optional portable snapshot of catalog entries used by this campaign. */
   database?: CampaignDatabase;
+  /** Private free-form notes for the Master, independent from map notes. */
+  dmJournal?: string;
   /** World location selected by the Master; legacy campaigns may omit it. */
   world?: WorldContext;
   /** Campaign-to-world relationship; maps remain backward compatible for now. */
   campaignWorld?: CampaignWorldReference;
   /** Optional operational session currently being prepared. */
+  /** @deprecated Use sessions + activeSessionId. Kept for older campaign files. */
   session?: SessionContext;
-  /** Session history for the campaign; `session` remains the active session for compatibility. */
+  /** Session history for the campaign. */
   sessions?: SessionContext[];
+  /** Identity of the session currently active at the table. */
+  activeSessionId?: string;
 }
 export interface CampaignDatabase {
   version: 1;
@@ -217,6 +222,7 @@ export interface Session {
   infos: MapInfo[];
   demo: boolean;
   pendingAssets?: Map<string, Blob>;
+  recoveredFromBackup?: boolean;
 }
 export type SaveStatus = 'dirty' | 'saving' | 'disk' | 'local' | 'error';
 export type Tool =

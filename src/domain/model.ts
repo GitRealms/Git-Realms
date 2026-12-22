@@ -9,6 +9,7 @@ import {
   validDoor,
 } from '../features/maps/doors.ts';
 import { validBeast } from '../features/catalogs/bestiary.ts';
+import { currentSession } from './campaign/campaign-context.ts';
 import type { CampaignWorldReference } from './campaign/types.ts';
 import type { SessionContext } from './session/types.ts';
 import type { WorldContext } from './world/types.ts';
@@ -60,6 +61,9 @@ const validSessionContext = (value: unknown): value is SessionContext => {
       (typeof session.notes === 'string' && session.notes.length <= 50000))
   );
 };
+export function activeSession(campaign: Campaign): SessionContext | undefined {
+  return currentSession(campaign);
+}
 export const escapeHTML = (value: unknown) =>
   String(value ?? '').replace(
     /[&<>"']/g,
@@ -133,7 +137,9 @@ export function parseCampaign(text: string): Campaign {
   if (
     (data.name != null && typeof data.name !== 'string') ||
     (data.activeMap != null && typeof data.activeMap !== 'string') ||
-    (data.curtain != null && typeof data.curtain !== 'boolean')
+    (data.curtain != null && typeof data.curtain !== 'boolean') ||
+    (data.dmJournal !== undefined &&
+      (typeof data.dmJournal !== 'string' || data.dmJournal.length > 200000))
   )
     throw new Error('Metadati campagna non validi.');
   if (
@@ -143,9 +149,16 @@ export function parseCampaign(text: string): Campaign {
     (data.sessions !== undefined &&
       (!Array.isArray(data.sessions) ||
         data.sessions.length > 10000 ||
-        !data.sessions.every(validSessionContext)))
+        !data.sessions.every(validSessionContext))) ||
+    (data.activeSessionId !== undefined && !validText(data.activeSessionId))
   )
     throw new Error('Contesto mondo, campagna o sessione non valido.');
+  if (
+    data.activeSessionId !== undefined &&
+    Array.isArray(data.sessions) &&
+    !data.sessions.some((item: SessionContext) => item.id === data.activeSessionId)
+  )
+    throw new Error('La sessione attiva non esiste nello storico della campagna.');
   if (data.database !== undefined) {
     const database = data.database;
     if (
@@ -346,7 +359,10 @@ export function reconcileCampaign(data: Campaign | null, infos: MapInfo[], name:
   campaign.name ||= name;
   if (campaign.session && !campaign.sessions?.some((item) => item.id === campaign.session?.id))
     campaign.sessions = [...(campaign.sessions || []), campaign.session];
-  if (!campaign.session && campaign.sessions?.length) campaign.session = campaign.sessions.at(-1);
+  if (campaign.sessions?.length) {
+    campaign.activeSessionId ||= campaign.session?.id || campaign.sessions.at(-1)!.id;
+    campaign.session = activeSession(campaign);
+  }
   for (const info of infos) {
     const defaults = newMap(info);
     const saved = campaign.maps[info.id];

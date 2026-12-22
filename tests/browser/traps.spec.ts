@@ -4,7 +4,7 @@ import { dismiss } from './fixtures.ts';
 async function ready(page: Page) {
   await page.goto('/');
   await page.locator('#welcome [data-action=demo]').click();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
 }
 async function point(page: Page, x: number, y: number, player = false) {
   const rect = (await page.locator('#stage canvas').boundingBox())!;
@@ -153,7 +153,7 @@ test('trap states stay private until explicitly shared; areas respect fog and al
   );
   expect(rgb).toEqual([0, 0, 0]);
   await page.reload();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   await page.locator('[data-tab=entities]').click();
   await page.locator(`[data-entity=markers][data-id="${trap.id}"]`).click();
   await expect(page.locator('[name=markerDetail-status]')).toHaveValue('disarmed');

@@ -2,10 +2,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseCampaign, playerState, reconcileCampaign } from '../src/domain/model.ts';
 import { testSession } from './helpers/session.ts';
+import { selectSession, upsertSession } from '../src/domain/campaign/campaign-context.ts';
 
 test('campaign validation rejects invalid metadata and duplicate identities before the editor loads', () => {
   const base = testSession().campaign;
-  for (const patch of [{ name: 7 }, { activeMap: {} }, { curtain: 'yes' }, { maps: { m: [] } }])
+  for (const patch of [
+    { name: 7 },
+    { activeMap: {} },
+    { curtain: 'yes' },
+    { dmJournal: 7 },
+    { maps: { m: [] } },
+  ])
     assert.throws(() => parseCampaign(JSON.stringify({ ...base, ...patch })));
   for (const patch of [
     { phase: '' },
@@ -73,4 +80,23 @@ test('campaigns preserve session history while keeping a legacy active session',
     'Test',
   );
   assert.deepEqual(restored.sessions, [sessions[0]]);
+});
+
+test('campaign context selects and replaces sessions without duplicating metadata', () => {
+  const campaign = testSession().campaign;
+  const first = { id: 'one', title: 'Prima sessione' };
+  const second = { id: 'two', title: 'Seconda sessione' };
+  upsertSession(campaign, first);
+  upsertSession(campaign, second);
+  assert.equal(campaign.sessions?.length, 2);
+  assert.equal(selectSession(campaign, 'one'), true);
+  assert.equal(campaign.activeSessionId, 'one');
+  assert.equal(campaign.session?.title, 'Prima sessione');
+  upsertSession(campaign, { ...first, title: 'Prima sessione aggiornata' });
+  assert.equal(campaign.sessions?.length, 2);
+  assert.equal(
+    campaign.sessions?.find((item) => item.id === 'one')?.title,
+    'Prima sessione aggiornata',
+  );
+  assert.equal(selectSession(campaign, 'missing'), false);
 });

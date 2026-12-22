@@ -3,7 +3,7 @@ import { dismiss } from './fixtures.ts';
 async function ready(page: Page) {
   await page.goto('/');
   await page.locator('#welcome [data-action=demo]').click();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   await page.locator('[data-action=reveal-all]').click();
   await page.locator('[data-action=confirm-reveal]').click();
 }
@@ -26,7 +26,7 @@ async function drag(page: Page, from: [number, number], to: [number, number]) {
 async function saved(page: Page) {
   await page.locator('[data-action=save]').dispatchEvent('click');
   // Fog PNG encoding and the IndexedDB write can exceed the default wait on CI.
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser', {
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser', {
     timeout: 15000,
   });
   return page.evaluate(async () => {
@@ -124,7 +124,7 @@ test('one element uses feature checkboxes and radio states, commits only on Save
   expect(door.discovered).toBe(true);
   await player.screenshot({ path: 'test-results/doors-player.png' });
   await page.reload();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   await open(page, door.id);
   await page.getByText('Note del Master', { exact: true }).last().click();
   await expect(page.locator('[name=notes]')).toHaveValue('SPOILER appunti');
@@ -274,7 +274,7 @@ test('map selection, dragging and jamb alignment stay direct while cards and fog
   await expect(page.locator('[data-door-controls]')).toBeVisible();
   await page.getByRole('button', { name: 'Salva', exact: true }).click();
   await page.reload();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   expect(await current()).toEqual(moved);
 });
 
@@ -315,7 +315,7 @@ test('door colors apply on Save, reach players and are reused after reload with 
   await page.locator('#modal').getByRole('button', { name: 'Annulla', exact: true }).click();
   expect((await saved(page)).doors.find((door: any) => door.id === d.id).style).toEqual(d.style);
   await page.reload();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   await chooseTool(page, 'door');
   await drag(page, [0.4, 0.6], [0.5, 0.6]);
   await page.getByText('Configurazione della porta', { exact: true }).click();

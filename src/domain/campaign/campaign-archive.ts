@@ -10,6 +10,8 @@ export function campaignArchiveEntries(session: Session): [string, Blob][] {
       new Blob([JSON.stringify(session.campaign, null, 2) + '\n'], { type: 'application/json' }),
     ],
   ]);
+  const backup = session.files.get('campaign.json.bak');
+  if (backup) entries.set('campaign.json.bak', backup);
   for (const [id, blob] of session.fogs) {
     const map = session.campaign.maps[id];
     if (map) entries.set(map.fogFile, blob);

@@ -1,5 +1,5 @@
 import { cacheSession } from './local-store.ts';
-import { writeCampaignFile } from './campaign-files.ts';
+import { backupCampaignFile, writeCampaignFile } from './campaign-files.ts';
 import type { DirectoryHandle, Session, SaveStatus } from '../domain/types.ts';
 
 // One writer, immutable snapshots, and revision tracking prevent overlapping autosaves.
@@ -79,6 +79,7 @@ export class SaveQueue {
           }
         }
         // Metadata is committed last; binary fog never enters the JSON.
+        await backupCampaignFile(session.handle);
         await writeCampaignFile(
           session.handle,
           'campaign.json',

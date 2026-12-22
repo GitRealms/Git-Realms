@@ -39,7 +39,7 @@ test('a treasure saves private item quantities from the imported catalog', async
   await database.locator('[data-beast-action=close]').first().click();
 
   await page.locator('#welcome [data-action=demo]').click();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   await page.locator('#create-element').click();
   await page.locator('#create-menu [data-tool=treasure]').click();
   const rect = (await page.locator('#stage canvas').boundingBox())!;
@@ -89,7 +89,7 @@ test('a treasure saves private item quantities from the imported catalog', async
 
   await drawer.locator('[data-journal-action=close]').click();
   await page.reload();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
   await page.locator('#tab-entities').click();
   await treasure.click();
   await expect(quantity).toHaveValue('3');

@@ -5,7 +5,7 @@ import { testSession } from '../helpers/session.ts';
 async function ready(page: Page) {
   await page.goto('/');
   await page.locator('#welcome [data-action=demo]').click();
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
 }
 
 test('Player can open first and another Master tab stays read-only until the owner closes', async ({
@@ -23,7 +23,7 @@ test('Player can open first and another Master tab stays read-only until the own
   await expect(second.locator('#stage canvas')).toHaveCount(0);
   await page.close();
   await second.reload();
-  await expect(second.locator('#save-status')).toContainText('Salvato nel browser');
+  await expect(second.locator('#save-status')).toContainText('Backup locale del browser');
   await expect(second.locator('#stage canvas')).toBeVisible();
   await expect(player.locator('#curtain')).toBeHidden();
 });
@@ -366,10 +366,9 @@ test('native fog files remain readable after the first save and a map switch', a
   await campaignAction(page, 'save');
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   await page.reload();
-  await expect(page.locator('#map-select option:checked')).toHaveText('Second map');
-  await expect(page.locator('#save-status')).toContainText('Salvato nel browser');
   await campaignAction(page, 'open');
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
+  await expect(page.locator('#map-select option:checked')).toHaveText('Second map');
   await page.locator('#map-select').selectOption('01_first');
   await expect(page.locator('#map-select option:checked')).toHaveText('Map');
   await campaignAction(page, 'save');
