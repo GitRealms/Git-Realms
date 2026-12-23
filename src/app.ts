@@ -193,7 +193,12 @@ async function bootMaster() {
   let pendingRecovery: RecoverySnapshot | null = null;
   let campaign: Campaign = session.campaign;
   let source: DirectoryHandle | undefined;
-  let libraryChoices: { name: string; path: string; load: () => Promise<Session> }[] = [];
+  let libraryChoices: {
+    name: string;
+    path: string;
+    handle?: DirectoryHandle;
+    load: () => Promise<Session>;
+  }[] = [];
   let tool: Tool = 'select';
   let fogMode: 'polygon' | 'brush' = 'brush';
   let brushSize = 140;
@@ -1220,6 +1225,8 @@ async function bootMaster() {
       else $('#welcome').hidden = false;
       throw error;
     }
+    if (!session.handle && source) session.handle = source;
+    saveStatus(session.handle ? 'disk' : 'local');
     if (next.recoveredFromBackup)
       toast(
         'Campagna recuperata dal backup. Il prossimo salvataggio sostituirà il file danneggiato.',
@@ -1331,6 +1338,7 @@ async function bootMaster() {
     libraryChoices = folders.map((folder) => ({
       name: folder.name,
       path: folder.path,
+      handle: folder.handle,
       load: () => readDirectory(folder.handle),
     }));
     await chooseLibrary();
@@ -1351,9 +1359,14 @@ async function bootMaster() {
     if (!choice) return;
     await save.flush();
     const next = await choice.load();
+    // Keep the writable directory selected by the native library picker. A
+    // loader may return a session without the handle when it falls back to
+    // imported files, but a native choice is authoritative on disk.
+    next.handle ||= choice.handle || null;
     await switchSession(next);
     pendingHandle = null;
     sourceLabel();
+    saveStatus('disk');
     modal.close();
     toast(
       `«${campaign.name}» aperta. ${session.handle ? 'Salvataggio automatico nella sua cartella attivo.' : 'Usa Esporta campagna per conservare i file.'}`,
@@ -3022,6 +3035,11 @@ async function bootMaster() {
       toast(
         'Modifiche locali in attesa. Apri la cartella della campagna: potrai ripristinarle dal menu.',
       );
+    } else if (cached && !('kind' in cached) && cached.demo) {
+      // The explicit demo is a disposable browser fixture. Personal campaigns
+      // remain disk-first and are never reopened from a browser cache.
+      await switchSession(cached);
+      saveStatus('local');
     } else if (cached) {
       toast(
         'Dati locali presenti nel browser. Apri una cartella campagna dal pulsante in alto; non vengono caricati automaticamente.',

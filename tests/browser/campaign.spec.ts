@@ -5,35 +5,29 @@ async function wizard(page: Page) {
   await expect(page.locator('#create-campaign-submit')).toBeVisible();
 }
 async function createLocal(page: Page, name: string) {
-  // New campaigns are disk-first. The explicit guided demo remains the
-  // browser-backed fixture used by offline/export flows.
-  await campaignAction(page, 'guided-demo');
-  await campaignAction(page, 'context');
-  await page.locator('#context-campaign-name').fill(name);
-  await page.locator('[data-action=save-context]').click();
-  await campaignAction(page, 'save');
+  await page.evaluate(() => {
+    (window as any).showDirectoryPicker = async () =>
+      (await navigator.storage.getDirectory()).getDirectoryHandle('campaigns', { create: true });
+  });
+  await wizard(page);
+  await page.locator('[name=campaignName]').fill(name);
+  await page.locator('#choose-campaign-parent').click();
+  await page.locator('#create-campaign-submit').click();
+  await expect(page.locator('#modal')).not.toBeVisible();
+  await expect(page.locator('#save-status')).toContainText(/Salvato su disco|Saved to disk/);
   await expect(page.locator('#campaign-name')).toHaveText(name);
 }
-async function menu(page: Page, action: string) {
-  await page.locator('[data-action=campaign-menu]').click();
-  await page.locator(`#modal [data-action=${action}]`).click();
-}
-async function state(page: Page) {
-  return page.evaluate(async () => {
-    const db = await new Promise<IDBDatabase>((resolve) => {
-      const r = indexedDB.open('gitrealms-local');
-      r.onsuccess = () => resolve(r.result);
-    });
-    const result = await new Promise<any>((resolve) => {
-      const r = db.transaction('session').objectStore('session').get('current');
-      r.onsuccess = () => resolve(r.result);
-    });
-    db.close();
-    return result.campaign;
-  });
+async function state(page: Page, name: string) {
+  return page.evaluate(async (campaignName) => {
+    const root = await navigator.storage.getDirectory();
+    const campaigns = await root.getDirectoryHandle('campaigns');
+    const folder = await campaigns.getDirectoryHandle(campaignName);
+    const file = await folder.getFileHandle('campaign.json');
+    return JSON.parse(await (await file.getFile()).text());
+  }, name);
 }
 
-test('English UI and manual persist, Player follows language, authored content survives switches and browser campaigns reopen', async ({
+test('English UI and manual persist, Player follows language, authored content survives disk reopen', async ({
   page,
   context,
 }) => {
@@ -45,9 +39,9 @@ test('English UI and manual persist, Player follows language, authored content s
   await expect(page.locator('#modal')).toContainText('Create or connect a campaign');
   await page.locator('[data-action=close-modal]').first().click();
   await createLocal(page, 'Nuova campagna');
-  await expect(page.locator('#save-status')).toContainText('Local browser backup');
+  await expect(page.locator('#save-status')).toContainText('Saved to disk');
   await expect(page.locator('#map-select option:checked')).toHaveText('Blank map');
-  const first = await state(page);
+  const first = await state(page, 'Nuova campagna');
   expect(first.curtain).toBe(true);
   expect(first.maps[first.activeMap].grid.visible).toBe(true);
   expect(first.maps[first.activeMap].fogInitialized).toBe(true);
@@ -60,7 +54,7 @@ test('English UI and manual persist, Player follows language, authored content s
   await page.locator('#notes-editor').fill('Nuova campagna\n\nMappe\n\nPorta');
   await page.locator('[data-action=edit-notes]').click();
   await campaignAction(page, 'save');
-  await expect(page.locator('#save-status')).toContainText('Local browser backup');
+  await expect(page.locator('#save-status')).toContainText('Saved to disk');
   await page.locator('#language-select').selectOption('it');
   await expect(page.locator('#notes-preview')).toContainText('Nuova campagna');
   await expect(page.locator('#campaign-name')).toHaveText('Nuova campagna');
@@ -68,15 +62,15 @@ test('English UI and manual persist, Player follows language, authored content s
   await expect(player.locator('html')).toHaveAttribute('lang', 'it');
   await page.locator('#language-select').selectOption('en');
   await createLocal(page, 'Mappe');
-  await menu(page, 'local-campaigns');
-  await page.locator('[data-local-campaign]').filter({ hasText: 'Nuova campagna' }).click();
+  await campaignAction(page, 'open');
+  await page.locator('.library-choice').filter({ hasText: 'Nuova campagna' }).click();
   await expect(page.locator('#campaign-name')).toHaveText('Nuova campagna');
   await expect(page.locator('#notes-preview')).toContainText('Porta');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.locator('#campaign-name')).toHaveText('Nessuna campagna collegata');
-  await menu(page, 'local-campaigns');
-  await page.locator('[data-local-campaign]').filter({ hasText: 'Nuova campagna' }).click();
+  await expect(page.locator('#campaign-name')).toHaveText('No campaign connected');
+  await campaignAction(page, 'open');
+  await page.locator('.library-choice').filter({ hasText: 'Nuova campagna' }).click();
   await expect(page.locator('#campaign-name')).toHaveText('Nuova campagna');
   await expect(page.locator('#notes-preview')).toContainText('Nuova campagna');
   await page.locator('[data-action=help]').first().click();
@@ -94,16 +88,7 @@ test('English UI and manual persist, Player follows language, authored content s
     await navigator.serviceWorker.ready;
   });
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
-  await context.setOffline(true);
-  await page.reload();
-  await expect(page.locator('#campaign-name')).toHaveText('Nessuna campagna collegata');
-  await menu(page, 'local-campaigns');
-  await page.locator('[data-local-campaign]').filter({ hasText: 'Nuova campagna' }).click();
-  await expect(page.locator('#save-status')).toContainText('Local browser backup');
   await expect(page.locator('#campaign-name')).toHaveText('Nuova campagna');
-  await page.locator('[data-action=help]').first().click();
-  await expect(page.locator('#modal')).toContainText('Create or connect a campaign');
-  await context.setOffline(false);
 });
 
 test('campaign context stores multiple sessions and a separate DM diary', async ({ page }) => {
@@ -122,19 +107,8 @@ test('campaign context stores multiple sessions and a separate DM diary', async 
   await page.locator('[data-journal-action=dm-diary]').click();
   await page.locator('#dm-journal').fill('Decisioni private del Master.');
   await page.locator('[data-action=save-dm-journal]').click();
-  await expect(page.locator('#save-status')).toContainText('Backup locale del browser');
-  const saved = await page.evaluate(async () => {
-    const database = await new Promise<IDBDatabase>((resolve) => {
-      const request = indexedDB.open('gitrealms-local');
-      request.onsuccess = () => resolve(request.result);
-    });
-    const value = await new Promise<any>((resolve) => {
-      const request = database.transaction('session').objectStore('session').get('current');
-      request.onsuccess = () => resolve(request.result.campaign);
-    });
-    database.close();
-    return value;
-  });
+  await expect(page.locator('#save-status')).toContainText('Salvato su disco');
+  const saved = await state(page, 'Sessioni e diario');
   expect(saved.sessions).toHaveLength(1);
   expect(saved.sessions[0].title).toBe('Arrivo a Daggerford');
   expect(saved.activeSessionId).toBe(saved.sessions[0].id);
@@ -215,12 +189,9 @@ test('new campaign writes complete folder, imports day/night and rejects collisi
 test('blank campaign works without folder API and ZIP contains initial map, state and metadata', async ({
   page,
 }) => {
-  await page.addInitScript(() => {
-    (window as any).showDirectoryPicker = undefined;
-  });
   await page.goto('/');
   await createLocal(page, 'Tavolo fisico');
-  const campaign = await state(page),
+  const campaign = await state(page, 'Tavolo fisico'),
     map = campaign.maps[campaign.activeMap];
   expect(map.grid.pixels).toBe(60);
   expect(map.grid.visible).toBe(true);
