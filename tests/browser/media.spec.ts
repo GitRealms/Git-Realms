@@ -343,6 +343,7 @@ test('SVG imports write real binary assets into the external campaign directory'
   });
   expect(Buffer.from(bytes).equals(animatedSvg())).toBe(true);
   await campaignAction(page, 'open');
+  await page.locator('.library-choice').filter({ hasText: 'Media campaign' }).click();
   await expect(page.locator('#toast')).toContainText('«Media campaign» aperta.');
   await expect(page.locator('.animated-effect')).toHaveCount(1);
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
@@ -384,6 +385,7 @@ test('SVG imports write real binary assets into the external campaign directory'
     }),
   ).toEqual([]);
   await campaignAction(page, 'open');
+  await page.locator('.library-choice').filter({ hasText: 'Media campaign' }).click();
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   await page.locator('.rail [data-action=media]').click();
   await expect(page.locator('.media-card')).toHaveCount(0);
