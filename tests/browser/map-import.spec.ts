@@ -180,12 +180,9 @@ test('Player popup finishes loading behind the black curtain and Show TV reveals
   await expect(player.locator('#curtain')).toBeVisible();
   await expect(player.locator('#curtain')).toHaveText('');
   await expect(page.locator('[data-action=curtain]')).toHaveText('Riapri TV');
-  const black = await player.locator('#stage').screenshot();
   await page.locator('[data-action=curtain]').click();
   await expect(player.locator('#curtain')).toBeHidden();
-  await expect
-    .poll(async () => (await player.locator('#stage').screenshot()).equals(black))
-    .toBe(false);
+  await expect(player.locator('.map-base-image')).toBeVisible();
   await page.locator('[data-action=curtain]').click();
   await expect(player.locator('#curtain')).toBeVisible();
   await expect(player.locator('#curtain')).toHaveText('');

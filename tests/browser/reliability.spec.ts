@@ -358,6 +358,7 @@ test('native fog files remain readable after the first save and a map switch', a
     });
   }, campaign);
   await campaignAction(page, 'open');
+  await page.locator('.library-choice').filter({ hasText: 'file-snapshots' }).click();
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   await campaignAction(page, 'save');
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
@@ -367,6 +368,7 @@ test('native fog files remain readable after the first save and a map switch', a
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   await page.reload();
   await campaignAction(page, 'open');
+  await page.locator('.library-choice').filter({ hasText: 'file-snapshots' }).click();
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   await expect(page.locator('#map-select option:checked')).toHaveText('Second map');
   await page.locator('#map-select').selectOption('01_first');

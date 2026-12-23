@@ -178,6 +178,7 @@ test('campaign and bestiary menus separate import, management and placement; lib
   await page.locator('#campaign-actions-trigger').click();
   await expect(page.locator('#campaign-actions [role=menuitem]')).toHaveText([
     'Nuova',
+    'Guidata',
     'Contesto',
     'Carica',
     'SalvaCtrl/⌘ S',

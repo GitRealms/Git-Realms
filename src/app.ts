@@ -1225,7 +1225,6 @@ async function bootMaster() {
       else $('#welcome').hidden = false;
       throw error;
     }
-    if (!session.handle && source) session.handle = source;
     saveStatus(session.handle ? 'disk' : 'local');
     if (next.recoveredFromBackup)
       toast(
@@ -1366,7 +1365,7 @@ async function bootMaster() {
     await switchSession(next);
     pendingHandle = null;
     sourceLabel();
-    saveStatus('disk');
+    saveStatus(next.handle ? 'disk' : 'local');
     modal.close();
     toast(
       `«${campaign.name}» aperta. ${session.handle ? 'Salvataggio automatico nella sua cartella attivo.' : 'Usa Esporta campagna per conservare i file.'}`,

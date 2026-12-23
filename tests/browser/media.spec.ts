@@ -287,6 +287,9 @@ test('SVG imports write real binary assets into the external campaign directory'
     });
   });
   await campaignAction(page, 'open');
+  await page.locator('.library-choice').filter({ hasText: 'Media campaign' }).click();
+  await expect(page.locator('#save-status')).toContainText('Salvato su disco');
+  await campaignAction(page, 'save');
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   await page.evaluate(() => {
     const original = FileSystemFileHandle.prototype.createWritable;
