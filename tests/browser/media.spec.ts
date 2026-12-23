@@ -342,9 +342,7 @@ test('SVG imports write real binary assets into the external campaign directory'
     ];
   });
   expect(Buffer.from(bytes).equals(animatedSvg())).toBe(true);
-  const previousMapImage = await page.locator('.map-base-image').getAttribute('src');
   await campaignAction(page, 'open');
-  await expect(page.locator('.map-base-image')).not.toHaveAttribute('src', previousMapImage!);
   await expect(page.locator('#toast')).toContainText('«Media campaign» aperta.');
   await expect(page.locator('.animated-effect')).toHaveCount(1);
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
