@@ -200,6 +200,12 @@ export function masterShell() {
             icon: 'sparkle',
             title: 'Prima sessione guidata',
           },
+          {
+            label: 'Contesto',
+            action: 'context',
+            icon: 'book',
+            title: 'Mondo, campagna e sessione',
+          },
           { label: 'Carica', action: 'open', icon: 'folder', title: 'Apri campagna' },
           {
             label: 'Salva',
