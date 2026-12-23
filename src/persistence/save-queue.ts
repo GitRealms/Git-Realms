@@ -1,4 +1,4 @@
-import { cacheSession } from './local-store.ts';
+import { cacheSession, clearCachedSession } from './local-store.ts';
 import { backupCampaignFile, writeCampaignFile } from './campaign-files.ts';
 import type { DirectoryHandle, Session, SaveStatus } from '../domain/types.ts';
 
@@ -58,13 +58,24 @@ export class SaveQueue {
     this.status('saving');
     try {
       const session = await this.snapshot();
+      if (session.handle && this.lastHandle !== session.handle) {
+        // A newly connected handle has no in-memory write ledger yet. Keep the
+        // conservative first flush: after it succeeds, later saves touch only
+        // fog blobs whose identity changed.
+        this.writtenFogs.clear();
+        this.writtenAssets.clear();
+        this.lastHandle = session.handle;
+      }
+      session.pendingFogs = new Map(
+        [...session.fogs].filter(([id, blob]) => this.writtenFogs.get(id) !== blob),
+      );
+      session.pendingAssets = new Map(
+        [...(session.pendingAssets || [])].filter(
+          ([path, blob]) => this.writtenAssets.get(path) !== blob,
+        ),
+      );
       await this.cache(session);
       if (session.handle) {
-        if (this.lastHandle !== session.handle) {
-          this.writtenFogs.clear();
-          this.writtenAssets.clear();
-          this.lastHandle = session.handle;
-        }
         for (const [path, blob] of session.pendingAssets || []) {
           if (this.writtenAssets.get(path) !== blob) {
             await writeCampaignFile(session.handle, path, blob);
@@ -86,6 +97,7 @@ export class SaveQueue {
           JSON.stringify(session.campaign, null, 2) + '\n',
         );
       }
+      if (session.handle) await clearCachedSession();
       this.saved = revision;
       this.status(this.saved < this.revision ? 'dirty' : session.handle ? 'disk' : 'local');
     } catch (error) {

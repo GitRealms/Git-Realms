@@ -110,7 +110,15 @@ export async function writeCampaignFile(
   const file = await directory.getFileHandle(parts.at(-1)!, { create: true });
   const stream = await file.createWritable();
   try {
-    await stream.write(value);
+    // Some File System Access implementations reject a Blob coming from a
+    // different document/blob realm with "Failed to write blob". Serialize
+    // binary assets to a buffer first; this is equivalent on disk and also
+    // covers fog PNGs after a campaign was reloaded from the browser cache.
+    await stream.write(
+      typeof value === 'string'
+        ? value
+        : new Blob([await value.arrayBuffer()], { type: value.type }),
+    );
     await stream.close();
   } catch (error) {
     await stream.abort().catch(() => {});

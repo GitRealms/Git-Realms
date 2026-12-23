@@ -54,6 +54,7 @@ import type {
   Pin,
   Point,
   SaveStatus,
+  RecoverySnapshot,
   Session,
   Spell,
   Tool,
@@ -183,6 +184,7 @@ async function bootMaster() {
     demo: false,
   };
   let pendingHandle: DirectoryHandle | null = null;
+  let pendingRecovery: RecoverySnapshot | null = null;
   let campaign: Campaign = session.campaign;
   let source: DirectoryHandle | undefined;
   let libraryChoices: { name: string; path: string; load: () => Promise<Session> }[] = [];
@@ -1210,8 +1212,6 @@ async function bootMaster() {
       else $('#welcome').hidden = false;
       throw error;
     }
-    save.dirty();
-    await save.flush();
     if (next.recoveredFromBackup)
       toast(
         'Campagna recuperata dal backup. Il prossimo salvataggio sostituirà il file danneggiato.',
@@ -1236,6 +1236,11 @@ async function bootMaster() {
           await rememberSource(parent).catch(report);
           sourceLabel();
         }
+        save.dirty();
+        await save.flush().catch((error) => {
+          failed = true;
+          report(error);
+        });
         if (failed)
           toast(
             'Campagna creata nella copia locale. Premi Salva ora per riprovare il salvataggio su disco.',
@@ -1248,6 +1253,33 @@ async function bootMaster() {
           );
       },
     });
+  }
+  async function recoverPendingChanges() {
+    if (!pendingRecovery || !session.handle)
+      throw new Error('Apri prima la cartella della campagna.');
+    if (pendingRecovery.campaign.name !== campaign.name)
+      throw new Error('Il backup locale appartiene a un’altra campagna.');
+    const recovered = reconcileCampaign(
+      clone(pendingRecovery.campaign),
+      session.infos,
+      session.handle.name,
+    );
+    session.campaign = recovered;
+    campaign = recovered;
+    for (const [path, blob] of pendingRecovery.pendingAssets) {
+      session.files.set(path, blob);
+      (session.pendingAssets ||= new Map()).set(path, blob);
+    }
+    for (const [id, blob] of pendingRecovery.pendingFogs) {
+      session.fogs.set(id, blob);
+      if (campaign.maps[id]) campaign.maps[id].fogInitialized = true;
+    }
+    pendingRecovery = null;
+    await activate(campaign.activeMap);
+    save.dirty();
+    await save.flush();
+    modal.close();
+    toast('Modifiche locali ripristinate e salvate su disco.');
   }
   async function browseLocalCampaigns() {
     await save.flush();
@@ -1300,13 +1332,9 @@ async function bootMaster() {
       throw new Error(
         'Nessuna campagna o area trovata. Cerca immagini nella root o in maps/, fino a quattro livelli di sottocartelle.',
       );
-    if (libraryChoices.length === 1) {
-      await loadChoice(0);
-      return;
-    }
     dialog(
-      'Le tue campagne e aree',
-      `<p class="source-description">Sorgente: <strong ${source ? 'data-user-text' : 'data-i18n'}>${e(source?.name || 'Cartella importata')}</strong> · ${libraryChoices.length} cartelle disponibili</p><div class="library-list">${libraryChoices.map((choice, index) => `<button type="button" class="library-choice" data-library-index="${index}">${icon('folder')}<span><strong>${e(choice.name)}</strong><small ${choice.path ? 'data-user-text' : 'data-i18n'}>${e(choice.path || 'Cartella principale')}</small></span>${icon('chevron')}</button>`).join('')}</div>`,
+      'Scegli la campagna da aprire',
+      `<p class="source-description">Questa è la cartella sorgente ricordata: <strong ${source ? 'data-user-text' : 'data-i18n'}>${e(source?.name || 'Cartella importata')}</strong>. Seleziona esplicitamente la campagna da caricare.</p><div class="library-list">${libraryChoices.map((choice, index) => `<button type="button" class="library-choice" data-library-index="${index}">${icon('folder')}<span><strong>${e(choice.name)}</strong><small ${choice.path ? 'data-user-text' : 'data-i18n'}>${e(choice.path || 'Cartella principale')}</small></span>${icon('chevron')}</button>`).join('')}</div>`,
       `${button('Cambia cartella sorgente', 'pick-source')}${button('Chiudi', 'close-modal')}`,
     );
   }
@@ -1716,7 +1744,7 @@ async function bootMaster() {
     }
     dialog(
       'La tua campagna, sempre tua',
-      `<div class="menu-choices">${button(`${icon('plus')} Nuova campagna`, 'new-campaign')}${button(`${icon('sparkle')} Prima sessione guidata`, 'guided-demo')}${button(`${icon('folder')} Campagne nel browser`, 'local-campaigns')}${button(`${icon('folder')} Cambia cartella sorgente`, 'pick-source')}${source ? button(`${icon('folder')} Campagne nella sorgente`, 'library') : ''}${button(`${icon('book')} Mondo, campagna e sessione`, 'context')}${button(`${icon('download')} Esporta campagna completa (.zip)`, 'export')}${button(`${icon('download')} Esporta solo metadati (.json)`, 'export-json')}${button(`${icon('book')} Diagnostica mondo`, 'world-diagnostics')}${button(`${icon('grid')} Regola griglia`, 'grid-settings')}${button(`${icon('ruler')} Scala fisica TV`, 'table-settings')}${button(`${icon('grid')} Calibra griglia della mappa`, 'calibrate')}${button(`${icon('grid')} ${map().grid.visible ? 'Nascondi' : 'Mostra'} griglia`, 'grid')}${pendingHandle ? button(`${icon('folder')} Ricollega cartella campagna`, 'reconnect') : ''}${button(`${icon('map')} Riapri campagna dimostrativa`, 'demo')}</div><p class="file-warning">${session.handle ? 'Accesso diretto alla cartella attivo: il disco è la fonte autorevole. I salvataggi sono pronti per Git quando compare «Salvato su disco».' : 'Stai lavorando su un backup locale del browser, non sulla fonte autorevole. Collega una cartella su disco oppure esporta lo ZIP e usalo come nuova cartella campagna.'}</p>`,
+      `<div class="menu-choices">${button(`${icon('plus')} Nuova campagna`, 'new-campaign')}${button(`${icon('sparkle')} Prima sessione guidata`, 'guided-demo')}${button(`${icon('folder')} Cambia cartella sorgente`, 'pick-source')}${source ? button(`${icon('folder')} Campagne nella sorgente`, 'library') : ''}${pendingRecovery && session.handle && pendingRecovery.campaign.name === campaign.name ? button(`${icon('save')} Ripristina modifiche locali`, 'recover') : ''}${button(`${icon('book')} Mondo, campagna e sessione`, 'context')}${button(`${icon('download')} Esporta campagna completa (.zip)`, 'export')}${button(`${icon('download')} Esporta solo metadati (.json)`, 'export-json')}${button(`${icon('book')} Diagnostica mondo`, 'world-diagnostics')}${button(`${icon('grid')} Regola griglia`, 'grid-settings')}${button(`${icon('ruler')} Scala fisica TV`, 'table-settings')}${button(`${icon('grid')} Calibra griglia della mappa`, 'calibrate')}${button(`${icon('grid')} ${map().grid.visible ? 'Nascondi' : 'Mostra'} griglia`, 'grid')}${pendingHandle ? button(`${icon('folder')} Ricollega cartella campagna`, 'reconnect') : ''}${button(`${icon('map')} Riapri campagna dimostrativa`, 'demo')}</div><p class="file-warning">${session.handle ? 'Accesso diretto alla cartella attivo: il disco è la fonte autorevole. I salvataggi sono pronti per Git quando compare «Salvato su disco».' : 'Stai lavorando su un backup locale del browser, non sulla fonte autorevole. Collega una cartella su disco oppure esporta la campagna.'}</p>`,
       button('Chiudi', 'close-modal'),
     );
   }
@@ -1760,6 +1788,7 @@ async function bootMaster() {
   const actions: Record<string, () => void | Promise<void>> = {
     open: openCampaign,
     'new-campaign': createCampaign,
+    recover: recoverPendingChanges,
     'local-campaigns': browseLocalCampaigns,
     media: () => browseMedia(),
     'media-import': () => {
@@ -1930,7 +1959,7 @@ async function bootMaster() {
       await save.flush();
       toast(
         session.handle
-          ? 'Salvato su disco. Puoi fare il tuo commit.'
+          ? 'Salvato su disco.'
           : 'Backup locale aggiornato. Collega una cartella su disco o esporta la campagna.',
       );
     },
@@ -2929,24 +2958,14 @@ async function bootMaster() {
     ]);
     source = savedSource;
     sourceLabel();
-    if (cached && !cached.handle && !cached.reconnectHandle) {
-      session = cached;
-      session.localId ||= uid();
-      pendingHandle = session.handle || session.reconnectHandle || null;
-      session.handle = null;
-      session.campaign = reconcileCampaign(session.campaign, session.infos, session.campaign.name);
-      campaign = session.campaign;
-      await activate(campaign.activeMap);
-      if (pendingHandle)
-        toast(
-          'Campagna ripristinata dal browser. Ricollega la cartella dal menu ⋯ per leggere lo stato su disco.',
-        );
-      save.dirty();
-      await save.flush();
-    } else if (cached) {
-      pendingHandle = cached.handle || cached.reconnectHandle || null;
+    if (cached && 'kind' in cached && cached.kind === 'recovery') {
+      pendingRecovery = cached;
       toast(
-        'È disponibile un backup del browser, ma la campagna va riaperta dalla cartella su disco. Usa Apri campagna o Campagne nel browser per recuperarlo esplicitamente.',
+        'Modifiche locali in attesa. Apri la cartella della campagna: potrai ripristinarle dal menu.',
+      );
+    } else if (cached) {
+      toast(
+        'Dati locali presenti nel browser. Apri una cartella campagna dal pulsante in alto; non vengono caricati automaticamente.',
       );
     }
   } catch (error) {

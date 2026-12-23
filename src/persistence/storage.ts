@@ -2,6 +2,7 @@
 export {
   cacheSession,
   cachedSession,
+  clearCachedSession,
   localCampaigns,
   readLocalCampaign,
   rememberSource,

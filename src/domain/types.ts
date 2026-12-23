@@ -222,7 +222,19 @@ export interface Session {
   infos: MapInfo[];
   demo: boolean;
   pendingAssets?: Map<string, Blob>;
+  /** Files changed since the last successful disk commit, used by recovery only. */
+  pendingFogs?: Map<string, Blob>;
   recoveredFromBackup?: boolean;
+}
+/** Small browser recovery record; it never duplicates the campaign's map assets. */
+export interface RecoverySnapshot {
+  kind: 'recovery';
+  localId?: string;
+  campaign: Campaign;
+  sourceName: string;
+  pendingAssets: Map<string, Blob>;
+  pendingFogs: Map<string, Blob>;
+  reconnectHandle?: DirectoryHandle | null;
 }
 export type SaveStatus = 'dirty' | 'saving' | 'disk' | 'local' | 'error';
 export type Tool =

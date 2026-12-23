@@ -17,7 +17,7 @@ export function newCampaignWizard({ modal, show, beforeCreate, create }: WizardO
   const native = !!window.showDirectoryPicker;
   show(
     'Nuova campagna',
-    `<p class="dialog-copy">Dai un nome alla tua avventura e scegli da dove iniziare. L’app prepara cartelle e salvataggi per te.</p><label class="form-field">Nome della campagna<input name="campaignName" maxlength="80" required placeholder="Es. Le rovine di Eldran" autocomplete="off"></label><fieldset class="wizard-options"><legend>Prima mappa</legend><label><input type="radio" name="mapMode" value="blank" checked> Tavolo vuoto con griglia</label><label><input type="radio" name="mapMode" value="images"> Importa le mie mappe</label></fieldset><div id="blank-options" class="form-grid"><label class="form-field">Colonne<input name="columns" type="number" min="5" max="80" step="1" value="30" required></label><label class="form-field">Righe<input name="rows" type="number" min="5" max="80" step="1" value="20" required></label><label class="form-field">Metri per quadretto<input name="meters" type="number" min="0.1" max="1000" step="0.1" value="1.5" required></label></div><div id="import-options" hidden><label class="form-field">Immagini delle mappe<input id="campaign-map-files" type="file" multiple accept=".png,.jpg,.jpeg,.webp,.avif,.svg"></label><p class="source-description">I suffissi _giorno / _notte e _day / _night vengono abbinati automaticamente.</p><ul id="campaign-file-list" class="wizard-files"></ul></div><fieldset class="wizard-options"><legend>Dove salvare</legend>${native ? '<label><input type="radio" name="storageMode" value="disk" checked> In una cartella sul computer</label>' : ''}<label><input type="radio" name="storageMode" value="browser" ${native ? '' : 'checked'}> Nel browser, con esportazione ZIP</label></fieldset><div id="disk-options" ${native ? '' : 'hidden'}><button class="button" type="button" id="choose-campaign-parent">Scegli cartella di destinazione</button><p id="campaign-parent-label" class="source-description">Nessuna cartella selezionata</p><label class="form-field checkbox"><input name="useSelectedFolder" type="checkbox">Usa direttamente la cartella selezionata (repository vuoto)</label><p class="source-description">Altrimenti verrà creata una sottocartella con il nome della campagna. Scegli una destinazione esterna al software.</p></div><label class="form-field checkbox"><input name="curtain" type="checkbox" checked>Schermo Player inizialmente oscurato</label><p id="campaign-create-error" class="wizard-error" role="alert" hidden></p>`,
+    `<p class="dialog-copy">Dai un nome alla tua avventura e scegli da dove iniziare. GitRealms salva sempre in una cartella sul computer: selezionala prima di creare la campagna.</p><label class="form-field">Nome della campagna<input name="campaignName" maxlength="80" required placeholder="Es. Le rovine di Eldran" autocomplete="off"></label><fieldset class="wizard-options"><legend>Prima mappa</legend><label><input type="radio" name="mapMode" value="blank" checked> Tavolo vuoto con griglia</label><label><input type="radio" name="mapMode" value="images"> Importa le mie mappe</label></fieldset><div id="blank-options" class="form-grid"><label class="form-field">Colonne<input name="columns" type="number" min="5" max="80" step="1" value="30" required></label><label class="form-field">Righe<input name="rows" type="number" min="5" max="80" step="1" value="20" required></label><label class="form-field">Metri per quadretto<input name="meters" type="number" min="0.1" max="1000" step="0.1" value="1.5" required></label></div><div id="import-options" hidden><label class="form-field">Immagini delle mappe<input id="campaign-map-files" type="file" multiple accept=".png,.jpg,.jpeg,.webp,.avif,.svg"></label><p class="source-description">I suffissi _giorno / _notte e _day / _night vengono abbinati automaticamente.</p><ul id="campaign-file-list" class="wizard-files"></ul></div><fieldset class="wizard-options"><legend>Dove salvare</legend><p class="source-description">La cartella scelta sarà la fonte autorevole della campagna.</p></fieldset><div id="disk-options"><button class="button" type="button" id="choose-campaign-parent">Scegli cartella di destinazione</button><p id="campaign-parent-label" class="source-description">Nessuna cartella selezionata</p><label class="form-field checkbox"><input name="useSelectedFolder" type="checkbox">Usa direttamente la cartella selezionata (repository vuoto)</label><p class="source-description">Altrimenti verrà creata una sottocartella con il nome della campagna. Scegli una destinazione esterna al software.</p></div><label class="form-field checkbox"><input name="curtain" type="checkbox" checked>Schermo Player inizialmente oscurato</label><p id="campaign-create-error" class="wizard-error" role="alert" hidden></p>`,
     '<button class="button" type="button" data-action="close-modal">Annulla</button><button class="button primary" type="submit" id="create-campaign-submit">Crea campagna</button>',
     true,
   );
@@ -31,8 +31,6 @@ export function newCampaignWizard({ modal, show, beforeCreate, create }: WizardO
       input.disabled = importing;
     });
     (modal.querySelector('#import-options') as HTMLElement).hidden = !importing;
-    (modal.querySelector('#disk-options') as HTMLElement).hidden =
-      data.get('storageMode') !== 'disk';
     error.hidden = true;
   };
   form.addEventListener('change', refresh);
@@ -72,9 +70,14 @@ export function newCampaignWizard({ modal, show, beforeCreate, create }: WizardO
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (busy) return;
-    const data = new FormData(form),
-      onDisk = data.get('storageMode') === 'disk';
-    if (onDisk && !parent) {
+    const data = new FormData(form);
+    if (!native) {
+      error.textContent =
+        'Per creare una campagna devi usare un browser che permetta di scegliere una cartella sul computer.';
+      error.hidden = false;
+      return;
+    }
+    if (!parent) {
       error.textContent = 'Scegli prima la cartella di destinazione.';
       error.hidden = false;
       return;
@@ -100,8 +103,8 @@ export function newCampaignWizard({ modal, show, beforeCreate, create }: WizardO
         blankTitle: tr('Tavolo vuoto'),
       });
       await beforeCreate();
-      if (onDisk) await attachCampaignFolder(session, parent!, data.has('useSelectedFolder'));
-      await create(session, onDisk ? parent : null);
+      await attachCampaignFolder(session, parent, data.has('useSelectedFolder'));
+      await create(session, parent);
       modal.close();
     } catch (cause) {
       error.textContent =
