@@ -194,6 +194,12 @@ export function masterShell() {
         'Campagna',
         [
           { label: 'Nuova', action: 'new-campaign', icon: 'plus', title: 'Nuova campagna' },
+          {
+            label: 'Guidata',
+            action: 'guided-demo',
+            icon: 'sparkle',
+            title: 'Prima sessione guidata',
+          },
           { label: 'Carica', action: 'open', icon: 'folder', title: 'Apri campagna' },
           {
             label: 'Salva',
