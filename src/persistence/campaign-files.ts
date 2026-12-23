@@ -110,7 +110,15 @@ export async function writeCampaignFile(
   const file = await directory.getFileHandle(parts.at(-1)!, { create: true });
   const stream = await file.createWritable();
   try {
-    await stream.write(value);
+    // Some File System Access implementations reject a Blob coming from a
+    // different document/blob realm with "Failed to write blob". Serialize
+    // binary assets to a buffer first; this is equivalent on disk and also
+    // covers fog PNGs after a campaign was reloaded from the browser cache.
+    await stream.write(
+      typeof value === 'string'
+        ? value
+        : new Blob([await value.arrayBuffer()], { type: value.type }),
+    );
     await stream.close();
   } catch (error) {
     await stream.abort().catch(() => {});
@@ -133,6 +141,21 @@ export async function removeMediaFile(handle: DirectoryHandle, path: string) {
     throw new Error('Percorso media non valido.');
   try {
     const parts = path.split('/');
+    let directory = handle;
+    for (const part of parts.slice(0, -1)) directory = await directory.getDirectoryHandle(part);
+    await directory.removeEntry(parts.at(-1)!);
+  } catch (error) {
+    if ((error as Error).name !== 'NotFoundError') throw error;
+  }
+}
+
+export async function removeCampaignFile(handle: DirectoryHandle, path: string) {
+  const parts = path.split('/');
+  const valid =
+    parts.length === 1 || (parts.length === 2 && (parts[0] === 'maps' || parts[0] === 'state'));
+  if (!valid || parts.some((part) => !part || part === '.' || part === '..'))
+    throw new Error('Percorso della mappa non valido.');
+  try {
     let directory = handle;
     for (const part of parts.slice(0, -1)) directory = await directory.getDirectoryHandle(part);
     await directory.removeEntry(parts.at(-1)!);

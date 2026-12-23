@@ -1,4 +1,4 @@
-import type { DirectoryHandle, Session } from '../domain/types.ts';
+import type { DirectoryHandle, RecoverySnapshot, Session } from '../domain/types.ts';
 
 const db = () =>
   new Promise<IDBDatabase>((resolve, reject) => {
@@ -15,13 +15,25 @@ const db = () =>
     req.onerror = () => reject(req.error);
   });
 export async function cacheSession(value: Session) {
+  const cached: Session | RecoverySnapshot =
+    value.handle || value.reconnectHandle
+      ? {
+          kind: 'recovery',
+          localId: value.localId,
+          campaign: value.campaign,
+          sourceName: value.handle?.name || value.reconnectHandle?.name || value.campaign.name,
+          pendingAssets: new Map(value.pendingAssets || []),
+          pendingFogs: new Map(value.pendingFogs || []),
+          reconnectHandle: value.handle || value.reconnectHandle || null,
+        }
+      : value;
   const database = await db();
   try {
     await new Promise<void>((resolve, reject) => {
       const tx = database.transaction(['session', 'meta'], 'readwrite');
-      tx.objectStore('session').put(value, 'current');
+      tx.objectStore('session').put(cached, 'current');
       if (value.localId && !value.demo && !value.handle && !value.reconnectHandle)
-        tx.objectStore('session').put(value, `local:${value.localId}`);
+        tx.objectStore('session').put(cached, `local:${value.localId}`);
       tx.objectStore('meta').put({ schemaVersion: 2, updatedAt: Date.now() }, 'schema');
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
@@ -31,13 +43,27 @@ export async function cacheSession(value: Session) {
     database.close();
   }
 }
-export async function cachedSession() {
+export async function cachedSession(): Promise<Session | RecoverySnapshot | undefined> {
   const database = await db();
   try {
-    return await new Promise<Session | undefined>((resolve, reject) => {
+    return await new Promise<Session | RecoverySnapshot | undefined>((resolve, reject) => {
       const req = database.transaction('session').objectStore('session').get('current');
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
+    });
+  } finally {
+    database.close();
+  }
+}
+export async function clearCachedSession() {
+  if (typeof indexedDB === 'undefined') return;
+  const database = await db();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = database.transaction('session', 'readwrite');
+      tx.objectStore('session').delete('current');
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
     });
   } finally {
     database.close();

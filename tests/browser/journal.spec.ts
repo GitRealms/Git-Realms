@@ -326,6 +326,7 @@ test('PDFs attached to an NPC write native files, reconnect on Player and remain
     });
   });
   await campaignAction(page, 'open');
+  await page.locator('.library-choice').filter({ hasText: 'Journal campaign' }).click();
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   await createAt(page, 'creature', 0.4, 0.6);
   await page.locator('#journal-drawer [name=name]').fill('Oste');

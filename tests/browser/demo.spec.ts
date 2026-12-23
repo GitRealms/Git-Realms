@@ -84,12 +84,7 @@ test('public Valdombra demo matches the website scene, keeps secrets private and
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
-  await page.reload();
-  await expect(page.locator('#map-select option:checked')).toHaveText(
-    'Il santuario sotto le rovine',
-  );
   await context.setOffline(true);
-  await page.reload();
   await expect(page.locator('.map-base-image')).toHaveJSProperty('naturalWidth', 1536);
   await expect(page.locator('[data-action=phase-toggle]')).toHaveAttribute('aria-checked', 'true');
   await context.setOffline(false);

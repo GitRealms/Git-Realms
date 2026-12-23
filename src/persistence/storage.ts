@@ -2,6 +2,7 @@
 export {
   cacheSession,
   cachedSession,
+  clearCachedSession,
   localCampaigns,
   readLocalCampaign,
   rememberSource,
@@ -12,6 +13,7 @@ export {
   readFallback,
   loadFiles,
   removeMediaFile,
+  removeCampaignFile,
   backupCampaignFile,
 } from './campaign-files.ts';
 export { SaveQueue } from './save-queue.ts';

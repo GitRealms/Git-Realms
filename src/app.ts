@@ -54,6 +54,7 @@ import type {
   Pin,
   Point,
   SaveStatus,
+  RecoverySnapshot,
   Session,
   Spell,
   Tool,
@@ -78,6 +79,7 @@ import {
   loadFiles,
   readDirectory,
   removeMediaFile,
+  removeCampaignFile,
   rememberedSource,
   rememberSource,
   SaveQueue,
@@ -136,7 +138,12 @@ const button = (label: string, action: string, cls = '') =>
 const field = (label: string, name: string, value: unknown, type = 'text', attrs = '') =>
   `<label class="form-field">${label}<input name="${name}" type="${type}" value="${e(value)}" ${attrs}></label>`;
 const select = (label: string, name: string, options: [string, string][], value: string) =>
-  `<label class="form-field">${label}<select name="${name}">${options.map(([id, title]) => `<option value="${id}" ${value === id ? 'selected' : ''}>${title}</option>`).join('')}</select></label>`;
+  `<label class="form-field">${label}<select name="${name}">${[...options]
+    .sort((a, b) => a[1].localeCompare(b[1], 'it', { numeric: true, sensitivity: 'base' }))
+    .map(
+      ([id, title]) => `<option value="${id}" ${value === id ? 'selected' : ''}>${title}</option>`,
+    )
+    .join('')}</select></label>`;
 
 if (new URLSearchParams(location.search).get('view') === 'atlas') {
   bootAtlas();
@@ -183,9 +190,15 @@ async function bootMaster() {
     demo: false,
   };
   let pendingHandle: DirectoryHandle | null = null;
+  let pendingRecovery: RecoverySnapshot | null = null;
   let campaign: Campaign = session.campaign;
   let source: DirectoryHandle | undefined;
-  let libraryChoices: { name: string; path: string; load: () => Promise<Session> }[] = [];
+  let libraryChoices: {
+    name: string;
+    path: string;
+    handle?: DirectoryHandle;
+    load: () => Promise<Session>;
+  }[] = [];
   let tool: Tool = 'select';
   let fogMode: 'polygon' | 'brush' = 'brush';
   let brushSize = 140;
@@ -724,10 +737,12 @@ async function bootMaster() {
     );
     $('#handout-title').textContent = presentedHandout?.title || '';
     $('#handout-title').title = presentedHandout?.title || '';
-    const options = session.infos.map((info) => ({
-      id: info.id,
-      title: campaign.maps[info.id].title,
-    }));
+    const options = session.infos
+      .map((info) => ({
+        id: info.id,
+        title: campaign.maps[info.id].title,
+      }))
+      .sort((a, b) => a.title.localeCompare(b.title, 'it', { numeric: true, sensitivity: 'base' }));
     const signature = JSON.stringify(options);
     const select = $<HTMLSelectElement>('#map-select');
     if (signature !== mapOptionsSignature) {
@@ -1210,8 +1225,7 @@ async function bootMaster() {
       else $('#welcome').hidden = false;
       throw error;
     }
-    save.dirty();
-    await save.flush();
+    saveStatus(session.handle ? 'disk' : 'local');
     if (next.recoveredFromBackup)
       toast(
         'Campagna recuperata dal backup. Il prossimo salvataggio sostituirà il file danneggiato.',
@@ -1236,6 +1250,11 @@ async function bootMaster() {
           await rememberSource(parent).catch(report);
           sourceLabel();
         }
+        save.dirty();
+        await save.flush().catch((error) => {
+          failed = true;
+          report(error);
+        });
         if (failed)
           toast(
             'Campagna creata nella copia locale. Premi Salva ora per riprovare il salvataggio su disco.',
@@ -1248,6 +1267,33 @@ async function bootMaster() {
           );
       },
     });
+  }
+  async function recoverPendingChanges() {
+    if (!pendingRecovery || !session.handle)
+      throw new Error('Apri prima la cartella della campagna.');
+    if (pendingRecovery.campaign.name !== campaign.name)
+      throw new Error('Il backup locale appartiene a un’altra campagna.');
+    const recovered = reconcileCampaign(
+      clone(pendingRecovery.campaign),
+      session.infos,
+      session.handle.name,
+    );
+    session.campaign = recovered;
+    campaign = recovered;
+    for (const [path, blob] of pendingRecovery.pendingAssets) {
+      session.files.set(path, blob);
+      (session.pendingAssets ||= new Map()).set(path, blob);
+    }
+    for (const [id, blob] of pendingRecovery.pendingFogs) {
+      session.fogs.set(id, blob);
+      if (campaign.maps[id]) campaign.maps[id].fogInitialized = true;
+    }
+    pendingRecovery = null;
+    await activate(campaign.activeMap);
+    save.dirty();
+    await save.flush();
+    modal.close();
+    toast('Modifiche locali ripristinate e salvate su disco.');
   }
   async function browseLocalCampaigns() {
     await save.flush();
@@ -1291,6 +1337,7 @@ async function bootMaster() {
     libraryChoices = folders.map((folder) => ({
       name: folder.name,
       path: folder.path,
+      handle: folder.handle,
       load: () => readDirectory(folder.handle),
     }));
     await chooseLibrary();
@@ -1300,13 +1347,9 @@ async function bootMaster() {
       throw new Error(
         'Nessuna campagna o area trovata. Cerca immagini nella root o in maps/, fino a quattro livelli di sottocartelle.',
       );
-    if (libraryChoices.length === 1) {
-      await loadChoice(0);
-      return;
-    }
     dialog(
-      'Le tue campagne e aree',
-      `<p class="source-description">Sorgente: <strong ${source ? 'data-user-text' : 'data-i18n'}>${e(source?.name || 'Cartella importata')}</strong> · ${libraryChoices.length} cartelle disponibili</p><div class="library-list">${libraryChoices.map((choice, index) => `<button type="button" class="library-choice" data-library-index="${index}">${icon('folder')}<span><strong>${e(choice.name)}</strong><small ${choice.path ? 'data-user-text' : 'data-i18n'}>${e(choice.path || 'Cartella principale')}</small></span>${icon('chevron')}</button>`).join('')}</div>`,
+      'Scegli la campagna da aprire',
+      `<p class="source-description">Questa è la cartella sorgente ricordata: <strong ${source ? 'data-user-text' : 'data-i18n'}>${e(source?.name || 'Cartella importata')}</strong>. Seleziona esplicitamente la campagna da caricare.</p><div class="library-list">${libraryChoices.map((choice, index) => `<button type="button" class="library-choice" data-library-index="${index}">${icon('folder')}<span><strong>${e(choice.name)}</strong><small ${choice.path ? 'data-user-text' : 'data-i18n'}>${e(choice.path || 'Cartella principale')}</small></span>${icon('chevron')}</button>`).join('')}</div>`,
       `${button('Cambia cartella sorgente', 'pick-source')}${button('Chiudi', 'close-modal')}`,
     );
   }
@@ -1315,9 +1358,14 @@ async function bootMaster() {
     if (!choice) return;
     await save.flush();
     const next = await choice.load();
+    // Keep the writable directory selected by the native library picker. A
+    // loader may return a session without the handle when it falls back to
+    // imported files, but a native choice is authoritative on disk.
+    next.handle ||= choice.handle || null;
     await switchSession(next);
     pendingHandle = null;
     sourceLabel();
+    saveStatus(next.handle ? 'disk' : 'local');
     modal.close();
     toast(
       `«${campaign.name}» aperta. ${session.handle ? 'Salvataggio automatico nella sua cartella attivo.' : 'Usa Esporta campagna per conservare i file.'}`,
@@ -1605,6 +1653,51 @@ async function bootMaster() {
       loading = false;
     }
   }
+  async function deleteMap(id: string) {
+    const mapToDelete = campaign.maps[id];
+    if (!mapToDelete) return;
+    if (Object.keys(campaign.maps).length <= 1) {
+      toast('Non puoi eliminare l’unica mappa della campagna.');
+      return;
+    }
+    if (
+      !window.confirm(
+        `Eliminare la mappa «${mapToDelete.title}»? L’operazione non si può annullare.`,
+      )
+    )
+      return;
+    if (pendingHandle) {
+      toast('Ricollega la cartella campagna prima di eliminare una mappa.');
+      return;
+    }
+    await save.flush();
+    const usedSources = new Set(
+      Object.entries(campaign.maps)
+        .filter(([otherId]) => otherId !== id)
+        .flatMap(([, other]) => Object.values(other.sources).filter(Boolean)),
+    );
+    const files = [...new Set([...Object.values(mapToDelete.sources), mapToDelete.fogFile])];
+    if (session.handle)
+      for (const path of files)
+        if (path && !usedSources.has(path)) await removeCampaignFile(session.handle, path);
+    for (const path of files) {
+      if (path && !usedSources.has(path)) {
+        session.files.delete(path);
+        session.pendingAssets?.delete(path);
+        save.writtenAssets.delete(path);
+      }
+    }
+    session.fogs.delete(id);
+    save.writtenFogs.delete(id);
+    delete campaign.maps[id];
+    session.infos = session.infos.filter((info) => info.id !== id);
+    histories.delete(id);
+    runtimes.delete(id);
+    if (campaign.activeMap === id) await activate(session.infos[0].id);
+    changed({ record: false });
+    await save.flush();
+    toast('Mappa eliminata.');
+  }
   function browseMaps() {
     dialog(
       'Scegli una mappa',
@@ -1710,13 +1803,13 @@ async function bootMaster() {
       dialog(
         'Collega il tuo mondo',
         '<p class="dialog-copy">Le campagne vivono in repository esterni. Scegli la cartella di una campagna o una sorgente con più campagne o aree.</p>',
-        `${button('Nuova campagna', 'new-campaign', 'primary')}${button('Campagne nel browser', 'local-campaigns')}${button('Cambia cartella sorgente', 'pick-source')}`,
+        `${button('Nuova campagna', 'new-campaign', 'primary')}${button('Prima sessione guidata', 'guided-demo')}${button('Campagne nel browser', 'local-campaigns')}${button('Cambia cartella sorgente', 'pick-source')}`,
       );
       return;
     }
     dialog(
       'La tua campagna, sempre tua',
-      `<div class="menu-choices">${button(`${icon('plus')} Nuova campagna`, 'new-campaign')}${button(`${icon('sparkle')} Prima sessione guidata`, 'guided-demo')}${button(`${icon('folder')} Campagne nel browser`, 'local-campaigns')}${button(`${icon('folder')} Cambia cartella sorgente`, 'pick-source')}${source ? button(`${icon('folder')} Campagne nella sorgente`, 'library') : ''}${button(`${icon('book')} Mondo, campagna e sessione`, 'context')}${button(`${icon('download')} Esporta campagna completa (.zip)`, 'export')}${button(`${icon('download')} Esporta solo metadati (.json)`, 'export-json')}${button(`${icon('book')} Diagnostica mondo`, 'world-diagnostics')}${button(`${icon('grid')} Regola griglia`, 'grid-settings')}${button(`${icon('ruler')} Scala fisica TV`, 'table-settings')}${button(`${icon('grid')} Calibra griglia della mappa`, 'calibrate')}${button(`${icon('grid')} ${map().grid.visible ? 'Nascondi' : 'Mostra'} griglia`, 'grid')}${pendingHandle ? button(`${icon('folder')} Ricollega cartella campagna`, 'reconnect') : ''}${button(`${icon('map')} Riapri campagna dimostrativa`, 'demo')}</div><p class="file-warning">${session.handle ? 'Accesso diretto alla cartella attivo: il disco è la fonte autorevole. I salvataggi sono pronti per Git quando compare «Salvato su disco».' : 'Stai lavorando su un backup locale del browser, non sulla fonte autorevole. Collega una cartella su disco oppure esporta lo ZIP e usalo come nuova cartella campagna.'}</p>`,
+      `<div class="menu-choices">${button(`${icon('plus')} Nuova campagna`, 'new-campaign')}${button(`${icon('sparkle')} Prima sessione guidata`, 'guided-demo')}${button(`${icon('folder')} Campagne nel browser`, 'local-campaigns')}${button(`${icon('folder')} Cambia cartella sorgente`, 'pick-source')}${source ? button(`${icon('folder')} Campagne nella sorgente`, 'library') : ''}${pendingRecovery && session.handle && pendingRecovery.campaign.name === campaign.name ? button(`${icon('save')} Ripristina modifiche locali`, 'recover') : ''}${button(`${icon('book')} Mondo, campagna e sessione`, 'context')}${button(`${icon('download')} Esporta campagna completa (.zip)`, 'export')}${button(`${icon('download')} Esporta solo metadati (.json)`, 'export-json')}${button(`${icon('book')} Diagnostica mondo`, 'world-diagnostics')}${button(`${icon('grid')} Regola griglia`, 'grid-settings')}${button(`${icon('ruler')} Scala fisica TV`, 'table-settings')}${button(`${icon('grid')} Calibra griglia della mappa`, 'calibrate')}${button(`${icon('grid')} ${map().grid.visible ? 'Nascondi' : 'Mostra'} griglia`, 'grid')}${pendingHandle ? button(`${icon('folder')} Ricollega cartella campagna`, 'reconnect') : ''}${button(`${icon('map')} Riapri campagna dimostrativa`, 'demo')}</div><p class="file-warning">${session.handle ? 'Accesso diretto alla cartella attivo: il disco è la fonte autorevole. I salvataggi sono pronti per Git quando compare «Salvato su disco».' : 'Stai lavorando su un backup locale del browser, non sulla fonte autorevole. Collega una cartella su disco oppure esporta la campagna.'}</p>`,
       button('Chiudi', 'close-modal'),
     );
   }
@@ -1760,6 +1853,7 @@ async function bootMaster() {
   const actions: Record<string, () => void | Promise<void>> = {
     open: openCampaign,
     'new-campaign': createCampaign,
+    recover: recoverPendingChanges,
     'local-campaigns': browseLocalCampaigns,
     media: () => browseMedia(),
     'media-import': () => {
@@ -1886,6 +1980,7 @@ async function bootMaster() {
         await save.flush().catch(report);
       }),
     'map-browser': browseMaps,
+    'delete-map': () => deleteMap(campaign.activeMap),
     'grid-settings': () =>
       gridSettings(modal, dialog, map(), stage, () => changed({ label: 'Regola griglia' })),
     'table-settings': () =>
@@ -1930,7 +2025,7 @@ async function bootMaster() {
       await save.flush();
       toast(
         session.handle
-          ? 'Salvato su disco. Puoi fare il tuo commit.'
+          ? 'Salvato su disco.'
           : 'Backup locale aggiornato. Collega una cartella su disco o esporta la campagna.',
       );
     },
@@ -2084,12 +2179,16 @@ async function bootMaster() {
     demo: async () => {
       await save.flush();
       await switchSession(await demoSession());
+      save.dirty();
+      await save.flush();
       modal.close();
       toast('Campagna dimostrativa caricata.');
     },
     'guided-demo': async () => {
       await save.flush();
       await switchSession(await firstSession());
+      save.dirty();
+      await save.flush();
       modal.close();
       toast(
         'Prima sessione guidata caricata. Apri gli appunti della mappa per seguire i passaggi.',
@@ -2912,6 +3011,7 @@ async function bootMaster() {
     'media',
     'import-maps',
     'phase-toggle',
+    'delete-map',
     'journal',
   ]) {
     document.querySelectorAll<HTMLButtonElement>(`[data-action="${action}"]`).forEach((node) => {
@@ -2929,24 +3029,19 @@ async function bootMaster() {
     ]);
     source = savedSource;
     sourceLabel();
-    if (cached && !cached.handle && !cached.reconnectHandle) {
-      session = cached;
-      session.localId ||= uid();
-      pendingHandle = session.handle || session.reconnectHandle || null;
-      session.handle = null;
-      session.campaign = reconcileCampaign(session.campaign, session.infos, session.campaign.name);
-      campaign = session.campaign;
-      await activate(campaign.activeMap);
-      if (pendingHandle)
-        toast(
-          'Campagna ripristinata dal browser. Ricollega la cartella dal menu ⋯ per leggere lo stato su disco.',
-        );
-      save.dirty();
-      await save.flush();
-    } else if (cached) {
-      pendingHandle = cached.handle || cached.reconnectHandle || null;
+    if (cached && 'kind' in cached && cached.kind === 'recovery') {
+      pendingRecovery = cached;
       toast(
-        'È disponibile un backup del browser, ma la campagna va riaperta dalla cartella su disco. Usa Apri campagna o Campagne nel browser per recuperarlo esplicitamente.',
+        'Modifiche locali in attesa. Apri la cartella della campagna: potrai ripristinarle dal menu.',
+      );
+    } else if (cached && !('kind' in cached) && cached.demo) {
+      // The explicit demo is a disposable browser fixture. Personal campaigns
+      // remain disk-first and are never reopened from a browser cache.
+      await switchSession(cached);
+      saveStatus('local');
+    } else if (cached) {
+      toast(
+        'Dati locali presenti nel browser. Apri una cartella campagna dal pulsante in alto; non vengono caricati automaticamente.',
       );
     }
   } catch (error) {
