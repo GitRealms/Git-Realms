@@ -24,7 +24,7 @@ export function mapBrowserHTML(session: Session) {
   return `<label class="form-field">Cerca per nome o file<input id="map-search" type="search" placeholder="Es. taverna, cripta, 03…" autocomplete="off"></label><p class="source-description" id="map-results"></p><div class="map-gallery grid grid-cols-2 gap-3 sm:grid-cols-3">${session.infos
     .map((info) => {
       const map = session.campaign.maps[info.id];
-      return `<button type="button" class="map-card flex flex-col overflow-hidden rounded-lg border border-white/10 bg-shell text-left transition-colors hover:border-acid/60 focus-visible:outline-acid ${info.id === session.campaign.activeMap ? 'current' : ''}" data-map-id="${e(info.id)}" aria-current="${info.id === session.campaign.activeMap}"><span class="map-thumb grid aspect-[3/2] w-full place-items-center overflow-hidden bg-black/20"><img alt="" decoding="async" hidden></span><strong>${e(map.title)}</strong><small>${e(info.id)} · ${map.sources.day && map.sources.night ? 'Giorno / Notte' : map.sources.day ? 'Giorno' : 'Notte'}</small></button>`;
+      return `<div class="map-card-wrap"><button type="button" class="map-card flex flex-col overflow-hidden rounded-lg border border-white/10 bg-shell text-left transition-colors hover:border-acid/60 focus-visible:outline-acid ${info.id === session.campaign.activeMap ? 'current' : ''}" data-map-id="${e(info.id)}" aria-current="${info.id === session.campaign.activeMap}"><span class="map-thumb grid aspect-[3/2] w-full place-items-center overflow-hidden bg-black/20"><img alt="" decoding="async" hidden></span><strong>${e(map.title)}</strong><small>${e(info.id)} · ${map.sources.day && map.sources.night ? 'Giorno / Notte' : map.sources.day ? 'Giorno' : 'Notte'}</small></button><button type="button" class="text-button map-delete" data-delete-map-id="${e(info.id)}">Elimina mappa</button></div>`;
     })
     .join(
       '',
@@ -34,6 +34,7 @@ export function mountMapBrowser(
   modal: HTMLDialogElement,
   session: Session,
   choose: (id: string) => Promise<void>,
+  remove: (id: string) => Promise<void>,
   report: (error: unknown) => void,
 ) {
   const cards = [...modal.querySelectorAll<HTMLButtonElement>('[data-map-id]')];
@@ -70,6 +71,19 @@ export function mountMapBrowser(
       try {
         await choose(card.dataset.mapId!);
         modal.close();
+      } catch (error) {
+        report(error);
+      } finally {
+        choosing = false;
+      }
+    });
+  for (const button of modal.querySelectorAll<HTMLButtonElement>('[data-delete-map-id]'))
+    button.addEventListener('click', async (event) => {
+      event.stopPropagation();
+      if (choosing) return;
+      choosing = true;
+      try {
+        await remove(button.dataset.deleteMapId!);
       } catch (error) {
         report(error);
       } finally {

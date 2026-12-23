@@ -148,3 +148,18 @@ export async function removeMediaFile(handle: DirectoryHandle, path: string) {
     if ((error as Error).name !== 'NotFoundError') throw error;
   }
 }
+
+export async function removeCampaignFile(handle: DirectoryHandle, path: string) {
+  const parts = path.split('/');
+  const valid =
+    parts.length === 1 || (parts.length === 2 && (parts[0] === 'maps' || parts[0] === 'state'));
+  if (!valid || parts.some((part) => !part || part === '.' || part === '..'))
+    throw new Error('Percorso della mappa non valido.');
+  try {
+    let directory = handle;
+    for (const part of parts.slice(0, -1)) directory = await directory.getDirectoryHandle(part);
+    await directory.removeEntry(parts.at(-1)!);
+  } catch (error) {
+    if ((error as Error).name !== 'NotFoundError') throw error;
+  }
+}

@@ -79,6 +79,7 @@ import {
   loadFiles,
   readDirectory,
   removeMediaFile,
+  removeCampaignFile,
   rememberedSource,
   rememberSource,
   SaveQueue,
@@ -1659,6 +1660,55 @@ async function bootMaster() {
         )
           return;
         changed();
+      },
+      async (id) => {
+        const mapToDelete = campaign.maps[id];
+        if (!mapToDelete) return;
+        if (Object.keys(campaign.maps).length <= 1) {
+          toast('Non puoi eliminare l’unica mappa della campagna.');
+          return;
+        }
+        if (
+          !window.confirm(
+            `Eliminare la mappa «${mapToDelete.title}»? L’operazione non si può annullare.`,
+          )
+        )
+          return;
+        if (pendingHandle) {
+          toast('Ricollega la cartella campagna prima di eliminare una mappa.');
+          return;
+        }
+        await save.flush();
+        const usedSources = new Set(
+          Object.entries(campaign.maps)
+            .filter(([otherId]) => otherId !== id)
+            .flatMap(([, other]) => Object.values(other.sources).filter(Boolean)),
+        );
+        const files = [...new Set([...Object.values(mapToDelete.sources), mapToDelete.fogFile])];
+        if (session.handle)
+          for (const path of files)
+            if (path && !usedSources.has(path)) await removeCampaignFile(session.handle, path);
+        for (const path of files) {
+          if (path && !usedSources.has(path)) {
+            session.files.delete(path);
+            session.pendingAssets?.delete(path);
+            save.writtenAssets.delete(path);
+          }
+        }
+        session.fogs.delete(id);
+        save.writtenFogs.delete(id);
+        delete campaign.maps[id];
+        session.infos = session.infos.filter((info) => info.id !== id);
+        histories.delete(id);
+        runtimes.delete(id);
+        if (campaign.activeMap === id) {
+          const nextId = session.infos[0].id;
+          await activate(nextId);
+        }
+        changed({ record: false });
+        await save.flush();
+        browseMaps();
+        toast('Mappa eliminata.');
       },
       report,
     );
