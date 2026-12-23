@@ -137,7 +137,12 @@ const button = (label: string, action: string, cls = '') =>
 const field = (label: string, name: string, value: unknown, type = 'text', attrs = '') =>
   `<label class="form-field">${label}<input name="${name}" type="${type}" value="${e(value)}" ${attrs}></label>`;
 const select = (label: string, name: string, options: [string, string][], value: string) =>
-  `<label class="form-field">${label}<select name="${name}">${options.map(([id, title]) => `<option value="${id}" ${value === id ? 'selected' : ''}>${title}</option>`).join('')}</select></label>`;
+  `<label class="form-field">${label}<select name="${name}">${[...options]
+    .sort((a, b) => a[1].localeCompare(b[1], 'it', { numeric: true, sensitivity: 'base' }))
+    .map(
+      ([id, title]) => `<option value="${id}" ${value === id ? 'selected' : ''}>${title}</option>`,
+    )
+    .join('')}</select></label>`;
 
 if (new URLSearchParams(location.search).get('view') === 'atlas') {
   bootAtlas();
@@ -726,10 +731,12 @@ async function bootMaster() {
     );
     $('#handout-title').textContent = presentedHandout?.title || '';
     $('#handout-title').title = presentedHandout?.title || '';
-    const options = session.infos.map((info) => ({
-      id: info.id,
-      title: campaign.maps[info.id].title,
-    }));
+    const options = session.infos
+      .map((info) => ({
+        id: info.id,
+        title: campaign.maps[info.id].title,
+      }))
+      .sort((a, b) => a.title.localeCompare(b.title, 'it', { numeric: true, sensitivity: 'base' }));
     const signature = JSON.stringify(options);
     const select = $<HTMLSelectElement>('#map-select');
     if (signature !== mapOptionsSignature) {
@@ -1738,7 +1745,7 @@ async function bootMaster() {
       dialog(
         'Collega il tuo mondo',
         '<p class="dialog-copy">Le campagne vivono in repository esterni. Scegli la cartella di una campagna o una sorgente con più campagne o aree.</p>',
-        `${button('Nuova campagna', 'new-campaign', 'primary')}${button('Campagne nel browser', 'local-campaigns')}${button('Cambia cartella sorgente', 'pick-source')}`,
+        `${button('Nuova campagna', 'new-campaign', 'primary')}${button('Prima sessione guidata', 'guided-demo')}${button('Campagne nel browser', 'local-campaigns')}${button('Cambia cartella sorgente', 'pick-source')}`,
       );
       return;
     }

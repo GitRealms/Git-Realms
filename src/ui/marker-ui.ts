@@ -3,7 +3,8 @@ import { markerDefinitions, markerFields, trapDetails } from '../features/maps/e
 import type { Marker, MarkerKind } from '../domain/types.ts';
 
 const options = (values: [string, string][], selected: string) =>
-  values
+  [...values]
+    .sort((a, b) => a[1].localeCompare(b[1], 'it', { sensitivity: 'base' }))
     .map(
       ([value, label]) =>
         `<option value="${value}" ${value === selected ? 'selected' : ''}>${e(label)}</option>`,

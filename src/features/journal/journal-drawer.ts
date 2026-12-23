@@ -282,6 +282,9 @@ export function createJournalDrawer(parent: HTMLElement, options: Options) {
     );
     get('#journal-list').innerHTML =
       [...rows]
+        .sort(([, a], [, b]) =>
+          a.entry.name.localeCompare(b.entry.name, 'it', { numeric: true, sensitivity: 'base' }),
+        )
         .map(
           ([key, row]) =>
             `<button type="button" class="journal-relation" data-journal-row="${e(key)}"><span class="journal-glyph" style="color:${isCharacterKind(row.entry.kind) ? attitudes[row.entry.attitude].color : '#c6f34a'}">${isCharacterKind(row.entry.kind) ? attitudes[row.entry.attitude].glyph : icon('book')}</span><span><strong data-user-text>${e(row.entry.name || tr('Senza nome'))}</strong><small>${tr(journalKinds[row.entry.kind])}<span data-user-text> · ${e(row.entry.location || row.entry.role)}</span></small></span>${icon('chevron')}</button>`,
@@ -321,6 +324,7 @@ export function createJournalDrawer(parent: HTMLElement, options: Options) {
         )}${button('Mostri · Database', 'bestiary', 'primary')}${button('Diario del DM', 'dm-diary')}${button('Appunti della mappa', 'scene')}</div><label class="journal-field">Cerca<input id="journal-search" type="search" value="${e(query)}" placeholder="Nome, luogo, relazione o informazione…" autocomplete="off"></label><label class="journal-field">Tipo<select id="journal-filter"><option value="">Tutti</option>${Object.entries(
         journalKinds,
       )
+        .sort((a, b) => a[1].localeCompare(b[1], 'it', { sensitivity: 'base' }))
         .map(
           ([id, label]) =>
             `<option value="${id}" ${filter === id ? 'selected' : ''}>${label}</option>`,
@@ -331,9 +335,9 @@ export function createJournalDrawer(parent: HTMLElement, options: Options) {
     }
     const d = draft;
     if (tab === 'sheet') {
-      const existing = Object.values(options.campaign().journal || {}).filter(
-        (entry) => entry.id !== d.id && entry.kind === d.kind && d.kind !== 'monster',
-      );
+      const existing = Object.values(options.campaign().journal || {})
+        .filter((entry) => entry.id !== d.id && entry.kind === d.kind && d.kind !== 'monster')
+        .sort((a, b) => a.name.localeCompare(b.name, 'it', { numeric: true, sensitivity: 'base' }));
       body.innerHTML = `${target?.fresh && d.kind !== 'monster' ? `<label class="journal-field">Collega una scheda esistente<select id="journal-binding"><option value="">${tr(newJournalTitles[d.kind])}</option>${existing.map((entry) => `<option data-user-text value="${e(entry.id)}">${e(entry.name)}</option>`).join('')}</select></label>` : ''}<div class="journal-portrait-row"><div class="journal-portrait">${d.portrait && file(d.portrait) ? `<img src="${e(url(d.portrait))}" alt="${e(d.name)}">` : `<span>${icon(isCharacterKind(d.kind) ? (d.attitude === 'hostile' ? 'creature' : 'npc') : 'book')}</span>`}</div><div><span class="journal-muted">${isCharacterKind(d.kind) ? 'Ritratto del personaggio' : 'Immagine della scheda'}</span><div class="journal-portrait-actions">${d.portrait ? button('Mostra ai giocatori', 'portrait-present') : ''}${button(d.portrait ? 'Cambia immagine' : 'Carica immagine', 'portrait-upload', 'text-button')}${d.portrait ? button('Rimuovi immagine', 'portrait-remove', 'text-button') : ''}</div></div></div>${isCharacterKind(d.kind) ? `<label class="journal-checkbox"><input type="checkbox" name="showOnMap" ${d.showOnMap ? 'checked' : ''}>${tr('Mostra il pin sulla mappa dei giocatori')}</label><p class="journal-muted">${tr('Condivide solo un simbolo neutrale coperto dalla nebbia. Ritratto, atteggiamento, nome, statistiche e note restano privati. Vale per tutti i pin collegati a questa scheda.')}</p>` : ''}${area('Descrizione breve', 'description', d.description)}<div class="journal-grid">${input('Nome', 'name', d.name, 'text', 'required maxlength="200"')}<div class="journal-field"><span>Tipo</span><strong>${tr(journalKinds[d.kind])}</strong></div>${input('Ruolo', 'role', d.role)}<label class="journal-field"><span>Stato nel mondo</span><select name="status">${Object.entries(
         worldStatuses,
       )
