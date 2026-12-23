@@ -132,6 +132,7 @@ test('native directory handles write pretty JSON + binary PNG and restore after 
     });
   });
   await campaignAction(page, 'open');
+  await page.locator('.library-choice').filter({ hasText: 'Test campaign' }).click();
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   await expect(page.locator('#campaign-name')).toHaveText('Test campaign');
   await page.locator('[data-action=edit-notes]').click();
@@ -177,6 +178,7 @@ test('native directory handles write pretty JSON + binary PNG and restore after 
   }, active.fogFile);
   expect(bytes).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
   await campaignAction(page, 'open');
+  await page.locator('.library-choice').filter({ hasText: 'Test campaign' }).click();
   await expect(page.locator('#save-status')).toContainText('Salvato su disco');
   expect((await campaignFile(page)).maps[saved.activeMap]).toEqual(active);
   // Permission / write failures must never produce a false "saved on disk" state.
@@ -260,7 +262,7 @@ test('empty startup, remembered external source, library selection and map histo
     });
   });
   await campaignAction(page, 'open');
-  await expect(page.locator('#modal-title')).toHaveText('Le tue campagne e aree');
+  await expect(page.locator('#modal-title')).toHaveText('Scegli la campagna da aprire');
   await expect(page.locator('.library-choice')).toHaveCount(2);
   await page.getByRole('button', { name: /Campagna del nord/ }).click();
   await expect(page.locator('#campaign-name')).toHaveText('Campagna del nord');

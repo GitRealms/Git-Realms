@@ -5,11 +5,13 @@ async function wizard(page: Page) {
   await expect(page.locator('#create-campaign-submit')).toBeVisible();
 }
 async function createLocal(page: Page, name: string) {
-  await wizard(page);
-  await page.locator('[name=campaignName]').fill(name);
-  await page.locator('[name=storageMode][value=browser]').check();
-  await page.locator('#create-campaign-submit').click();
-  await expect(page.locator('#modal')).not.toBeVisible();
+  // New campaigns are disk-first. The explicit guided demo remains the
+  // browser-backed fixture used by offline/export flows.
+  await campaignAction(page, 'guided-demo');
+  await campaignAction(page, 'context');
+  await page.locator('#context-campaign-name').fill(name);
+  await page.locator('[data-action=save-context]').click();
+  await campaignAction(page, 'save');
   await expect(page.locator('#campaign-name')).toHaveText(name);
 }
 async function menu(page: Page, action: string) {
@@ -72,6 +74,9 @@ test('English UI and manual persist, Player follows language, authored content s
   await expect(page.locator('#notes-preview')).toContainText('Porta');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('#campaign-name')).toHaveText('Nessuna campagna collegata');
+  await menu(page, 'local-campaigns');
+  await page.locator('[data-local-campaign]').filter({ hasText: 'Nuova campagna' }).click();
   await expect(page.locator('#campaign-name')).toHaveText('Nuova campagna');
   await expect(page.locator('#notes-preview')).toContainText('Nuova campagna');
   await page.locator('[data-action=help]').first().click();
@@ -91,6 +96,9 @@ test('English UI and manual persist, Player follows language, authored content s
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   await context.setOffline(true);
   await page.reload();
+  await expect(page.locator('#campaign-name')).toHaveText('Nessuna campagna collegata');
+  await menu(page, 'local-campaigns');
+  await page.locator('[data-local-campaign]').filter({ hasText: 'Nuova campagna' }).click();
   await expect(page.locator('#save-status')).toContainText('Local browser backup');
   await expect(page.locator('#campaign-name')).toHaveText('Nuova campagna');
   await page.locator('[data-action=help]').first().click();
@@ -200,6 +208,7 @@ test('new campaign writes complete folder, imports day/night and rejects collisi
   await page.locator('[data-action=close-modal]').first().click();
   await page.reload();
   await campaignAction(page, 'open');
+  await page.locator('.library-choice').filter({ hasText: 'La cripta' }).click();
   await expect(page.locator('#campaign-name')).toHaveText('La cripta');
 });
 

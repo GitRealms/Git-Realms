@@ -2,10 +2,13 @@ import { test, expect, campaignAction, type Page } from './fixtures.ts';
 
 async function create(page: Page, disk = false) {
   await page.goto('/');
+  if (!disk) {
+    await campaignAction(page, 'guided-demo');
+    return;
+  }
   await campaignAction(page, 'new-campaign');
   await page.locator('[name=campaignName]').fill('Campagna PNG');
-  if (disk) await page.locator('#choose-campaign-parent').click();
-  else await page.locator('[name=storageMode][value=browser]').check();
+  await page.locator('#choose-campaign-parent').click();
   await page.locator('#create-campaign-submit').click();
   await expect(page.locator('#modal')).not.toBeVisible();
 }
@@ -35,7 +38,22 @@ async function cached(page: Page) {
       r.onsuccess = () => resolve(r.result);
     });
     db.close();
-    return { campaign: session.campaign, paths: [...session.files.keys()] as string[] };
+    if (session)
+      return { campaign: session.campaign, paths: [...session.files.keys()] as string[] };
+    const root = await navigator.storage.getDirectory();
+    const folder = await (
+      await root.getDirectoryHandle('campaigns')
+    ).getDirectoryHandle('Campagna PNG');
+    const campaign = JSON.parse(
+      await (await folder.getFileHandle('campaign.json')).getFile().then((file) => file.text()),
+    );
+    const paths: string[] = [];
+    for (const directory of ['maps', 'state']) {
+      const child = await folder.getDirectoryHandle(directory);
+      for await (const name of (child as any).keys()) paths.push(`${directory}/${name}`);
+    }
+    paths.push('campaign.json');
+    return { campaign, paths };
   });
 }
 async function openImport(page: Page) {
@@ -111,6 +129,7 @@ test('loads PNG day/night into a blank campaign, validates before mutation, pres
   await page.locator('#map-select').selectOption(after.campaign.activeMap);
   await page.reload();
   await campaignAction(page, 'open');
+  await page.locator('.library-choice').filter({ hasText: 'Campagna PNG' }).click();
   await expect(page.locator('#map-select option:checked')).toHaveText('La fortezza');
   await expect(page.locator('[data-action=phase-toggle]')).toBeEnabled();
 });
