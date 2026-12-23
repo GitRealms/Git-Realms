@@ -2113,12 +2113,16 @@ async function bootMaster() {
     demo: async () => {
       await save.flush();
       await switchSession(await demoSession());
+      save.dirty();
+      await save.flush();
       modal.close();
       toast('Campagna dimostrativa caricata.');
     },
     'guided-demo': async () => {
       await save.flush();
       await switchSession(await firstSession());
+      save.dirty();
+      await save.flush();
       modal.close();
       toast(
         'Prima sessione guidata caricata. Apri gli appunti della mappa per seguire i passaggi.',
